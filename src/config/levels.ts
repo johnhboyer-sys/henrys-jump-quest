@@ -140,6 +140,9 @@ const LEVEL_1: LevelDef = {
     plat(4520, 380, 220),
   ],
   enemies: [
+    { kind: 'skeleton', x: 935, y: FLOOR_Y, left: 870, right: 1000 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 595, y: 500, left: 565, right: 675 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 3260, y: FLOOR_Y, left: 3200, right: 3350 }, // placeholder: not Henry's number
     { kind: 'mushroom', x: 760, y: FLOOR_Y, left: 620, right: 980 },
     { kind: 'snappyTurtle', x: 1220, y: FLOOR_Y, left: 1060, right: 1360 },
     { kind: 'mushroom', x: 1900, y: FLOOR_Y, left: 1700, right: 2160 },
@@ -220,6 +223,9 @@ const LEVEL_2: LevelDef = {
     plat(5140, 470, 200),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1280, y: FLOOR_Y, left: 1200, right: 1360 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 485, y: 490, left: 455, right: 560 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 2290, y: FLOOR_Y, left: 2210, right: 2370 }, // placeholder: not Henry's number
     { kind: 'fireFoe', x: 620, y: FLOOR_Y, left: 380, right: 860 },
     { kind: 'mushroom', x: 1300, y: 430, left: 1250, right: 1400 },
     { kind: 'snappyTurtle', x: 1700, y: FLOOR_Y, left: 1520, right: 1860 },
@@ -291,6 +297,9 @@ const LEVEL_3: LevelDef = {
     plat(1700, 320, 200),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1040, y: FLOOR_Y, left: 1015, right: 1065 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 485, y: 480, left: 455, right: 560 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 900, y: FLOOR_Y, left: 830, right: 970 }, // placeholder: not Henry's number
     { kind: 'snappyTurtle', x: 700, y: FLOOR_Y, left: 540, right: 900 },
     { kind: 'mushroom', x: 1060, y: FLOOR_Y, left: 940, right: 1180 },
   ],
@@ -365,6 +374,9 @@ const LEVEL_4: LevelDef = {
     plat(5900, 360, 180),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1125, y: FLOOR_Y, left: 1060, right: 1190 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 425, y: 500, left: 395, right: 500 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 3190, y: FLOOR_Y, left: 3160, right: 3270 }, // placeholder: not Henry's number
     { kind: 'fireFoe', x: 560, y: FLOOR_Y, left: 300, right: 780 },
     { kind: 'butterfly', x: 900, y: 250, left: 700, right: 1200 },
     { kind: 'snappyTurtle', x: 1300, y: FLOOR_Y, left: 1040, right: 1660 },
@@ -447,6 +459,9 @@ const LEVEL_5: LevelDef = {
     plat(1820, 320, 220),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1045, y: FLOOR_Y, left: 990, right: 1100 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 465, y: 480, left: 435, right: 545 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 900, y: FLOOR_Y, left: 825, right: 975 }, // placeholder: not Henry's number
     { kind: 'snappyTurtle', x: 700, y: FLOOR_Y, left: 540, right: 900 },
     { kind: 'fireFoe', x: 1080, y: FLOOR_Y, left: 940, right: 1220 },
   ],
@@ -508,6 +523,9 @@ const LEVEL_6: LevelDef = {
     plat(4900, 460, 180),
   ],
   enemies: [
+    { kind: 'skeleton', x: 955, y: FLOOR_Y, left: 850, right: 1060 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 565, y: 500, left: 535, right: 665 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 3260, y: FLOOR_Y, left: 3200, right: 3340 }, // placeholder: not Henry's number
     { kind: 'kitty', x: 700, y: FLOOR_Y, left: 560, right: 900 },
     { kind: 'mushroom', x: 1080, y: FLOOR_Y, left: 940, right: 1220 },
     { kind: 'kitty', x: 1900, y: FLOOR_Y, left: 1700, right: 2160 },
@@ -592,6 +610,9 @@ const LEVEL_7: LevelDef = {
     plat(5450, 380, 180),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1420, y: FLOOR_Y, left: 1340, right: 1500 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 485, y: 490, left: 455, right: 560 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 1160, y: FLOOR_Y, left: 1100, right: 1230 }, // placeholder: not Henry's number
     { kind: 'fireFoe', x: 620, y: FLOOR_Y, left: 380, right: 860 },
     { kind: 'kitty', x: 1300, y: 430, left: 1250, right: 1400 },
     { kind: 'snappyTurtle', x: 1700, y: FLOOR_Y, left: 1520, right: 1860 },
@@ -664,6 +685,9 @@ const LEVEL_8: LevelDef = {
     plat(1900, 320, 200),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1425, y: FLOOR_Y, left: 1375, right: 1475 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 485, y: 480, left: 455, right: 560 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 1350, y: FLOOR_Y, left: 1300, right: 1440 }, // placeholder: not Henry's number
     { kind: 'snappyTurtle', x: 700, y: FLOOR_Y, left: 540, right: 860 },
     { kind: 'mushroom', x: 1150, y: FLOOR_Y, left: 1050, right: 1300 },
   ],
@@ -750,6 +774,9 @@ const LEVEL_9: LevelDef = {
     plat(5900, 360, 180),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1140, y: FLOOR_Y, left: 1070, right: 1210 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 425, y: 500, left: 395, right: 500 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 3140, y: FLOOR_Y, left: 3070, right: 3230 }, // placeholder: not Henry's number
     { kind: 'fireFoe', x: 560, y: FLOOR_Y, left: 300, right: 780 },
     { kind: 'kitty', x: 820, y: FLOOR_Y, left: 700, right: 960 },
     { kind: 'butterfly', x: 900, y: 250, left: 700, right: 1200 },
@@ -837,6 +864,9 @@ const LEVEL_10: LevelDef = {
     plat(2000, 320, 200),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1150, y: FLOOR_Y, left: 1125, right: 1175 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 485, y: 480, left: 455, right: 560 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 1490, y: FLOOR_Y, left: 1440, right: 1550 }, // placeholder: not Henry's number
     { kind: 'kitty', x: 750, y: FLOOR_Y, left: 600, right: 900 },
     { kind: 'snappyTurtle', x: 1200, y: FLOOR_Y, left: 1150, right: 1300 },
   ],
@@ -900,6 +930,9 @@ const LEVEL_11: LevelDef = {
     plat(2200, 320, 200),
   ],
   enemies: [
+    { kind: 'skeleton', x: 1302, y: FLOOR_Y, left: 1230, right: 1375 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 485, y: 480, left: 455, right: 560 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 840, y: FLOOR_Y, left: 780, right: 915 }, // placeholder: not Henry's number
     { kind: 'kitty', x: 700, y: FLOOR_Y, left: 550, right: 900 },
     { kind: 'fireFoe', x: 1300, y: FLOOR_Y, left: 1250, right: 1400 },
   ],
@@ -950,6 +983,9 @@ const LEVEL_12: LevelDef = { // placeholder: not Henry's number
     plat(480, 500, 190), plat(840, 400, 180), plat(1200, 480, 180), plat(1730, 500, 200), plat(2100, 400, 200), plat(2470, 490, 160), // placeholder: not Henry's number
     plat(2990, 500, 180), plat(3330, 390, 200), plat(3720, 480, 180), plat(4380, 480, 200), plat(4790, 390, 200)], // placeholder: not Henry's number
   enemies: [
+    { kind: 'skeleton', x: 960, y: FLOOR_Y, left: 860, right: 1060 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 545, y: 500, left: 515, right: 635 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 3470, y: FLOOR_Y, left: 3380, right: 3550 }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 700, y: FLOOR_Y, left: 570, right: 1000 }, // placeholder: not Henry's number
     { kind: 'mushroom', x: 1200, y: FLOOR_Y }, // placeholder: not Henry's number
     { kind: 'poisonFlower', x: 1910, y: FLOOR_Y }, // placeholder: not Henry's number
@@ -970,6 +1006,9 @@ const LEVEL_13: LevelDef = { // placeholder: not Henry's number
     plat(450, 490, 190), plat(800, 390, 180), plat(1190, 510, 170), plat(1550, 400, 200), plat(1920, 480, 180), // placeholder: not Henry's number
     plat(2370, 500, 180), plat(2770, 390, 200), plat(3190, 480, 180), plat(3590, 500, 190), plat(3950, 390, 200), plat(4330, 490, 180), plat(4790, 480, 190), plat(5150, 380, 200)], // placeholder: not Henry's number
   enemies: [
+    { kind: 'skeleton', x: 1275, y: FLOOR_Y, left: 1190, right: 1360 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 515, y: 490, left: 485, right: 605 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 2760, y: FLOOR_Y, left: 2680, right: 2860 }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 600, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1500, y: FLOOR_Y }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 1930, y: FLOOR_Y }, { kind: 'kitty', x: 2510, y: FLOOR_Y }, // placeholder: not Henry's number
     { kind: 'poisonFlower', x: 3070, y: FLOOR_Y }, { kind: 'waterGuy', x: 3730, y: FLOOR_Y }, // placeholder: not Henry's number
@@ -986,7 +1025,12 @@ const LEVEL_14: LevelDef = { // placeholder: not Henry's number
   playerStart: { x: 120, y: FLOOR_Y }, startingPowerUp: 'fireball', // placeholder: not Henry's number
   platforms: [ground(0, 3100), plat(400, 480, 190), plat(760, 390, 180), plat(1300, 470, 190), // placeholder: not Henry's number
     plat(1900, 550, 180), plat(2220, 420, 180), plat(2710, 550, 180), plat(2820, 420, 180)], // placeholder: not Henry's number
-  enemies: [{ kind: 'waterGuy', x: 690, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1250, y: FLOOR_Y }], // placeholder: not Henry's number
+  enemies: [
+    { kind: 'skeleton', x: 1382, y: FLOOR_Y, left: 1310, right: 1455 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 465, y: 480, left: 435, right: 555 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 890, y: FLOOR_Y, left: 820, right: 975 }, // placeholder: not Henry's number
+    { kind: 'waterGuy', x: 690, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1250, y: FLOOR_Y }, // placeholder: not Henry's number
+  ],
   blocks: [{ x: 480, y: 350, contains: 'fireball' }, { x: 1440, y: 340, contains: 'fireball' }, { x: 1960, y: 430, contains: 'fireball' }, { x: 2740, y: 430, contains: 'fireball' }, { x: 2250, y: 290, contains: 'fireball' }], // placeholder: not Henry's number
   coins: [...coinRow(280, 560, 5), ...coinRow(760, 330, 4), ...coinArc(1450, 560, 5), ...coinRow(1900, 490, 4), ...coinRow(2700, 490, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 1100, y: FLOOR_Y }, { x: 1630, y: FLOOR_Y }], boss: { id: 'gardenerShellcracker', x: 2500, y: FLOOR_Y }, // placeholder: not Henry's number
@@ -1000,6 +1044,9 @@ const LEVEL_15: LevelDef = { // placeholder: not Henry's number
     plat(2150, 500, 190), plat(2500, 390, 190), plat(2850, 480, 180), plat(3220, 500, 180), plat(3580, 380, 200), plat(3950, 480, 180), // placeholder: not Henry's number
     plat(4290, 510, 180), plat(4640, 390, 200), plat(5020, 500, 180), plat(5370, 390, 200), plat(5750, 480, 180)], // placeholder: not Henry's number
   enemies: [
+    { kind: 'skeleton', x: 1185, y: FLOOR_Y, left: 1110, right: 1260 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 445, y: 490, left: 415, right: 525 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 3660, y: FLOOR_Y, left: 3580, right: 3750 }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 560, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1400, y: FLOOR_Y }, { kind: 'butterfly', x: 1760, y: 260 }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 2220, y: FLOOR_Y }, { kind: 'fireFoe', x: 2680, y: FLOOR_Y }, { kind: 'poisonFlower', x: 2930, y: FLOOR_Y }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 3440, y: FLOOR_Y }, { kind: 'kitty', x: 3860, y: FLOOR_Y }, { kind: 'poisonFlower', x: 4400, y: FLOOR_Y }, // placeholder: not Henry's number
@@ -1014,7 +1061,12 @@ const LEVEL_16: LevelDef = { // placeholder: not Henry's number
   id: 16, name: "Thunder Raider's Sky", theme: 'storm', worldWidth: 3100, // placeholder: not Henry's number
   playerStart: { x: 120, y: FLOOR_Y }, startingPowerUp: 'fireball', // placeholder: not Henry's number
   platforms: [ground(0, 3100), plat(420, 480, 180), plat(760, 390, 180), plat(1350, 480, 190), plat(1770, 520, 190), plat(2100, 420, 200), plat(2470, 520, 190), plat(2760, 420, 180)], // placeholder: not Henry's number
-  enemies: [{ kind: 'waterGuy', x: 700, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1270, y: FLOOR_Y }], // placeholder: not Henry's number
+  enemies: [
+    { kind: 'skeleton', x: 1355, y: FLOOR_Y, left: 1310, right: 1400 }, // placeholder: not Henry's number
+    { kind: 'spider', x: 485, y: 480, left: 455, right: 565 }, // placeholder: not Henry's number
+    { kind: 'blackWidow', x: 890, y: FLOOR_Y, left: 820, right: 970 }, // placeholder: not Henry's number
+    { kind: 'waterGuy', x: 700, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1270, y: FLOOR_Y }, // placeholder: not Henry's number
+  ],
   blocks: [{ x: 480, y: 350, contains: 'fireball' }, { x: 1400, y: 350, contains: 'fireball' }, { x: 1840, y: 400, contains: 'fireball' }, { x: 2500, y: 400, contains: 'fireball' }, { x: 2800, y: 290, contains: 'fireball' }], // placeholder: not Henry's number
   coins: [...coinRow(260, 560, 5), ...coinRow(760, 330, 4), ...coinArc(1480, 560, 5), ...coinRow(1800, 460, 4), ...coinRow(2500, 460, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 1050, y: FLOOR_Y }, { x: 1580, y: FLOOR_Y }], boss: { id: 'thunderRaider', x: 2500, y: FLOOR_Y }, // placeholder: not Henry's number

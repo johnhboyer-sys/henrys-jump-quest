@@ -39,7 +39,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpPressedAt = -Infinity;
   private lastFireAt = -Infinity;
   private invulnUntil = 0;
-  private frozenUntil = 0;
+  private frozenUntil = -Infinity;
   private jumpCutUsed = true;
   private runFrameTimer = 0;
   private runFrame = 0;
@@ -320,7 +320,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.formUntil = this.scene.time.now + this.formTotal;
     this.airJumpsLeft = Math.max(this.airJumpsLeft, this.airJumpAllowance);
     // A transformation clears the Kitty Raider’s stun.
-    this.frozenUntil = 0;
+    if (this.isFrozen) this.frozenUntil = this.scene.time.now;
 
     this.formAura?.destroy();
     this.formAura = this.scene.add
@@ -362,13 +362,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.isAlive && !this.isInvincible && !this.isInvulnerable && (!this.hasGodStar || bossDamage);
   }
 
-  /** The Kitty Raider's screech stuns without dealing a hit. */
+  /** Stuns without dealing a hit. A second hit cannot extend the freeze. */
   freeze(ms: number): void {
-    if (!this.isInvincible) this.frozenUntil = this.scene.time.now + ms;
+    const now = this.scene.time.now;
+    if (!this.isInvincible && now >= this.frozenUntil + PLAYER.freezeGraceMs) {
+      this.frozenUntil = now + ms;
+    }
   }
 
-  bounce(): void {
-    (this.body as Phaser.Physics.Arcade.Body).setVelocityY(PLAYER.stompBounce);
+  bounce(feetY?: number): void {
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    if (feetY !== undefined) {
+      // Arcade applies the body's movement to the sprite after the physics step.
+      body.y = feetY - body.height;
+      body.updateCenter();
+    }
+    this.jumpCutUsed = true;
+    body.setVelocityY(PLAYER.stompBounce);
   }
 
   resetForRespawn(x: number, feetY: number): void {
@@ -381,7 +391,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     body.setVelocity(0, 0);
     body.setAcceleration(0, 0);
     body.enable = true;
-    this.frozenUntil = 0;
+    this.frozenUntil = -Infinity;
     this.invulnUntil = this.scene.time.now + PLAYER.respawnInvulnMs;
     this.airJumpsLeft = this.airJumpAllowance;
     this.jumpCutUsed = true;

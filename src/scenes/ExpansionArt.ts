@@ -23,6 +23,93 @@ export function makeExpansionArt(scene: Phaser.Scene): void {
     g.fillStyle(0xa7edff, 1); g.fillCircle(12, 7, 2); // placeholder: not Henry's number
   });
 
+  tex('enemy-skeleton', 50, 60, (g) => { // placeholder: not Henry's number
+    g.lineStyle(6, 0xc3b69b); g.lineBetween(24, 22, 24, 47); g.lineBetween(24, 43, 14, 56); g.lineBetween(24, 43, 34, 56); // placeholder: not Henry's number
+    g.lineStyle(5, 0xe9dcc0); g.lineBetween(17, 29, 8, 43); g.lineBetween(31, 29, 42, 39); // placeholder: not Henry's number
+    g.fillStyle(0xf5ead2); g.fillRoundedRect(10, 2, 30, 24, 8); g.fillRoundedRect(15, 20, 20, 9, 3); // placeholder: not Henry's number
+    g.fillEllipse(24, 32, 23, 5); g.fillEllipse(24, 39, 20, 5); g.fillEllipse(24, 46, 18, 5); // placeholder: not Henry's number
+    g.fillStyle(0x312b35); g.fillCircle(19, 13, 4); g.fillCircle(31, 13, 4); g.fillTriangle(25, 16, 22, 21, 28, 21); // placeholder: not Henry's number
+  });
+
+  for (const widow of [false, true]) {
+    tex(widow ? 'enemy-blackWidow' : 'enemy-spider', 62, 38, (g) => { // placeholder: not Henry's number
+      g.lineStyle(4, widow ? 0x272134 : 0x59425a); // placeholder: not Henry's number
+      for (const x of [13, 23, 39, 49]) { // placeholder: not Henry's number
+        g.beginPath(); g.moveTo(31, 25); g.lineTo(x, 15); g.lineTo(x - 6, 34); g.strokePath(); // placeholder: not Henry's number
+        g.beginPath(); g.moveTo(31, 27); g.lineTo(x + 4, 23); g.lineTo(x + 8, 37); g.strokePath(); // placeholder: not Henry's number
+      }
+      g.fillStyle(widow ? 0x231d2e : 0x8b5d87); g.fillEllipse(31, 18, 36, 30); g.fillEllipse(32, 28, 25, 17); // placeholder: not Henry's number
+      if (widow) {
+        g.fillStyle(0xff4356); g.fillTriangle(23, 8, 39, 8, 31, 17); g.fillTriangle(23, 24, 39, 24, 31, 15); // placeholder: not Henry's number
+      }
+      g.fillStyle(0xffdc8d); g.fillCircle(26, 28, 2); g.fillCircle(37, 28, 2); // placeholder: not Henry's number
+      g.fillStyle(0xfff4d9); g.fillTriangle(24, 32, 29, 32, 27, 37); g.fillTriangle(35, 32, 40, 32, 37, 37); // placeholder: not Henry's number
+    });
+  }
+
+  tex('enemy-knight', 54, 64, (g) => { // placeholder: not Henry's number
+    g.fillStyle(0x334259); g.fillRoundedRect(8, 25, 38, 29, 8); g.fillRoundedRect(9, 51, 15, 13, 3); g.fillRoundedRect(30, 51, 15, 13, 3); // placeholder: not Henry's number
+    g.fillStyle(0xa3b3c6); g.fillRoundedRect(12, 5, 34, 28, 9); g.fillRoundedRect(13, 31, 28, 20, 6); // placeholder: not Henry's number
+    g.fillStyle(0xe5edf0); g.fillRoundedRect(15, 8, 27, 10, 4); g.fillCircle(10, 35, 8); g.fillCircle(44, 35, 8); // placeholder: not Henry's number
+    g.fillStyle(0x34435a); g.fillRoundedRect(19, 18, 24, 7, 2); // placeholder: not Henry's number
+    g.fillStyle(0xf5df90); g.fillCircle(34, 21, 2); g.fillCircle(40, 21, 2); // placeholder: not Henry's number
+  });
+
+  const swordColors = [
+    ['gray', 0xa6b7c9, 0x52657c],
+    ['blue', 0x60dfff, 0x2c6ccc],
+    ['red', 0xfb654b, 0x9d3235],
+    ['super', 0x9144e7, 0x6a2eaa],
+  ] as const; // placeholder: not Henry's number
+  for (const [name, blade, guard] of swordColors) {
+    tex(`knight-sword-${name}`, 26, 60, (g) => { // placeholder: not Henry's number
+      g.fillStyle(blade); g.fillTriangle(6, 12, 20, 12, 13, 1); g.fillRoundedRect(6, 11, 14, 30, 2); // placeholder: not Henry's number
+      if (name === 'super') {
+        // Twin curved bands run diagonally across the purple blade.
+        g.lineStyle(3, 0xff9e2c); g.beginPath(); g.moveTo(8, 32); g.lineTo(12, 28); g.lineTo(16, 26); g.lineTo(18, 21); g.strokePath(); // placeholder: not Henry's number
+        g.lineStyle(3, 0x3dc5ff); g.beginPath(); g.moveTo(8, 38); g.lineTo(12, 34); g.lineTo(16, 32); g.lineTo(18, 27); g.strokePath(); // placeholder: not Henry's number
+      } else {
+        g.lineStyle(2, 0xe6f4ff, 0.8); g.lineBetween(11, 12, 11, 38); // placeholder: not Henry's number
+      }
+      g.fillStyle(0x7b4a2e); g.fillRect(10, 42, 6, 14); // placeholder: not Henry's number
+      if (name === 'super') {
+        g.fillStyle(0xf18b26); g.fillRect(10, 45, 6, 2); g.fillRect(10, 50, 6, 2); // placeholder: not Henry's number
+      }
+      g.fillStyle(guard); g.fillRoundedRect(2, 39, 22, 6, 3); g.fillCircle(13, 56, 4); // placeholder: not Henry's number
+    });
+  }
+
+  tex('enemy-dragon', 86, 60, (g) => { // placeholder: not Henry's number
+    g.fillStyle(0x265a49); g.fillTriangle(46, 39, 8, 7, 21, 38); g.fillTriangle(57, 39, 39, 2, 38, 41); // placeholder: not Henry's number
+    g.fillStyle(0x64bb78); g.fillTriangle(38, 46, 1, 58, 16, 35); g.fillEllipse(48, 42, 55, 34); g.fillRoundedRect(56, 15, 28, 27, 8); // placeholder: not Henry's number
+    g.fillStyle(0xcde592); g.fillEllipse(48, 48, 30, 18); g.fillTriangle(56, 17, 60, 5, 66, 17); g.fillTriangle(68, 17, 74, 4, 77, 17); // placeholder: not Henry's number
+    g.fillStyle(0xffe071); g.fillCircle(72, 24, 5); g.fillStyle(0x203830); g.fillEllipse(73, 24, 3, 7); g.fillCircle(81, 34, 2); // placeholder: not Henry's number
+  });
+
+  tex('enemy-wolf', 62, 40, (g) => { // placeholder: not Henry's number
+    g.fillStyle(0x57627b); g.fillTriangle(19, 27, 1, 10, 5, 31); g.fillEllipse(28, 26, 43, 22); // placeholder: not Henry's number
+    g.fillRoundedRect(13, 29, 9, 11, 3); g.fillRoundedRect(38, 29, 9, 11, 3); // placeholder: not Henry's number
+    g.fillStyle(0x8592a6); g.fillEllipse(45, 21, 26, 24); g.fillTriangle(35, 15, 32, 1, 45, 11); g.fillTriangle(45, 14, 49, 2, 53, 15); // placeholder: not Henry's number
+    g.fillStyle(0xb6c0ca); g.fillRoundedRect(44, 21, 17, 10, 4); g.fillStyle(0x252a3b); g.fillCircle(58, 23, 3); // placeholder: not Henry's number
+    g.fillStyle(0xffcf62); g.fillCircle(49, 18, 3); g.fillStyle(0xfff7ed); g.fillTriangle(50, 29, 56, 29, 52, 36); // placeholder: not Henry's number
+  });
+
+  tex('proj-boomerang', 26, 26, (g) => { // placeholder: not Henry's number
+    g.lineStyle(6, 0x713f25); g.beginPath(); g.moveTo(4, 20); g.lineTo(14, 8); g.lineTo(22, 17); g.strokePath(); // placeholder: not Henry's number
+    g.lineStyle(3, 0xffba69); g.beginPath(); g.moveTo(4, 19); g.lineTo(14, 7); g.lineTo(22, 16); g.strokePath(); // placeholder: not Henry's number
+  });
+
+  tex('proj-dragon-lightning', 22, 22, (g) => { // placeholder: not Henry's number
+    g.fillStyle(0x699cff); g.fillCircle(11, 11, 10); g.fillStyle(0xfff0a3); // placeholder: not Henry's number
+    g.fillTriangle(11, 3, 6, 12, 15, 10); g.fillTriangle(15, 10, 10, 19, 8, 11); // placeholder: not Henry's number
+  });
+
+  tex('proj-knight-cloud', 34, 34, (g) => { // placeholder: not Henry's number
+    g.fillStyle(0xb93442); g.fillCircle(10, 19, 9); g.fillCircle(24, 19, 9); g.fillCircle(17, 24, 9); // placeholder: not Henry's number
+    g.fillStyle(0xf36331); g.fillTriangle(3, 21, 17, 2, 27, 21); g.fillEllipse(17, 21, 28, 16); // placeholder: not Henry's number
+    g.fillStyle(0xffc655); g.fillTriangle(10, 23, 19, 10, 24, 23); g.fillEllipse(17, 24, 16, 8); // placeholder: not Henry's number
+  });
+
   // New expansion textures: all sizes and shapes are placeholders, not Henry's numbers.
   tex('enemy-waterGuy', 52, 58, (g) => { // placeholder: not Henry's number
     g.fillStyle(0x177bd1, 1); g.fillTriangle(26, 1, 2, 39, 50, 39); g.fillEllipse(26, 39, 48, 34); // placeholder: not Henry's number

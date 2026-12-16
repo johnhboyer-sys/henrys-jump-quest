@@ -10,7 +10,13 @@ export type EnemyKind =
   | 'butterfly'
   | 'kitty'
   | 'waterGuy'
-  | 'poisonFlower';
+  | 'poisonFlower'
+  | 'skeleton'
+  | 'spider'
+  | 'blackWidow'
+  | 'knight'
+  | 'dragon'
+  | 'wolf';
 
 export interface EnemyDef {
   kind: EnemyKind;
@@ -22,6 +28,7 @@ export interface EnemyDef {
   speed: number;
   /** Can the player kill it by landing on its head? */
   stompable: boolean;
+  stompsToKill?: number;
   bodyWidth: number;
   bodyHeight: number;
   /** How close the player must be (px) before the enemy starts attacking. */
@@ -120,6 +127,37 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     attackCooldownMs: 900, // placeholder: not Henry's number
     scoreValue: 60, // placeholder: not Henry's number
   },
+
+  skeleton: {
+    kind: 'skeleton', texture: 'enemy-skeleton', stompable: true, stompsToKill: 2,
+    hp: 50, touchDamage: 10, speed: 65, bodyWidth: 38, bodyHeight: 54, // placeholder: not Henry's number
+    aggroRange: 390, attackCooldownMs: 2500, scoreValue: 80, // placeholder: not Henry's number
+  },
+  spider: {
+    kind: 'spider', texture: 'enemy-spider', stompable: true, stompsToKill: 2,
+    hp: 50, touchDamage: 10, speed: 85, bodyWidth: 46, bodyHeight: 28, // placeholder: not Henry's number
+    aggroRange: 0, attackCooldownMs: 0, scoreValue: 80, // placeholder: not Henry's number
+  },
+  blackWidow: {
+    kind: 'blackWidow', texture: 'enemy-blackWidow', stompable: true, stompsToKill: 10,
+    hp: 50, touchDamage: 10, speed: 100, bodyWidth: 46, bodyHeight: 28, // placeholder: not Henry's number
+    aggroRange: 0, attackCooldownMs: 0, scoreValue: 120, // placeholder: not Henry's number
+  },
+  knight: {
+    kind: 'knight', texture: 'enemy-knight', stompable: true, stompsToKill: 3,
+    hp: 60, touchDamage: 10, speed: 65, bodyWidth: 46, bodyHeight: 58, // placeholder: not Henry's number
+    aggroRange: 72, attackCooldownMs: 1500, scoreValue: 120, // placeholder: not Henry's number
+  },
+  dragon: {
+    kind: 'dragon', texture: 'enemy-dragon', stompable: false, flies: true,
+    hp: 50, touchDamage: 10, speed: 95, bodyWidth: 72, bodyHeight: 50, // placeholder: not Henry's number
+    aggroRange: 520, attackCooldownMs: 1800, scoreValue: 120, // placeholder: not Henry's number
+  },
+  wolf: {
+    kind: 'wolf', texture: 'enemy-wolf', stompable: true, stompsToKill: 2,
+    hp: 50, touchDamage: 10, speed: 135, bodyWidth: 48, bodyHeight: 32, // placeholder: not Henry's number
+    aggroRange: 0, attackCooldownMs: 0, scoreValue: 80, // placeholder: not Henry's number
+  },
 };
 
 /** Damage dealt by the things enemies throw at you. */
@@ -142,3 +180,22 @@ export const ENEMY_PROJECTILE = {
 } as const;
 
 export type EnemyProjectileKind = keyof typeof ENEMY_PROJECTILE;
+
+
+export const SKELETON_BOOMERANG = {
+  speed: 480, turnMs: 850, damage: 10, spin: 540, // placeholder: not Henry's number
+};
+
+export const DRAGON_LIGHTNING = {
+  speed: 395, lifetimeMs: 2200, damage: 10, // placeholder: not Henry's number
+};
+
+export const KNIGHT_SWORD = {
+  grayChance: 0.5, blueChance: 0.25, redChance: 0.24, // placeholder: not Henry's number
+  freezeMs: 3000, fireballHits: 2, // placeholder: not Henry's number
+  windupMs: 350, followThroughMs: 240, verticalReach: 54, // placeholder: not Henry's number
+  cloudSpeed: 145, // placeholder: not Henry's number
+  cloudLifetimeMs: 30_000,
+};
+
+export const WOLF_PAIR_OFFSET = 24; // placeholder: not Henry's number

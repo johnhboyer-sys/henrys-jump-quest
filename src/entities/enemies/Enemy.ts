@@ -4,6 +4,7 @@ import { ENEMY_POWER_UP, FIREBALL, STAR } from '../../config/game';
 import { ENEMY_POWER_UP_POOL, POWERUPS, powerUpAllowed, type EnemyPowerUp } from '../../config/powerups';
 import { getMode } from '../../systems/ModeSystem';
 import type { EnemySpawn } from '../../config/levels';
+import type { Knight } from './Knight';
 import type { Player } from '../Player';
 import type { ProjectileOptions } from '../Projectile';
 
@@ -12,6 +13,8 @@ import type { ProjectileOptions } from '../Projectile';
  * the scene, which would be a circular import.
  */
 export interface EnemyWorld {
+  hasGroundAhead(enemy: Enemy): boolean;
+  strikeWithKnightSword(knight: Knight): void;
   shoot(x: number, y: number, opts: ProjectileOptions): void;
   /**
    * Drop a minion into the fight at this x, on the floor. `galactic` defaults
@@ -46,6 +49,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   def: EnemyDef;
   hp: number;
   dir: 1 | -1 = 1;
+  stompContactUntil = -Infinity;
   protected leftBound: number;
   protected rightBound: number;
   protected nextAttackAt = 0;
@@ -74,7 +78,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Which boss spawned this minion, if any. Lets a boss track its own summons. */
   owner?: object;
 
-  constructor(scene: Phaser.Scene, spawn: EnemySpawn, def: EnemyDef, elite = false) {
+  constructor(scene: Phaser.Scene, spawn: EnemySpawn, def: EnemyDef, elite = false,
+              powerUpPool = ENEMY_POWER_UP_POOL) {
     super(scene, spawn.x, spawn.y, def.texture);
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -109,7 +114,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
 
     if (!elite && Math.random() < ENEMY_POWER_UP.chance) {
-      const pool = ENEMY_POWER_UP_POOL.filter((kind) => powerUpAllowed(kind, getMode()));
+      const pool = powerUpPool.filter((kind) => powerUpAllowed(kind, getMode()));
       this.powerUp = Phaser.Utils.Array.GetRandom(pool);
       this.powerIcon = scene.add.image(this.x, this.y, POWERUPS[this.powerUp].texture)
         .setDepth(this.depth + 1).setScale(0.5); // placeholder: not Henry's number
@@ -199,6 +204,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
    * `...Until`/`...At` fields overrides this and calls super first.
    */
   shiftTimers(ms: number): void {
+    this.stompContactUntil += ms;
     this.nextAttackAt += ms;
     this.nextPowerActionAt += ms;
     if (this.starUntil !== undefined) this.starUntil += ms;
@@ -231,7 +237,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
       body.setVelocityY(Math.min(body.velocity.y, ENEMY_POWER_UP.cloudHopVelocity));
       this.nextPowerActionAt = time + ENEMY_POWER_UP.cloudHopCooldownMs;
     }
-    if (this.powerUp === 'fireball' && time >= this.nextPowerActionAt && this.canSeePlayer()) {
+    if (this.powerUp === 'fireball' && time >= this.nextPowerActionAt && this.world.player.isAlive &&
+        this.horizontalDistance() < ENEMY_POWER_UP.fireRange && this.roughlyLevel()) {
       const player = this.world.player;
       const muzzleY = this.y - this.def.bodyHeight / 2;
       const angle = Phaser.Math.Angle.Between(this.x, muzzleY, player.x, player.y - player.height / 2);

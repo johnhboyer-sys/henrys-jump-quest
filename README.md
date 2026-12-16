@@ -1,7 +1,7 @@
 # Jump Quest
 
 A 2D side-scrolling platformer built from Henry and Tom's brainstorm.
-Sixteen levels, seven enemies, seven power-ups, seven bosses, twelve playable
+Sixteen levels, thirteen enemies, seven power-ups, seven bosses, twelve playable
 skins, two difficulty modes and a bonus rematch hole.
 
 ## Run it
@@ -103,7 +103,7 @@ Shellcracker's costume also walks backwards, at 160, when you hold Left and
 Right together (everyone else just stands still). The first five bosses ignore E attacks, except Primrose's shots, which count as one ordinary hit (Henry). Gardener Shellcracker and Thunder Raider take Primrose shots only.
 
 **Lives** — you start with 5 plus any banked 1-UPs. In both modes, every hit
-that gets past invincibility costs one life. Falls also cost a life. You
+that gets past invincibility normally costs one life. Falls also cost a life. You
 respawn on the last safe ground with brief invincibility. The HUD shows lives.
 If you run out, the game first spends a banked 1-UP to save the run.
 Otherwise it locks the unfinished level again.
@@ -228,8 +228,9 @@ and take nothing else.
 **Enemies**
 
 Ordinary enemies have a 1 in 100 chance to carry a power-up. Look for its
-icon above the enemy. Fireball carriers shoot at you and Cloud carriers hop
-or bob higher. Star carriers flash and shrug off stomps for nine seconds
+icon above the enemy. Fireball carriers shoot at players within 390 pixels
+horizontally and at roughly the same height. Cloud carriers hop or bob higher.
+Spiders and Black Widows never carry Cloud. Star carriers flash and shrug off stomps for nine seconds
 once you come within one screen width.
 Defeat a carrier to get its power-up for 30 seconds. When a Fireball or Cloud
 reward expires, you get your old held power-up and its charges back unless
@@ -243,6 +244,30 @@ you picked up a replacement. Nearly Impossible carriers get Fireball or Cloud.
 - **Water Guy** — a hopping blue droplet with 25 HP. Primrose's lightning defeats it.
 - **Poison Flower** — a still flower with 25 HP. Its poison shot costs a life
   on impact. Use Primrose fire or the Fireball power-up to kill it.
+
+- **Skeleton** — throws a boomerang that can hit on the way out or back.
+  Two stomps.
+- **Spider** — patrols the ground and platform tops. Its bite costs a life.
+  Two stomps.
+- **Black Widow** — the spider with a red hourglass. Ten stomps or one fireball.
+- **Knight** — swings when you get close. Three stomps or two fireballs.
+  A gray sword takes one life, a blue sword freezes you for three seconds,
+  and a red sword sends a fire cloud after you for 30 seconds. Hits during
+  a freeze or in the two seconds after it ends cannot freeze you again.
+  Each Knight can have one fire cloud at a time. The cloud
+  takes a life on contact and clears on death, level clear, or restart.
+  One knight in 100 carries the Super Duper Duper Sword. Its hit takes all
+  remaining lives, and a banked 1-UP can still save the run.
+- **Dragon** — flies and shoots small lightning balls. One Blue Heart beats it.
+  Landing on a Dragon bounces you off without hurting either of you. Side
+  contact can cost a life. All other attacks leave it unharmed.
+- **Wolf** — patrols and bites. Wolves come in pairs and take two stomps each.
+
+Each stomp on a multi-stomp enemy bounces you and flashes the enemy when it
+takes damage. If the enemy survives, you have a quarter second of contact
+protection from that enemy. Releasing jump preserves the full stomp bounce.
+Skeletons, Spiders, and Black Widows appear in levels 1–16,
+outside boss arenas. Knights, Dragons, and Wolves are ready for later levels.
 
 **Hazards** — rings of icicles spin on a fixed point. Touching one costs a life.
 
@@ -295,7 +320,7 @@ Big HP numbers are for show. What actually sets fight length is `hitsToKill` in
 | 15 | Stormy Heights | Platforming |
 | 16 | Thunder Raider's Sky | Boss |
 
-Levels 12–16 bring the two new enemies. Levels 15–16 use a grey storm sky. If you start one of these levels without Primrose and have her skin, the game shows an ESC skin switch hint. The Moo Moo Hole offers each new boss once beaten. For either Primrose-only rematch, it lends Primrose for that fight.
+Levels 12–16 introduce Water Guy and Poison Flower. Levels 15–16 use a grey storm sky. If you start one of these levels without Primrose and have her skin, the game shows an ESC skin switch hint. The Moo Moo Hole offers each new boss once beaten. For either Primrose-only rematch, it lends Primrose for that fight.
 
 ### Placeholders for levels 12–16
 

@@ -30,6 +30,8 @@ export const PLAYER = {
   respawnInvulnMs: 2200,
   /** Bounce given after stomping an enemy. */
   stompBounce: -560,
+  stompContactGraceMs: 250, // placeholder: not Henry's number
+  freezeGraceMs: 2000, // placeholder: not Henry's number
   respawnDelayMs: 900,
 } as const;
 
@@ -56,6 +58,7 @@ export const ENEMY_POWER_UP = {
   rewardMs: 30_000, // Henry's number
   starFlashMs: 160, // placeholder: not Henry's number
   fireCooldownMs: 1700, // placeholder: not Henry's number
+  fireRange: 390, // placeholder: not Henry's number
   cloudHopVelocity: -480, // placeholder: not Henry's number
   cloudHopCooldownMs: 900, // placeholder: not Henry's number
   cloudFlightScale: 1.5, // placeholder: not Henry's number

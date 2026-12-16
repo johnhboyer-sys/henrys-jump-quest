@@ -14,7 +14,7 @@ import {
   GOD_TOM,
   MOO_MOO,
 } from '../config/game';
-import { DEATH_Y, FLOOR_Y, getLevel, LEVELS, type LevelDef, type PlatformDef } from '../config/levels';
+import { DEATH_Y, FLOOR_Y, getLevel, LEVELS, type EnemySpawn, type LevelDef, type PlatformDef } from '../config/levels';
 import { powerUpAllowed, POWERUPS, type PowerUpKind } from '../config/powerups';
 import { BOUGHT_FORM_MS } from '../config/shop';
 import { BOSSES, type BossDef } from '../config/bosses';
@@ -31,8 +31,8 @@ import { IcicleTrap } from '../entities/IcicleTrap';
 import { Checkpoint, GoalFlag } from '../entities/Flag';
 import { MooMooHole } from '../entities/Hole';
 import { createBoss, type BossBase, type HitSource } from '../entities/bosses';
-import { createEnemy, Enemy, type EnemyWorld } from '../entities/enemies';
-import type { EnemyKind } from '../config/enemies';
+import { createEnemies, Enemy, Knight, type EnemyWorld } from '../entities/enemies';
+import { KNIGHT_SWORD, type EnemyKind } from '../config/enemies';
 import { buildBackdrop } from '../systems/Backdrop';
 import { SKINS, RAIDER_SWORD_FRACTION, PRIMROSE_SHOT_DAMAGE, isGodSkin, type AttackKind } from '../config/skins';
 import {
@@ -206,8 +206,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     for (const t of level.icicles) this.traps.push(new IcicleTrap(this, t, this.spikes));
 
     for (const spawn of level.enemies) {
-      const enemy = createEnemy(this, spawn).attach(this);
-      this.enemies.add(enemy);
+      this.addEnemies(spawn);
     }
 
     // Player, and where they come back after a fall.
@@ -385,7 +384,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       const shot = s as Projectile;
       if (shot.bouncesLeft > 0) shot.bouncesLeft -= 1;
       else shot.pop();
-    });
+    }, (s) => !(s as Projectile).motion);
 
     // Shellcracker's backside fire. Its own group, deliberately never given an
     // overlap against the boss — the brief is explicit that no E attack ever
@@ -635,6 +634,52 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   // -- EnemyWorld -----------------------------------------------------------
 
+  hasGroundAhead(enemy: Enemy): boolean {
+    const body = enemy.body as Phaser.Physics.Arcade.Body;
+    const probe = 4; // placeholder: not Henry's number
+    const x = body.center.x + (body.halfWidth + probe) * enemy.dir;
+    return this.physics.overlapRect(x, body.bottom, probe, probe, false, true)
+      .some(({ gameObject }) => this.solids.contains(gameObject) || this.blocks.contains(gameObject));
+  }
+
+  strikeWithKnightSword(knight: Knight): void {
+    const bossDamage = knight.owner !== undefined;
+    if (this.finished || !this.player.isAlive) return;
+
+    const ahead = (this.player.x - knight.x) * knight.dir;
+    if (knight.sword === 'red') {
+      const hasCloud = this.enemyShots.getChildren().some((obj) => {
+        const shot = obj as Projectile;
+        return shot.active && shot.motion?.kind === 'fireCloud' && shot.motion.knight === knight;
+      });
+      if (hasCloud) return;
+      this.shoot(knight.x, knight.y - knight.def.bodyHeight / 2, {
+        texture: 'proj-knight-cloud',
+        damage: knight.def.touchDamage,
+        vx: KNIGHT_SWORD.cloudSpeed * knight.dir,
+        vy: 0,
+        motion: { kind: 'fireCloud', knight, target: this.player, speed: KNIGHT_SWORD.cloudSpeed },
+        lifetimeMs: KNIGHT_SWORD.cloudLifetimeMs,
+        bossShot: bossDamage,
+      });
+    } else if (ahead >= -knight.def.bodyWidth / 2 && ahead <= knight.def.aggroRange &&
+               Math.abs(this.player.y - knight.y) < KNIGHT_SWORD.verticalReach) {
+      if (knight.sword === 'blue') {
+        if (this.player.canTakeHit(bossDamage)) this.player.freeze(KNIGHT_SWORD.freezeMs);
+      } else {
+        this.hitPlayer(bossDamage, knight.sword === 'super');
+      }
+    }
+  }
+
+  private addEnemies(spawn: EnemySpawn, elite = false, owner?: object): void {
+    for (const enemy of createEnemies(this, spawn, elite)) {
+      enemy.attach(this);
+      enemy.owner = owner;
+      this.enemies.add(enemy);
+    }
+  }
+
   /** Enemies and the boss shoot through here. */
   shoot(x: number, y: number, opts: ProjectileOptions): void {
     const shot = this.enemyShots.get(x, y) as Projectile | null;
@@ -652,7 +697,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   spawnMinion(kind: EnemyKind, x: number, opts?: { galactic?: boolean; owner?: object }): void {
     const galactic = opts?.galactic ?? true;
     const clampedX = Phaser.Math.Clamp(x, 80, this.level.worldWidth - 80);
-    if (this.aliveEnemyCount() >= MINION_CAP) return;
+    const spawnCount = kind === 'wolf' ? 2 : 1;
+    if (this.aliveEnemyCount() + spawnCount > MINION_CAP) return;
 
     const warn = this.add.image(clampedX, 200, 'spark').setTint(0xb69cff).setDepth(30);
     this.tweens.add({
@@ -673,20 +719,25 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       // boss that queues several minions at once (the Kitty Raider brings
       // three per kitty killed) can have every one of them pass the check
       // above before any of them actually exists yet.
-      if (this.aliveEnemyCount() >= MINION_CAP) return;
-      const minion = createEnemy(
-        this,
+      if (this.aliveEnemyCount() + spawnCount > MINION_CAP) return;
+      this.addEnemies(
         { kind, x: clampedX, y: 200, left: clampedX - 260, right: clampedX + 260 },
         galactic,
-      ).attach(this);
-      minion.owner = opts?.owner;
-      this.enemies.add(minion);
+        opts?.owner,
+      );
       play('block');
     });
   }
 
   private aliveEnemyCount(): number {
-    return this.enemies.getChildren().filter((e) => e.active).length;
+    return this.enemies.getChildren().filter((obj) => {
+      const enemy = obj as Enemy;
+      // Phase 2 approach enemies leave the existing boss summon budget intact.
+      const kind = enemy.def.kind;
+      const approachEnemy = this.level.boss && enemy.owner === undefined &&
+        (kind === 'skeleton' || kind === 'spider' || kind === 'blackWidow');
+      return enemy.active && !approachEnemy;
+    }).length;
   }
 
   /** How many live minions were spawned with this owner. */
@@ -794,6 +845,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private onPlayerTouchEnemy(enemy: Enemy): void {
     if (!enemy.active || !this.player.isAlive) return;
+    if (this.time.now < enemy.stompContactUntil) return;
     // God Tom's own throw can graze him on the way out; it must keep flying.
     if (this.thrownEnemies.has(enemy)) return;
 
@@ -802,6 +854,12 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     // A stomp: falling, and your feet are above the enemy's middle.
     const stomping = pb.velocity.y > 60 && pb.bottom < eb.top + eb.height * 0.6;
+
+    if (enemy.def.kind === 'dragon' && (stomping || this.player.isInvincible || this.player.hasGodStar)) {
+      if (stomping) this.bounceOffEnemy(enemy, eb.top);
+      this.noteEnemyImmune(enemy);
+      return;
+    }
 
     // A star or the god mushroom clears anything it touches, instantly.
     if (this.player.isInvincible || this.player.hasGodStar) {
@@ -812,14 +870,28 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
 
     if (stomping && enemy.def.stompable) {
-      this.player.bounce();
-      if (enemy.starActive) return;
+      if (enemy.starActive) {
+        this.player.bounce();
+        return;
+      }
       play('stomp');
-      if (enemy.hit(999)) this.killEnemy(enemy, SCORE.enemyStomp);
+      const damage = enemy.def.stompsToKill ? enemy.def.hp / enemy.def.stompsToKill : 999;
+      if (enemy.hit(damage)) {
+        this.player.bounce();
+        this.killEnemy(enemy, SCORE.enemyStomp);
+      } else {
+        this.bounceOffEnemy(enemy, eb.top);
+      }
       return;
     }
 
+    if (enemy instanceof Knight) return; // Its sword supplies the contact attack.
     if (this.hitPlayer(enemy.owner !== undefined)) this.cameras.main.shake(120, 0.006);
+  }
+
+  private bounceOffEnemy(enemy: Enemy, top: number): void {
+    this.player.bounce(top);
+    enemy.stompContactUntil = this.time.now + PLAYER.stompContactGraceMs;
   }
 
   private onIcicle(): void {
@@ -828,7 +900,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private onPlayerShot(shot: Projectile): void {
     if (!shot.active || !this.player.isAlive) return;
-    shot.pop();
+    if (!shot.motion) shot.pop();
     this.hitPlayer(shot.bossShot);
   }
 
@@ -841,20 +913,27 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       return;
     }
     const allowed = enemy.def.kind === 'waterGuy' ? shot.primroseShot && shot.element === 'lightning' :
-      enemy.def.kind === 'poisonFlower' ? shot.element === 'fire' : true;
+      enemy.def.kind === 'poisonFlower' ? shot.element === 'fire' :
+      enemy.def.kind !== 'dragon';
     shot.pop();
     if (!allowed) { this.noteEnemyImmune(enemy); return; }
-    if (enemy.hit(shot.damage)) this.killEnemy(enemy, SCORE.enemyBurned);
+    let damage = shot.damage;
+    if (shot.element === 'fire') {
+      if (enemy.def.kind === 'blackWidow') damage = enemy.hp;
+      if (enemy.def.kind === 'knight') damage = enemy.def.hp / KNIGHT_SWORD.fireballHits;
+    }
+    if (enemy.hit(damage)) this.killEnemy(enemy, SCORE.enemyBurned);
   }
 
   private elementOnly(enemy: Enemy): boolean {
-    return enemy.def.kind === 'waterGuy' || enemy.def.kind === 'poisonFlower';
+    return enemy.def.kind === 'waterGuy' || enemy.def.kind === 'poisonFlower' || enemy.def.kind === 'dragon';
   }
 
   private noteEnemyImmune(enemy: Enemy): void {
     if (this.time.now - this.lastImmuneAt < 550) return; // placeholder: not Henry's number
     this.lastImmuneAt = this.time.now;
-    const message = enemy.def.kind === 'waterGuy' ? 'ZAP IT!' : 'FIRE ONLY!';
+    const message = enemy.def.kind === 'waterGuy' ? 'ZAP IT!' :
+      enemy.def.kind === 'dragon' ? 'BLUE HEART!' : 'FIRE ONLY!';
     const note = this.add.text(enemy.x, enemy.y - 75, message, { fontFamily: 'monospace', fontSize: '20px', color: '#ffffff', stroke: '#15252d', strokeThickness: 4 }).setOrigin(0.5).setDepth(40); // placeholder: not Henry's number
     this.tweens.add({ targets: note, y: note.y - 35, alpha: 0, duration: 750, onComplete: () => note.destroy() }); // placeholder: not Henry's number
   }
@@ -954,6 +1033,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private killEnemy(enemy: Enemy, points: number): void {
+    if (enemy instanceof Knight && enemy.sword === 'super') {
+      // TODO(Phase 3): grantSuperDuperDuperSwordReward for 30 seconds.
+    }
     const reward = enemy.powerUp;
     if (reward && powerUpAllowed(reward, getMode())) {
       if (reward === 'star') this.player.transform(reward, ENEMY_POWER_UP.rewardMs);
@@ -1273,14 +1355,14 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   // -- Life cycle -----------------------------------------------------------
 
-  private hitPlayer(bossDamage = false): boolean {
+  private hitPlayer(bossDamage = false, allLives = false): boolean {
     if (this.finished || !this.player.canTakeHit(bossDamage)) return false;
     play('hurt');
-    this.killPlayer();
+    this.killPlayer(allLives);
     return true;
   }
 
-  private killPlayer(): void {
+  private killPlayer(allLives = false): void {
     if (this.finished || !this.player.isAlive) return;
     this.dropCarriedEnemy();
     this.player.clearForm();
@@ -1290,7 +1372,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     body.enable = false;
     play('die');
     this.deaths += 1;
-    this.livesLeft -= 1;
+    this.livesLeft = allLives ? 0 : this.livesLeft - 1;
+    this.clearKnightClouds();
     this.emitHud();
 
     this.tweens.add({
@@ -1344,6 +1427,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       score: this.score,
       lockedLevel,
     });
+  }
+
+  private clearKnightClouds(): void {
+    for (const obj of this.enemyShots.getChildren()) {
+      const shot = obj as Projectile;
+      if (shot.motion?.kind === 'fireCloud') shot.disable();
+    }
   }
 
   private respawn(): void {
@@ -1432,6 +1522,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private defeatBoss(): void {
     if (!this.boss) return;
     this.finished = true;
+    this.clearKnightClouds();
     if (this.boss.def.clearMinionsOnDeath) this.clearBossMinions(this.boss);
     this.events.emit('boss', { hp: 0, maxHp: this.boss.maxHp, name: this.boss.def.name });
     // A hole fight never runs completeLevel: no coins, no best score, no
@@ -1472,6 +1563,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (this.finished && !wasBoss) return;
     this.finished = true;
 
+    this.clearKnightClouds();
     this.score += wasBoss ? SCORE.bossClear : SCORE.levelClear;
     if (wasBoss) this.coinsTaken += COIN_REWARD.boss;
     play('win');

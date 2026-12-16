@@ -1,4 +1,10 @@
 import Phaser from 'phaser';
+import type { Player } from './Player';
+import type { Knight } from './enemies/Knight';
+
+type ProjectileMotion =
+  | { kind: 'boomerang'; turnMs: number }
+  | { kind: 'fireCloud'; knight: Knight; target: Player; speed: number };
 
 export interface ProjectileOptions {
   texture: string;
@@ -11,6 +17,7 @@ export interface ProjectileOptions {
   bounce?: number;
   lifetimeMs?: number;
   spin?: number;
+  motion?: ProjectileMotion;
   scale?: number;
   /** Boss attacks and shots from boss-owned minions still hurt god skins. */
   bossShot?: boolean;
@@ -30,6 +37,8 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   element: 'fire' | 'lightning' | 'blueHeart' | null = null;
   primroseShot = false;
   private dieAt = 0;
+  motion?: ProjectileMotion;
+  private turnAt?: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'proj-fire');
@@ -64,10 +73,14 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     this.primroseShot = opts.primroseShot ?? false;
     this.bouncesLeft = opts.bounce ? 3 : 0;
     this.dieAt = this.scene.time.now + (opts.lifetimeMs ?? 3000);
+    this.motion = opts.motion;
+    this.turnAt = opts.motion?.kind === 'boomerang' ? this.scene.time.now + opts.motion.turnMs : undefined;
     this.setAngularVelocity(opts.spin ?? 0);
   }
 
   disable(): void {
+    this.motion = undefined;
+    this.turnAt = undefined;
     this.setActive(false);
     this.setVisible(false);
     this.setAngularVelocity(0);
@@ -98,6 +111,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
    * time it had left rather than expiring the instant the clock unfreezes. */
   shiftTimers(ms: number): void {
     this.dieAt += ms;
+    if (this.turnAt !== undefined) this.turnAt += ms;
   }
 
   preUpdate(time: number, delta: number): void {
@@ -110,6 +124,16 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     const body = this.body as Phaser.Physics.Arcade.Body;
+    if (this.motion?.kind === 'boomerang' && this.turnAt !== undefined && time >= this.turnAt) {
+      body.setVelocity(-body.velocity.x, -body.velocity.y);
+      this.turnAt = undefined;
+    }
+    if (this.motion?.kind === 'fireCloud') {
+      const { target, speed } = this.motion;
+      const direction = new Phaser.Math.Vector2(target.x - this.x, target.y - target.height / 2 - this.y);
+      direction.setLength(speed);
+      body.setVelocity(direction.x, direction.y);
+    }
     if (body.blocked.down && this.bouncesLeft <= 0 && body.bounce.y === 0) {
       this.pop();
     }
