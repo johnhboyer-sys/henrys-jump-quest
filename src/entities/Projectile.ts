@@ -10,14 +10,12 @@ export interface ProjectileOptions {
   /** Bounce off floors instead of dying on them. 0 = no bounce. */
   bounce?: number;
   lifetimeMs?: number;
-  /** Status effect applied to whatever it hits. */
-  status?: 'slow' | 'freeze' | 'stuck' | 'poison';
   spin?: number;
   scale?: number;
   /** Boss attacks and shots from boss-owned minions still hurt god skins. */
   bossShot?: boolean;
   /** Hit rules can tell both the element and whether Primrose fired it. */
-  element?: 'fire' | 'lightning';
+  element?: 'fire' | 'lightning' | 'blueHeart';
   primroseShot?: boolean;
 }
 
@@ -27,10 +25,9 @@ export interface ProjectileOptions {
  */
 export class Projectile extends Phaser.Physics.Arcade.Sprite {
   damage = 0;
-  status: 'slow' | 'freeze' | 'stuck' | 'poison' | null = null;
   bouncesLeft = 0;
   bossShot = false;
-  element: 'fire' | 'lightning' | null = null;
+  element: 'fire' | 'lightning' | 'blueHeart' | null = null;
   primroseShot = false;
   private dieAt = 0;
 
@@ -65,7 +62,6 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     this.bossShot = opts.bossShot ?? false;
     this.element = opts.element ?? null;
     this.primroseShot = opts.primroseShot ?? false;
-    this.status = opts.status ?? null;
     this.bouncesLeft = opts.bounce ? 3 : 0;
     this.dieAt = this.scene.time.now + (opts.lifetimeMs ?? 3000);
     this.setAngularVelocity(opts.spin ?? 0);

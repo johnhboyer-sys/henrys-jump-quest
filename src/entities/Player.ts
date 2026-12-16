@@ -1,11 +1,9 @@
 import Phaser from 'phaser';
-import { PLAYER, PHYSICS, STATUS, CLOUD, FIREBALL, STAR, MUSHROOM, KITTY_SUIT } from '../config/game';
+import { PLAYER, PHYSICS, CLOUD, FIREBALL, BLUE_HEART, STAR, MUSHROOM, KITTY_SUIT } from '../config/game';
 import type { PowerUpKind } from '../config/powerups';
 import { BOUGHT_FORM_MS } from '../config/shop';
 import { SKINS, SHELLCRACKER_BACKWARDS_SPEED, isGodSkin, type SkinAttack, type SkinDef } from '../config/skins';
 import type { SkinId } from '../config/skins';
-
-export type StatusKind = 'slow' | 'freeze' | 'stuck';
 
 /** Which sprite set the player wears. Now carries stats, not just a look. */
 export type { SkinId };
@@ -14,16 +12,17 @@ export type { SkinId };
 export type Form = 'none' | 'star' | 'mushroom';
 
 /**
- * The hero. Owns movement feel, health and the single held power-up.
+ * The hero. Owns movement and the single held power-up.
  * The scene owns the world; the player only ever reports what happened.
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
-  hp: number = PLAYER.maxHp;
   facing: 1 | -1 = 1;
 
   /** The power-up Down Arrow will use. Null means nothing held. */
   held: PowerUpKind | null = null;
-  fireCharges = 0;
+  charges = 0;
+  private heldUntil = Infinity;
+  private savedHeld?: { kind: PowerUpKind | null; charges: number };
 
   skin: SkinId = 'tom';
   /** Active transformation, if any. Always cleared when a level starts. */
@@ -40,9 +39,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpPressedAt = -Infinity;
   private lastFireAt = -Infinity;
   private invulnUntil = 0;
-  private slowUntil = 0;
   private frozenUntil = 0;
-  private stuckUntil = 0;
   private jumpCutUsed = true;
   private runFrameTimer = 0;
   private runFrame = 0;
@@ -50,8 +47,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private lastScratchAt = -Infinity;
 
   /** God Tom: one entry per kill while it is stacked, each expiring on its own. */
-  private godTomStacksList: { expiresAt: number; hp: number; speed: number }[] = [];
-  private bonusMaxHp = 0;
+  private godTomStacksList: { expiresAt: number; speed: number }[] = [];
   private bonusRunSpeed = 0;
 
   /** Set by the scene when the player is standing on ice. */
@@ -63,7 +59,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
 
     this.skin = skin;
-    this.hp = this.maxHp;
     this.setOrigin(0.5, 1);
     this.setDepth(20);
 
@@ -82,11 +77,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return SKINS[this.skin];
   }
 
-  /** The current skin's max HP, plus God Tom's stacked kill bonus, if any. */
-  get maxHp(): number {
-    return this.skinDef.maxHp + this.bonusMaxHp;
-  }
-
   /** How many God Tom stacks are currently live. */
   get godTomStackCount(): number {
     return this.godTomStacksList.length;
@@ -98,15 +88,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   get isAlive(): boolean {
-    return this.hp > 0 && this.active;
+    return this.active;
   }
 
   get isFrozen(): boolean {
-    return this.scene.time.now < this.frozenUntil || this.scene.time.now < this.stuckUntil;
-  }
-
-  get isSlowed(): boolean {
-    return this.scene.time.now < this.slowUntil;
+    return this.scene.time.now < this.frozenUntil;
   }
 
   get isInvulnerable(): boolean {
@@ -177,12 +163,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const grounded = body.blocked.down || body.touching.down;
-    // Spore slow bites on the ground only. Carrying it into the air made wide
-    // gaps physically uncrossable while slowed — you would jump, fall short,
-    // respawn, and get slowed again. On the ground it still reads as "very
-    // slow", which is the point of it.
-    const speedCap =
-      this.currentRunSpeed * (this.isSlowed && grounded ? STATUS.slowMultiplier : 1);
+    const speedCap = this.currentRunSpeed;
     const control = grounded ? 1 : PLAYER.airControl;
     // Ice keeps your momentum: much less grip, much less braking.
     const grip = this.onIce && grounded ? 0.25 : 1;
@@ -246,16 +227,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    * Down Arrow. Returns what the scene should spawn, if anything.
    * Cloud gives an extra hop; fireball throws one.
    */
-  usePowerUp(now: number): 'fire' | 'hop' | null {
+  usePowerUp(now: number): 'fire' | 'blueHeart' | 'hop' | null {
     if (this.isFrozen || !this.isAlive) return null;
     const body = this.body as Phaser.Physics.Arcade.Body;
 
-    if (this.held === 'fireball' && this.fireCharges > 0) {
+    if ((this.held === 'fireball' || this.held === 'blueHeart') && this.charges > 0) {
+      const used = this.held === 'blueHeart' ? 'blueHeart' : 'fire';
       if (now - this.lastFireAt < FIREBALL.cooldownMs) return null;
       this.lastFireAt = now;
-      this.fireCharges -= 1;
-      if (this.fireCharges <= 0) this.held = null;
-      return 'fire';
+      this.charges -= 1;
+      if (this.charges <= 0) this.held = null;
+      return used;
     }
 
     if (this.held === 'cloud' && this.airJumpsLeft > 0 && !body.blocked.down) {
@@ -292,15 +274,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
-   * God Tom: a kill grants a stack worth the enemy's own max HP (added to both
-   * max and current HP) and a fraction of its speed (added to run speed).
+   * A god skin kill adds a fraction of the enemy’s speed to run speed.
    * Stacks, no cap, and each expires on its own clock.
    */
-  addGodTomStack(hp: number, speed: number, expiresAt: number): void {
-    this.godTomStacksList.push({ expiresAt, hp, speed });
-    this.bonusMaxHp += hp;
+  addGodTomStack(speed: number, expiresAt: number): void {
+    this.godTomStacksList.push({ expiresAt, speed });
     this.bonusRunSpeed += speed;
-    this.hp += hp;
   }
 
   private updateGodTomStacks(now: number): void {
@@ -311,27 +290,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         remaining.push(s);
         continue;
       }
-      this.bonusMaxHp -= s.hp;
       this.bonusRunSpeed -= s.speed;
     }
     this.godTomStacksList = remaining;
-    this.hp = Math.min(this.hp, this.maxHp);
   }
 
   // -- State changes --------------------------------------------------------
 
-  give(kind: PowerUpKind): void {
-    if (kind === 'fireball') {
-      this.held = 'fireball';
-      this.fireCharges = FIREBALL.charges;
-    } else if (kind === 'cloud') {
-      this.held = 'cloud';
-      this.fireCharges = 0;
+  give(kind: PowerUpKind, durationMs = Infinity): void {
+    if (kind !== 'fireball' && kind !== 'blueHeart' && kind !== 'cloud' && kind !== 'kittySuit') return;
+    if (durationMs === Infinity) this.savedHeld = undefined;
+    else this.savedHeld ??= { kind: this.held, charges: this.charges };
+    this.held = kind;
+    this.heldUntil = this.scene.time.now + durationMs;
+    this.charges = kind === 'fireball' ? FIREBALL.charges : kind === 'blueHeart' ? BLUE_HEART.charges : 0;
+    if (kind === 'cloud') {
       // Grant the air jump straight away if picked up mid-air.
       this.airJumpsLeft = Math.max(this.airJumpsLeft, CLOUD.airJumps);
-    } else if (kind === 'kittySuit') {
-      this.held = 'kittySuit';
-      this.fireCharges = 0;
     }
   }
 
@@ -344,10 +319,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.formTotal = durationMs ?? (form === 'star' ? STAR.durationMs : MUSHROOM.durationMs);
     this.formUntil = this.scene.time.now + this.formTotal;
     this.airJumpsLeft = Math.max(this.airJumpsLeft, this.airJumpAllowance);
-    // A transformation clears whatever was slowing or holding you.
-    this.slowUntil = 0;
+    // A transformation clears the Kitty Raider’s stun.
     this.frozenUntil = 0;
-    this.stuckUntil = 0;
 
     this.formAura?.destroy();
     this.formAura = this.scene.add
@@ -385,41 +358,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.formTotal;
   }
 
-  heal(amount: number): void {
-    this.hp = Math.min(this.maxHp, this.hp + amount);
+  canTakeHit(bossDamage: boolean): boolean {
+    return this.isAlive && !this.isInvincible && !this.isInvulnerable && (!this.hasGodStar || bossDamage);
   }
 
-  /** Returns true if the hit actually landed (i.e. not blocked by i-frames). */
-  takeDamage(amount: number, fromX?: number, bossDamage = false): boolean {
-    // A real Star or Mushroom blocks everything; a god skin's own star blocks
-    // everything except bosses.
-    if (this.isInvincible || (this.hasGodStar && !bossDamage) || this.isInvulnerable || !this.isAlive) return false;
-    this.hp = Math.max(0, this.hp - amount);
-    this.invulnUntil = this.scene.time.now + PLAYER.invulnMs;
-
-    const body = this.body as Phaser.Physics.Arcade.Body;
-    const away = fromX === undefined ? -this.facing : Math.sign(this.x - fromX) || 1;
-    body.setVelocity(away * 260, -320);
-
-    this.scene.tweens.add({
-      targets: this,
-      alpha: 0.25,
-      duration: 110,
-      yoyo: true,
-      repeat: 4,
-      onComplete: () => this.setAlpha(1),
-    });
-    return true;
-  }
-
-  /** `ms` overrides the default duration for `kind` — e.g. the Kitty Raider's
-   * screech, which stuns for a fixed 3s rather than the icicle default. */
-  applyStatus(kind: StatusKind, ms?: number): void {
-    if (this.isInvincible) return;
-    const now = this.scene.time.now;
-    if (kind === 'slow') this.slowUntil = now + (ms ?? STATUS.slowMs);
-    if (kind === 'freeze') this.frozenUntil = now + (ms ?? STATUS.freezeMs);
-    if (kind === 'stuck') this.stuckUntil = now + (ms ?? STATUS.stickMs);
+  /** The Kitty Raider's screech stuns without dealing a hit. */
+  freeze(ms: number): void {
+    if (!this.isInvincible) this.frozenUntil = this.scene.time.now + ms;
   }
 
   bounce(): void {
@@ -428,7 +373,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   resetForRespawn(x: number, feetY: number): void {
     this.clearForm();
-    this.hp = this.maxHp;
     this.setPosition(x, feetY);
     this.setAlpha(1);
     this.setActive(true);
@@ -437,9 +381,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     body.setVelocity(0, 0);
     body.setAcceleration(0, 0);
     body.enable = true;
-    this.slowUntil = 0;
     this.frozenUntil = 0;
-    this.stuckUntil = 0;
     this.invulnUntil = this.scene.time.now + PLAYER.respawnInvulnMs;
     this.airJumpsLeft = this.airJumpAllowance;
     this.jumpCutUsed = true;
@@ -463,7 +405,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setSize(def.bodyW, def.bodyH);
     body.setOffset((def.texW - def.bodyW) / 2, def.texH - def.bodyH);
-    this.hp = Math.min(this.hp, def.maxHp);
     this.setTexture(this.frame0(body.blocked.down || body.touching.down ? 'idle' : 'jump'));
   }
 
@@ -485,7 +426,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
     if (Math.abs(body.velocity.x) > 30) {
       this.runFrameTimer += this.scene.game.loop.delta;
-      const step = this.isSlowed ? 220 : this.form === 'mushroom' ? 80 : 110;
+      const step = this.form === 'mushroom' ? 80 : 110;
       if (this.runFrameTimer > step) {
         this.runFrameTimer = 0;
         this.runFrame ^= 1;
@@ -505,9 +446,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    */
   shiftTimers(ms: number): void {
     this.invulnUntil += ms;
-    this.slowUntil += ms;
+    this.heldUntil += ms;
     this.frozenUntil += ms;
-    this.stuckUntil += ms;
     this.formUntil += ms;
     this.lastFireAt += ms;
     this.lastAttackAt += ms;
@@ -525,6 +465,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // through a pause even though this method stops being meaningful to run.
     if (this.scene.time.paused) return;
 
+    if (time >= this.heldUntil) {
+      this.held = this.savedHeld?.kind ?? null;
+      this.charges = this.savedHeld?.charges ?? 0;
+      this.heldUntil = Infinity;
+      this.savedHeld = undefined;
+      this.airJumpsLeft = Math.min(this.airJumpsLeft, this.airJumpAllowance);
+    }
     this.updateGodTomStacks(time);
     this.godAura?.setPosition(this.x, this.y - PLAYER.height / 2);
     if (this.hasGodStar && this.form !== 'star') this.setTint(0xffe58a);

@@ -4,8 +4,8 @@ import { KITTY_RAIDER_ATTACKS, type BossDef } from '../../config/bosses';
 import { ENEMY_PROJECTILE } from '../../config/enemies';
 
 /**
- * A big cat in purple raider armour. Furballs and scratch marks are near
- * lethal from full health, so both get a long telegraph. The screech cannot
+ * A big cat in purple raider armour. Furballs and scratch marks both
+ * have a long warning. The screech cannot
  * be dodged — it stuns wherever the player is — so John's fairness rule
  * applies: no new attack starts until the stun has ended plus a buffer.
  *
@@ -141,15 +141,11 @@ export class KittyRaider extends BossBase {
   }
 
   /**
-   * Stuns the player for exactly Henry's 3 seconds, wherever they are — it
-   * cannot be dodged. Applied once, for the full duration, rather than
-   * reapplied every frame the stun is up: Player.applyStatus defaults to the
-   * much shorter icicle freeze, so a per-frame reapplication used to tack an
-   * extra ~900ms onto the end. The hold covers the stun plus John's fairness
-   * buffer, so nothing else she does can start any sooner than that.
+   * Stuns the player for Henry's 3 seconds wherever they are. The attack
+   * hold covers the stun plus John's fairness buffer.
    */
   private screech(): number {
-    this.world.player.applyStatus('freeze', KITTY_RAIDER_ATTACKS.screechStunMs);
+    this.world.player.freeze(KITTY_RAIDER_ATTACKS.screechStunMs);
     this.floatText('SCREECH!', '#ff7a4d');
     this.scene.cameras.main.shake(300, 0.01);
     return KITTY_RAIDER_ATTACKS.screechStunMs + KITTY_RAIDER_ATTACKS.screechFairnessBufferMs;

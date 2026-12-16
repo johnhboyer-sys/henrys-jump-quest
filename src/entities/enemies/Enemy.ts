@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
-import type { EnemyDef, EnemyKind } from '../../config/enemies';
+import { ENEMY_PROJECTILE, type EnemyDef, type EnemyKind } from '../../config/enemies';
+import { ENEMY_POWER_UP, FIREBALL, STAR } from '../../config/game';
+import { ENEMY_POWER_UP_POOL, POWERUPS, powerUpAllowed, type EnemyPowerUp } from '../../config/powerups';
+import { getMode } from '../../systems/ModeSystem';
 import type { EnemySpawn } from '../../config/levels';
 import type { Player } from '../Player';
 import type { ProjectileOptions } from '../Projectile';
@@ -28,7 +31,7 @@ export interface EnemyWorld {
 /** How much tougher a boss-summoned galactic minion is than the ordinary one. */
 export const ELITE = {
   hpScale: 3,
-  /** Flat contact damage: two of these finish a full-health player. */
+  /** Original contact damage tuning. */
   touchDamage: 50,
   speedScale: 1.35,
   scale: 1.15,
@@ -50,6 +53,15 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   /** Galactic minions are ordinary enemies wearing the boss's colours. */
   readonly elite: boolean;
+  readonly powerUp?: EnemyPowerUp;
+  private powerIcon?: Phaser.GameObjects.Image;
+  private starFlash?: Phaser.Tweens.Tween;
+  private starUntil?: number;
+  private nextPowerActionAt = 0;
+
+  get starActive(): boolean {
+    return this.starUntil !== undefined && this.scene.time.now < this.starUntil;
+  }
 
   /**
    * True while God Tom is carrying this enemy overhead or it is in flight
@@ -94,6 +106,13 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (elite) {
       this.setTint(ELITE.tint);
       this.setScale(ELITE.scale);
+    }
+
+    if (!elite && Math.random() < ENEMY_POWER_UP.chance) {
+      const pool = ENEMY_POWER_UP_POOL.filter((kind) => powerUpAllowed(kind, getMode()));
+      this.powerUp = Phaser.Utils.Array.GetRandom(pool);
+      this.powerIcon = scene.add.image(this.x, this.y, POWERUPS[this.powerUp].texture)
+        .setDepth(this.depth + 1).setScale(0.5); // placeholder: not Henry's number
     }
 
     // Stagger first attacks so a cluster of enemies doesn't fire in lockstep.
@@ -156,6 +175,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   /** Squash-and-vanish death. */
   die(): void {
+    this.starFlash?.stop();
+    this.powerIcon?.destroy();
+    this.powerIcon = undefined;
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.enable = false;
     this.setActive(false);
@@ -178,14 +200,52 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
    */
   shiftTimers(ms: number): void {
     this.nextAttackAt += ms;
+    this.nextPowerActionAt += ms;
+    if (this.starUntil !== undefined) this.starUntil += ms;
   }
 
   preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    if (!this.active || !this.world || this.held) return;
-    // Frozen while the scene is paused — see shiftTimers.
-    if (this.scene.time.paused) return;
+    if (!this.active || !this.world || this.scene.time.paused) return;
+    if (this.powerIcon) {
+      this.powerIcon.setPosition(this.x, this.y - this.def.bodyHeight - this.powerIcon.displayHeight / 2);
+    }
+    if (this.powerUp === 'star' && this.starUntil === undefined && this.world.player.isAlive &&
+        this.horizontalDistance() <= this.scene.cameras.main.width) {
+      this.starUntil = this.scene.time.now + STAR.durationMs;
+      this.starFlash = this.scene.tweens.add({
+        targets: this,
+        alpha: 0.25, // placeholder: not Henry's number
+        duration: ENEMY_POWER_UP.starFlashMs,
+        yoyo: true,
+        repeat: Math.floor(STAR.durationMs / (2 * ENEMY_POWER_UP.starFlashMs)) - 1,
+        onComplete: () => { this.starFlash = undefined; },
+      });
+    }
+    if (this.held) return;
     this.behave(time);
+
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    if (this.powerUp === 'cloud' && !this.def.flies && body.blocked.down &&
+        (body.velocity.y < 0 || time >= this.nextPowerActionAt)) {
+      body.setVelocityY(Math.min(body.velocity.y, ENEMY_POWER_UP.cloudHopVelocity));
+      this.nextPowerActionAt = time + ENEMY_POWER_UP.cloudHopCooldownMs;
+    }
+    if (this.powerUp === 'fireball' && time >= this.nextPowerActionAt && this.canSeePlayer()) {
+      const player = this.world.player;
+      const muzzleY = this.y - this.def.bodyHeight / 2;
+      const angle = Phaser.Math.Angle.Between(this.x, muzzleY, player.x, player.y - player.height / 2);
+      const fire = ENEMY_PROJECTILE.fire;
+      this.world.shoot(this.x, muzzleY, {
+        texture: fire.texture,
+        damage: fire.damage,
+        vx: Math.cos(angle) * fire.speed,
+        vy: Math.sin(angle) * fire.speed,
+        bossShot: this.owner !== undefined,
+        lifetimeMs: FIREBALL.lifetimeMs,
+      });
+      this.nextPowerActionAt = time + ENEMY_POWER_UP.fireCooldownMs;
+    }
   }
 
   protected abstract behave(time: number): void;

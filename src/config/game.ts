@@ -14,7 +14,6 @@ export const PHYSICS = {
 } as const;
 
 export const PLAYER = {
-  maxHp: 100,
   width: 42,
   height: 58,
   runSpeed: 320,
@@ -27,22 +26,11 @@ export const PLAYER = {
   coyoteTimeMs: 110,
   /** Pressing jump this far before landing still buffers the jump. */
   jumpBufferMs: 140,
-  /** Ignore all damage for this long after being hit. */
-  invulnMs: 1100,
   /** Longer grace after respawning, so you never wake up inside an enemy. */
   respawnInvulnMs: 2200,
   /** Bounce given after stomping an enemy. */
   stompBounce: -560,
   respawnDelayMs: 900,
-} as const;
-
-export const STATUS = {
-  /** Mushroom spores: slow the player down but keep them in control. */
-  slowMultiplier: 0.45,
-  slowMs: 2600,
-  /** Icicles / sticky rain: player cannot move at all. Kept short on purpose. */
-  freezeMs: 900,
-  stickMs: 700,
 } as const;
 
 export const FIREBALL = {
@@ -54,6 +42,23 @@ export const FIREBALL = {
   gravity: 500,
   bounce: 0.55,
   lifetimeMs: 2400,
+} as const;
+
+export const BLUE_HEART = {
+  blockChance: 0.15, // placeholder: not Henry's number
+  charges: 5, // Henry's number
+  speed: FIREBALL.speed, // placeholder: not Henry's number
+  lifetimeMs: FIREBALL.lifetimeMs, // placeholder: not Henry's number
+} as const;
+
+export const ENEMY_POWER_UP = {
+  chance: 1 / 100, // Henry's number
+  rewardMs: 30_000, // Henry's number
+  starFlashMs: 160, // placeholder: not Henry's number
+  fireCooldownMs: 1700, // placeholder: not Henry's number
+  cloudHopVelocity: -480, // placeholder: not Henry's number
+  cloudHopCooldownMs: 900, // placeholder: not Henry's number
+  cloudFlightScale: 1.5, // placeholder: not Henry's number
 } as const;
 
 export const CLOUD = {
@@ -104,7 +109,6 @@ export const SCORE = {
   enemyBurned: 40,
   levelClear: 500,
   bossClear: 2000,
-  hpBonusPerPoint: 5,
 } as const;
 
 /** Coins, which Boo Mommy Bag's shop spends. Henry's numbers. */
@@ -136,7 +140,7 @@ export const GOD_TOM = {
   price: 1000, // Henry's number
   /** Henry's number: 9 seconds per stack. */
   stackDurationMs: 9000,
-  /** What "the enemy's stats" means: full max HP, and this fraction of its speed. */
+  /** What "the enemy's stats" means: this fraction of its speed. */
   speedFraction: 0.5, // placeholder: not Henry's number
   pickupRangePx: 80, // placeholder: not Henry's number
   throwSpeed: 560, // placeholder: not Henry's number
@@ -150,7 +154,8 @@ export const NEARLY_IMPOSSIBLE = {
   enemyDensityOffsetPx: 90, // placeholder: not Henry's number
   /** 180 -> 220. Still inside a full-speed jump of ~270px. */
   gapWidenPx: 40, // placeholder: not Henry's number
-  /** Henry's number: +1000 HP on every boss. */
+  bossHitsToKill: 39, // Henry's number
+  /** Henry's number: +1000 HP on other bosses. */
   bossHpBonus: 1000,
 } as const;
 

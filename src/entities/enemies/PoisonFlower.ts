@@ -22,7 +22,7 @@ export class PoisonFlower extends Enemy {
       this.world.shoot(this.x, this.y - 35, { // placeholder: not Henry's number
         bossShot: this.owner !== undefined, texture: poison.texture, damage: 0,
         vx: Math.cos(angle) * poison.speed, vy: Math.sin(angle) * poison.speed,
-        status: 'poison', lifetimeMs: 2600, // placeholder: not Henry's number
+        lifetimeMs: 2600, // placeholder: not Henry's number
       });
     });
   }

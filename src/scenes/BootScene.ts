@@ -907,12 +907,13 @@ export class BootScene extends Phaser.Scene {
       g.strokePath();
     });
 
-    this.tex('pw-heart', 38, 34, (g) => {
-      g.fillStyle(0xff4d6d, 1);
+    // Blue Heart uses the original heart shape with a blue highlight.
+    this.tex('pw-blueheart', 38, 34, (g) => {
+      g.fillStyle(0x258eea, 1); // placeholder: not Henry's number
       g.fillCircle(12, 12, 10);
       g.fillCircle(26, 12, 10);
       g.fillTriangle(2, 15, 36, 15, 19, 33);
-      g.fillStyle(0xffa6b8, 1);
+      g.fillStyle(0xa7edff, 1); // placeholder: not Henry's number
       g.fillCircle(10, 9, 3.4);
     });
 
@@ -1245,24 +1246,6 @@ export class BootScene extends Phaser.Scene {
     this.tex('spark', 8, 8, (g) => {
       g.fillStyle(0xffffff, 1);
       g.fillRect(0, 0, 8, 8);
-    });
-
-    // Ice block that encases a frozen player.
-    this.tex('ice-shell', 60, 76, (g) => {
-      g.fillStyle(0xa8dcf0, 0.55);
-      g.fillRoundedRect(0, 0, 60, 76, 10);
-      g.lineStyle(3, 0xe9f9ff, 0.9);
-      g.strokeRoundedRect(2, 2, 56, 72, 10);
-      g.lineBetween(14, 8, 26, 40);
-      g.lineBetween(44, 14, 34, 52);
-    });
-
-    // Sticky goo blob that pins the player after a rain hit.
-    this.tex('goo', 60, 40, (g) => {
-      g.fillStyle(0x63d2ff, 0.55);
-      g.fillEllipse(30, 24, 56, 30);
-      g.fillStyle(0xd8f5ff, 0.8);
-      g.fillCircle(18, 16, 5);
     });
   }
 }

@@ -36,7 +36,6 @@ export interface SkinAttack {
 export interface SkinDef {
   id: SkinId;
   label: string;
-  maxHp: number;
   runSpeed: number;
   jumpVelocity: number;
   bodyW: number;
@@ -57,7 +56,6 @@ export const SKINS: Record<SkinId, SkinDef> = {
   tom: {
     id: 'tom',
     label: 'Tom',
-    maxHp: 100,
     runSpeed: 320,
     jumpVelocity: -760,
     bodyW: 42,
@@ -68,7 +66,6 @@ export const SKINS: Record<SkinId, SkinDef> = {
   henry: {
     id: 'henry',
     label: 'Henry',
-    maxHp: 100,
     runSpeed: 320,
     jumpVelocity: -760,
     bodyW: 42,
@@ -79,7 +76,6 @@ export const SKINS: Record<SkinId, SkinDef> = {
   james: {
     id: 'james',
     label: 'James',
-    maxHp: 90,
     // Henry was warned this overshoots and kept it anyway.
     runSpeed: 1000,
     jumpVelocity: -760,
@@ -91,7 +87,6 @@ export const SKINS: Record<SkinId, SkinDef> = {
   nurse: {
     id: 'nurse',
     label: 'Nurse',
-    maxHp: 100,
     runSpeed: 320,
     jumpVelocity: -760,
     bodyW: 42,
@@ -108,7 +103,6 @@ export const SKINS: Record<SkinId, SkinDef> = {
   tinyGuy: {
     id: 'tinyGuy',
     label: 'Tiny Guy',
-    maxHp: 100, // placeholder: not Henry's number
     runSpeed: 370, // placeholder: not Henry's number
     jumpVelocity: -820, // placeholder: not Henry's number
     bodyW: 26, // placeholder: not Henry's number
@@ -125,7 +119,6 @@ export const SKINS: Record<SkinId, SkinDef> = {
   shellcracker: {
     id: 'shellcracker',
     label: 'Shellcracker',
-    maxHp: 100, // placeholder: not Henry's number
     runSpeed: 320, // placeholder: not Henry's number
     jumpVelocity: -760, // placeholder: not Henry's number
     bodyW: 42,
@@ -141,18 +134,17 @@ export const SKINS: Record<SkinId, SkinDef> = {
   },
   shellcrackerMom: {
     id: 'shellcrackerMom', label: "Shellcracker's Mom",
-    maxHp: 100, runSpeed: 320, jumpVelocity: -760, // placeholder: not Henry's number
+    runSpeed: 320, jumpVelocity: -760, // placeholder: not Henry's number
     bodyW: 42, bodyH: 58, texW: 48, texH: 62, // placeholder: not Henry's number
   },
   shellcrackerDad: {
     id: 'shellcrackerDad', label: "Shellcracker's Dad",
-    maxHp: 100, runSpeed: 320, jumpVelocity: -760, // placeholder: not Henry's number
+    runSpeed: 320, jumpVelocity: -760, // placeholder: not Henry's number
     bodyW: 42, bodyH: 58, texW: 48, texH: 62, // placeholder: not Henry's number
   },
   galacticRaider: {
     id: 'galacticRaider',
     label: 'Galactic Raider',
-    maxHp: 100, // placeholder: not Henry's number
     runSpeed: 320, // placeholder: not Henry's number
     jumpVelocity: -760, // placeholder: not Henry's number
     bodyW: 42,
@@ -173,7 +165,6 @@ export const SKINS: Record<SkinId, SkinDef> = {
     id: 'godTom',
     label: 'God Tom',
     // Base stats = Tom's — nothing in the brief suggested otherwise.
-    maxHp: 100, // placeholder: not Henry's number
     runSpeed: 320, // placeholder: not Henry's number
     jumpVelocity: -760, // placeholder: not Henry's number
     bodyW: 42,
@@ -185,12 +176,12 @@ export const SKINS: Record<SkinId, SkinDef> = {
   },
   godHenry: {
     id: 'godHenry', label: 'God Henry',
-    maxHp: 100, runSpeed: 320, jumpVelocity: -760, // placeholder: not Henry's number
+    runSpeed: 320, jumpVelocity: -760, // placeholder: not Henry's number
     bodyW: 42, bodyH: 58, texW: 48, texH: 62, // placeholder: not Henry's number
   },
   primrose: {
     id: 'primrose', label: 'Primrose',
-    maxHp: 100, runSpeed: 320, jumpVelocity: -760, // placeholder: not Henry's number
+    runSpeed: 320, jumpVelocity: -760, // placeholder: not Henry's number
     bodyW: 42, bodyH: 58, texW: 48, texH: 62, // placeholder: not Henry's number
   },
 };

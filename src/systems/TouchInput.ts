@@ -15,7 +15,6 @@ export interface TouchState {
   jumpPressed: boolean;
   downPressed: boolean;
   attackPressed: boolean;
-  healPressed: boolean;
 }
 
 export const touchInput: TouchState = {
@@ -25,7 +24,6 @@ export const touchInput: TouchState = {
   jumpPressed: false,
   downPressed: false,
   attackPressed: false,
-  healPressed: false,
 };
 
 /** Clears the one-shot taps only. */
@@ -33,7 +31,6 @@ export function clearTouchTaps(): void {
   touchInput.jumpPressed = false;
   touchInput.downPressed = false;
   touchInput.attackPressed = false;
-  touchInput.healPressed = false;
 }
 
 /**

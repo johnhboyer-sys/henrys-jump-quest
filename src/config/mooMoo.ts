@@ -37,7 +37,7 @@ export function mooMooArena(bossId: string): LevelDef {
       { x: 1500, y: 340, contains: 'fireball' },
       { x: 2000, y: 340, contains: 'fireball' },
       { x: 1100, y: 200, contains: 'star' },
-      { x: 1750, y: 200, contains: 'heart' },
+      { x: 1750, y: 200, contains: 'fireball' },
     ],
     coins: [],
     icicles: [],
@@ -49,8 +49,7 @@ export function mooMooArena(bossId: string): LevelDef {
 /**
  * A weaker copy of the boss for the hole fight. Normal mode: 1000 HP, with
  * `hitsToKill` scaled down to match (minimum 6, so it is never a one-hit
- * kill). Nearly Impossible: the boss's own normal-mode stats, untouched — no
- * +1000 bonus in the hole.
+ * kill). In Nearly Impossible the boss keeps its base stats.
  */
 export function weakenHoleBoss(def: BossDef, mode: GameMode): BossDef {
   if (mode === 'nearlyImpossible') return def;

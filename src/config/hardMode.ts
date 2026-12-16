@@ -82,43 +82,18 @@ function densifyEnemies(level: LevelDef): LevelDef {
   return { ...level, enemies: [...level.enemies, ...extra] };
 }
 
-/**
- * Normal levels keep only the first power-up block (coin blocks always stay).
- * Boss levels keep the first three power-up blocks inside the arena, plus
- * every power-up block outside the arena untouched.
- */
+/** Normal levels keep the first power-up block. Boss levels keep them all. */
 function reduceBlocks(level: LevelDef): LevelDef {
-  const arenaStart = level.boss ? level.boss.x - 900 : undefined;
-  const keepCount = level.boss ? 3 : 1;
-  let kept = 0;
-  const blocks: BlockDef[] = [];
-
-  for (const b of level.blocks) {
-    if (b.contains === 'coin') {
-      blocks.push(b);
-      continue;
-    }
-    const inArena = arenaStart !== undefined && b.x > arenaStart;
-    if (arenaStart !== undefined && !inArena) {
-      // Boss level, but this block sits outside the arena — kept as is.
-      blocks.push(b);
-      continue;
-    }
-    if (kept < keepCount) {
-      kept += 1;
-      blocks.push(b);
-    }
-    // Otherwise dropped.
-  }
-
-  return { ...level, blocks };
+  if (level.boss) return level;
+  const first = level.blocks.find((b) => b.contains !== 'coin');
+  return { ...level, blocks: level.blocks.filter((b) => b.contains === 'coin' || b === first) };
 }
 
-/** Every remaining power-up block rolls a random power-up instead of a fixed one. */
+/** Roll on each bump, keeping coin blocks and fixed arena 1-UPs. */
 function randomizeBlocks(level: LevelDef): LevelDef {
   return {
     ...level,
-    blocks: level.blocks.map((b) => (b.contains === 'coin' ? b : { ...b, contains: 'random' })),
+    blocks: level.blocks.map((b) => (b.contains === 'coin' || (level.boss && b.contains === 'oneup') ? b : { ...b, contains: 'random' })),
   };
 }
 
@@ -127,8 +102,13 @@ export function nearlyImpossible(level: LevelDef): LevelDef {
   return randomizeBlocks(reduceBlocks(densifyEnemies(widenGaps(level))));
 }
 
-/** +1000 HP on a boss, with `hitsToKill` scaled up so the fight is not just longer for free. */
+export function hasFixedHardModeHits(def: BossDef): boolean {
+  return def.id === 'shellcracker' || def.id === 'galacticRaider';
+}
+
+/** A fixed hit count for two bosses, HP-based scaling for the others. */
 export function nearlyImpossibleBoss(def: BossDef): BossDef {
+  if (hasFixedHardModeHits(def)) return { ...def, hitsToKill: NEARLY_IMPOSSIBLE.bossHitsToKill };
   const hp = def.hp + NEARLY_IMPOSSIBLE.bossHpBonus;
   const hitsToKill = Math.round(def.hitsToKill * (hp / def.hp));
   return { ...def, hp, hitsToKill };

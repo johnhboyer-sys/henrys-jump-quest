@@ -3,6 +3,8 @@ import {
   PHYSICS,
   PLAYER,
   FIREBALL,
+  BLUE_HEART,
+  ENEMY_POWER_UP,
   SCORE,
   VIEW,
   LIVES,
@@ -13,7 +15,7 @@ import {
   MOO_MOO,
 } from '../config/game';
 import { DEATH_Y, FLOOR_Y, getLevel, LEVELS, type LevelDef, type PlatformDef } from '../config/levels';
-import { HEART_HEAL, POWERUPS, type PowerUpKind } from '../config/powerups';
+import { powerUpAllowed, POWERUPS, type PowerUpKind } from '../config/powerups';
 import { BOUGHT_FORM_MS } from '../config/shop';
 import { BOSSES, type BossDef } from '../config/bosses';
 import { nearlyImpossible, nearlyImpossibleBoss } from '../config/hardMode';
@@ -40,7 +42,6 @@ import {
   penaliseRunOut,
   spendOneUp,
   availableSkins,
-  spendCoins,
   setSkin,
 } from '../systems/SaveSystem';
 import { play } from '../systems/SoundSystem';
@@ -107,7 +108,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     w: Phaser.Input.Keyboard.Key;
     s: Phaser.Input.Keyboard.Key;
     e: Phaser.Input.Keyboard.Key;
-    h: Phaser.Input.Keyboard.Key;
   };
 
   private score = 0;
@@ -123,8 +123,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private paused = false;
   private pausedAt = 0;
   private bossContactAt = 0;
-  private poisonTimer?: Phaser.Time.TimerEvent;
-  private poisonTicks = 0;
   private plantWalls?: Phaser.Physics.Arcade.StaticGroup;
   private wallPieces: { parts: Phaser.GameObjects.Rectangle[]; hp: number }[] = [];
   private lastImmuneAt = 0;
@@ -172,8 +170,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.thrownEnemies = new Map();
     this.bossContactAt = 0;
     this.iceSurfaces = new Set();
-    this.poisonTimer = undefined;
-    this.poisonTicks = 0;
     this.wallPieces = [];
     this.plantWalls = undefined;
 
@@ -194,7 +190,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     this.coins = this.physics.add.group({ allowGravity: false });
     this.pickups = this.physics.add.group({ allowGravity: false });
-    this.enemies = this.physics.add.group();
+    this.enemies = this.physics.add.group({
+      createCallback: (child) => {
+        const enemy = child as Enemy;
+        // The group applies its gravity defaults when an enemy joins.
+        (enemy.body as Phaser.Physics.Arcade.Body).setAllowGravity(!enemy.def.flies);
+      },
+    });
     this.spikes = this.physics.add.group({ allowGravity: false, immovable: true });
     this.playerShots = this.physics.add.group({ classType: Projectile, runChildUpdate: false });
     this.enemyShots = this.physics.add.group({ classType: Projectile, runChildUpdate: false });
@@ -226,9 +228,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // takes its place) and any Star or Mushroom bought to last whole levels.
     this.player.clearForm();
     const held = save.nextHeld ?? level.startingPowerUp;
-    if (held) this.player.give(held);
-    this.player.boughtForm =
-      save.mushroomLevels > 0 ? 'mushroom' : save.starLevels > 0 ? 'star' : null;
+    if (held && powerUpAllowed(held, getMode())) this.player.give(held);
+    if (getMode() === 'normal') {
+      this.player.boughtForm = save.mushroomLevels > 0 ? 'mushroom' : save.starLevels > 0 ? 'star' : null;
+    }
     if (this.player.boughtForm) this.player.transform(this.player.boughtForm, BOUGHT_FORM_MS);
 
     for (const cp of level.checkpoints) this.checkpoints.push(new Checkpoint(this, cp.x, cp.y));
@@ -278,9 +281,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     for (const def of level.platforms) this.addPlatform(def);
 
     for (const b of level.blocks) {
-      // Boss-arena blocks refill, so the fight can never become unwinnable.
-      const refill = level.boss && b.x > level.boss.x - 900 ? 9000 : undefined;
-      const block = new QuestionBlock(this, b.x, b.y, b.contains, refill);
+      // Arena power-up supplies refill so the fight can always be won.
+      const inBossArena = level.boss !== undefined && b.x > level.boss.x - 900;
+      const block = new QuestionBlock(this, b.x, b.y, b.contains, inBossArena, inBossArena ? 9000 : undefined);
       this.blocks.add(block);
     }
 
@@ -437,7 +440,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       w: kb.addKey(K.W),
       s: kb.addKey(K.S),
       e: kb.addKey(K.E),
-      h: kb.addKey(K.H),
     };
     // Stop the arrow keys scrolling the page behind the canvas.
     kb.addCapture([K.LEFT, K.RIGHT, K.UP, K.DOWN, K.SPACE]);
@@ -709,11 +711,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (!pickup.active) return;
     const kind = pickup.kind;
     pickup.collect();
+    if (!powerUpAllowed(kind, getMode())) return;
 
     switch (kind) {
-      case 'heart':
-        this.player.heal(HEART_HEAL);
-        break;
       case 'coin':
         this.coinsTaken += 1;
         this.score += SCORE.coin;
@@ -797,75 +797,49 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // God Tom's own throw can graze him on the way out; it must keep flying.
     if (this.thrownEnemies.has(enemy)) return;
 
-    // A star or the god mushroom clears anything it touches, instantly.
-    if (this.player.isInvincible || this.player.hasGodStar) {
-      if (this.elementOnly(enemy)) { this.noteEnemyImmune(enemy); return; }
-      play('stomp');
-      this.killEnemy(enemy, SCORE.enemyStomp);
-      return;
-    }
-
     const pb = this.player.body as Phaser.Physics.Arcade.Body;
     const eb = enemy.body as Phaser.Physics.Arcade.Body;
 
     // A stomp: falling, and your feet are above the enemy's middle.
     const stomping = pb.velocity.y > 60 && pb.bottom < eb.top + eb.height * 0.6;
 
+    // A star or the god mushroom clears anything it touches, instantly.
+    if (this.player.isInvincible || this.player.hasGodStar) {
+      if (!(stomping && enemy.starActive) && this.elementOnly(enemy)) { this.noteEnemyImmune(enemy); return; }
+      play('stomp');
+      this.killEnemy(enemy, SCORE.enemyStomp);
+      return;
+    }
+
     if (stomping && enemy.def.stompable) {
       this.player.bounce();
+      if (enemy.starActive) return;
       play('stomp');
       if (enemy.hit(999)) this.killEnemy(enemy, SCORE.enemyStomp);
       return;
     }
 
-    if (this.player.takeDamage(enemy.def.touchDamage, enemy.x)) {
-      play('hurt');
-      this.cameras.main.shake(120, 0.006);
-      this.emitHud();
-      this.checkDeath();
-    }
+    if (this.hitPlayer(enemy.owner !== undefined)) this.cameras.main.shake(120, 0.006);
   }
 
   private onIcicle(): void {
-    if (!this.player.isAlive || this.player.isInvincible) return;
-    if (!this.player.takeDamage(5)) return;
-
-    // Only freeze a player who is standing on something. Freezing someone in
-    // mid-air drops them straight down — over a pit that is an unavoidable
-    // death, and next to a trap it loops: fall, respawn, get frozen again.
-    const body = this.player.body as Phaser.Physics.Arcade.Body;
-    if (body.blocked.down) {
-      this.player.applyStatus('freeze');
-      this.showFrostShell();
-    }
-    play('hurt');
-    this.emitHud();
-    this.checkDeath();
+    this.hitPlayer();
   }
 
   private onPlayerShot(shot: Projectile): void {
     if (!shot.active || !this.player.isAlive) return;
-    if (this.player.isInvincible || (this.player.hasGodStar && !shot.bossShot)) {
-      shot.pop();
-      return;
-    }
-    const damage = shot.damage;
-    const status = shot.status;
     shot.pop();
-
-    if (status === 'poison') { this.startPoison(shot.bossShot); return; }
-    if (this.player.takeDamage(damage, shot.x, shot.bossShot)) {
-      if (status === 'slow') this.player.applyStatus('slow');
-      if (status === 'stuck') this.player.applyStatus('stuck');
-      if (status === 'freeze') this.player.applyStatus('freeze');
-      play('hurt');
-      this.emitHud();
-      this.checkDeath();
-    }
+    this.hitPlayer(shot.bossShot);
   }
 
   private onShotHitsEnemy(shot: Projectile, enemy: Enemy): void {
     if (!shot.active || !enemy.active) return;
+    if (shot.element === 'blueHeart') {
+      if (!enemy.def.flies) return;
+      shot.pop();
+      this.killEnemy(enemy, SCORE.enemyBurned);
+      return;
+    }
     const allowed = enemy.def.kind === 'waterGuy' ? shot.primroseShot && shot.element === 'lightning' :
       enemy.def.kind === 'poisonFlower' ? shot.element === 'fire' : true;
     shot.pop();
@@ -883,30 +857,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const message = enemy.def.kind === 'waterGuy' ? 'ZAP IT!' : 'FIRE ONLY!';
     const note = this.add.text(enemy.x, enemy.y - 75, message, { fontFamily: 'monospace', fontSize: '20px', color: '#ffffff', stroke: '#15252d', strokeThickness: 4 }).setOrigin(0.5).setDepth(40); // placeholder: not Henry's number
     this.tweens.add({ targets: note, y: note.y - 35, alpha: 0, duration: 750, onComplete: () => note.destroy() }); // placeholder: not Henry's number
-  }
-
-  private startPoison(fromBoss: boolean): void {
-    const blocked = () => this.player.isInvincible || (this.player.hasGodStar && !fromBoss);
-    if (!this.player.isAlive || this.player.isInvulnerable || blocked()) return;
-    this.stopPoison();
-    this.poisonTicks = 4; // Henry's number
-    this.player.setTint(0x76d957);
-    this.poisonTimer = this.time.addEvent({ delay: 1000, repeat: 3, callback: () => { // Henry's number
-      if (this.finished || !this.player.isAlive) { this.stopPoison(); return; }
-      this.poisonTicks -= 1;
-      if (!blocked()) {
-        this.player.hp = Math.max(0, this.player.hp - 2); // Henry's number
-        play('hurt'); this.emitHud(); this.checkDeath();
-      }
-      if (this.poisonTicks <= 0) this.stopPoison();
-    } });
-  }
-
-  private stopPoison(): void {
-    this.poisonTimer?.remove(false);
-    this.poisonTimer = undefined;
-    this.poisonTicks = 0;
-    if (this.player?.active) this.player.clearTint();
   }
 
   /** Falling rain uses the normal enemy-shot/platform collision. */
@@ -938,8 +888,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           if (!boss.active || this.finished) return;
           const bolt = this.add.rectangle(x, FLOOR_Y / 2, 36, FLOOR_Y, 0xffed8a, 0.8).setDepth(21); // placeholder: not Henry's number
           this.time.delayedCall(180, () => bolt.destroy()); // placeholder: not Henry's number
-          if (Math.abs(this.player.x - x) < 42 && this.player.y > FLOOR_Y - 85 && this.player.takeDamage(15, x, true)) { // Henry's number
-            play('hurt'); this.emitHud(); this.checkDeath();
+          if (Math.abs(this.player.x - x) < 42 && this.player.y > FLOOR_Y - 85) {
+            this.hitPlayer(true);
           }
         });
       });
@@ -965,7 +915,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private onShotHitsWall(shot: Projectile, part: Phaser.GameObjects.Rectangle): void {
-    if (!shot.active) return;
+    if (!shot.active || shot.element === 'blueHeart') return;
     shot.pop();
     const wall = this.wallPieces.find((w) => w.parts.includes(part));
     if (!wall || shot.element !== 'fire') return;
@@ -974,7 +924,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private onShotHitsBoss(shot: Projectile): void {
-    if (!shot.active || !this.boss || !this.boss.active) return;
+    if (!shot.active || shot.element === 'blueHeart' || !this.boss || !this.boss.active) return;
     shot.pop();
     play('stomp');
     // A fireball thrown while transformed hits far harder.
@@ -996,23 +946,20 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         if (this.boss.hit(source)) this.defeatBoss();
         this.emitHud();
       }
-      if (this.player.hasGodStar && this.boss.active && this.player.takeDamage(this.boss.def.touchDamage, this.boss.x, true)) {
-        play('hurt');
-        this.emitHud();
-        this.checkDeath();
-      }
+      if (this.player.hasGodStar && this.boss.active) this.hitPlayer(true);
       return;
     }
 
-    if (this.player.takeDamage(this.boss.def.touchDamage, this.boss.x)) {
-      play('hurt');
-      this.cameras.main.shake(140, 0.008);
-      this.emitHud();
-      this.checkDeath();
-    }
+    if (this.hitPlayer(true)) this.cameras.main.shake(140, 0.008);
   }
 
   private killEnemy(enemy: Enemy, points: number): void {
+    const reward = enemy.powerUp;
+    if (reward && powerUpAllowed(reward, getMode())) {
+      if (reward === 'star') this.player.transform(reward, ENEMY_POWER_UP.rewardMs);
+      else this.player.give(reward, ENEMY_POWER_UP.rewardMs);
+      play('power');
+    }
     this.addGodTomStack(enemy);
     enemy.die();
     this.score += points;
@@ -1020,11 +967,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.emitHud();
   }
 
-  /** God Tom only: a kill grants a stack of that enemy's own stats for 9s. */
+  /** A god skin kill adds a speed stack for 9s. */
   private addGodTomStack(enemy: Enemy): void {
     if (!isGodSkin(this.player.skin)) return;
     const speedGain = enemy.def.speed * GOD_TOM.speedFraction;
-    this.player.addGodTomStack(enemy.def.hp, speedGain, this.time.now + GOD_TOM.stackDurationMs);
+    this.player.addGodTomStack(speedGain, this.time.now + GOD_TOM.stackDurationMs);
   }
 
   // -- Player fireballs -----------------------------------------------------
@@ -1043,6 +990,21 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       bounce: FIREBALL.bounce,
       lifetimeMs: FIREBALL.lifetimeMs,
       spin: dir * 420,
+    });
+    play('fire');
+    this.emitHud();
+  }
+
+  private throwBlueHeart(): void {
+    const shot = this.playerShots.get(this.player.x, this.player.y) as Projectile | null;
+    if (!shot) return;
+    shot.fire(this.player.x, this.player.y - this.player.height, {
+      texture: 'proj-blueheart',
+      element: 'blueHeart',
+      damage: 0,
+      vx: 0,
+      vy: -BLUE_HEART.speed,
+      lifetimeMs: BLUE_HEART.lifetimeMs,
     });
     play('fire');
     this.emitHud();
@@ -1080,16 +1042,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       onComplete: () => puff.destroy(),
     });
     play('hop');
-  }
-
-  private showFrostShell(): void {
-    const shell = this.add.image(this.player.x, this.player.y - 30, 'ice-shell').setDepth(21);
-    this.tweens.add({
-      targets: shell,
-      alpha: 0,
-      duration: 900,
-      onComplete: () => shell.destroy(),
-    });
   }
 
   // -- Skin E attacks ---------------------------------------------------------
@@ -1319,37 +1271,18 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     });
   }
 
-  /** H. The Nurse's own heal: 20 coins from the bank for a full top-up. */
-  private tryNurseHeal(): void {
-    if (!this.player.isAlive || this.player.skin !== 'nurse') return;
-    if (this.player.hp >= this.player.maxHp) {
-      this.flashBanner('Already full!');
-      return;
-    }
-    if (!spendCoins(20)) {
-      this.flashBanner('Not enough coins!');
-      return;
-    }
-    this.player.heal(this.player.maxHp);
-    play('power');
-    this.emitHud();
-  }
-
   // -- Life cycle -----------------------------------------------------------
 
-  private checkDeath(): void {
-    // Guard on `active`, not `isAlive`. isAlive is false the instant HP hits
-    // zero, so testing it here swallowed every death by damage — the player
-    // sat at 0 HP and only actually died by falling out of the world.
-    if (this.player.hp > 0 || !this.player.active) return;
+  private hitPlayer(bossDamage = false): boolean {
+    if (this.finished || !this.player.canTakeHit(bossDamage)) return false;
+    play('hurt');
     this.killPlayer();
+    return true;
   }
 
   private killPlayer(): void {
-    if (this.finished) return;
+    if (this.finished || !this.player.isAlive) return;
     this.dropCarriedEnemy();
-    this.stopPoison();
-    this.player.hp = 0;
     this.player.clearForm();
     this.player.setActive(false);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
@@ -1384,7 +1317,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private runOutOfLives(): void {
     if (this.finished) return;
     this.finished = true;
-    this.stopPoison();
 
     // The hole fight never re-locks anything — win or lose, it is just a
     // rematch. Losing sends the player back to the origin level's start.
@@ -1418,7 +1350,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (this.finished) return;
     const spot = this.safeRespawnSpot(this.bestRespawn());
     this.player.setAngle(0);
-    this.stopPoison();
     this.player.resetForRespawn(spot.x, spot.y);
     // Clear anything still in the air, so you don't respawn into a fireball.
     this.enemyShots.getChildren().forEach((s) => (s as Projectile).disable());
@@ -1501,7 +1432,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private defeatBoss(): void {
     if (!this.boss) return;
     this.finished = true;
-    this.stopPoison();
     if (this.boss.def.clearMinionsOnDeath) this.clearBossMinions(this.boss);
     this.events.emit('boss', { hp: 0, maxHp: this.boss.maxHp, name: this.boss.def.name });
     // A hole fight never runs completeLevel: no coins, no best score, no
@@ -1541,10 +1471,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private completeLevel(wasBoss = false): void {
     if (this.finished && !wasBoss) return;
     this.finished = true;
-    this.stopPoison();
 
-    const bonus = this.player.hp * SCORE.hpBonusPerPoint;
-    this.score += (wasBoss ? SCORE.bossClear : SCORE.levelClear) + bonus;
+    this.score += wasBoss ? SCORE.bossClear : SCORE.levelClear;
     if (wasBoss) this.coinsTaken += COIN_REWARD.boss;
     play('win');
 
@@ -1562,7 +1490,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       score: this.score,
       coins: this.coinsTaken,
       deaths: this.deaths,
-      bonus,
       levelName: this.level.name,
       nextLevelId: hasNext ? this.level.id + 1 : null,
       isBoss: wasBoss,
@@ -1596,19 +1523,21 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     });
   }
 
+  private hudHeld: PowerUpKind | null = null;
+  private hudForm: Player['form'] = 'none';
+
   private emitHud(): void {
+    this.hudHeld = this.player.held;
+    this.hudForm = this.player.form;
     const attack = this.player.attackDef;
-    const isNurse = this.player.skin === 'nurse';
     this.events.emit('hud', {
-      hp: this.player.hp,
-      maxHp: this.player.maxHp,
       score: this.score,
       coins: this.coinsTaken,
-      held: this.player.held as PowerUpKind | null,
-      charges: this.player.fireCharges,
+      held: this.hudHeld,
+      charges: this.player.charges,
       deaths: this.deaths,
       lives: this.livesLeft,
-      form: this.player.form,
+      form: this.hudForm,
       formLabel:
         (this.player.form === 'star' ? POWERUPS.star.label : POWERUPS.mushroom.label) +
         (this.player.formTotalMs === BOUGHT_FORM_MS ? ' — whole level' : ''),
@@ -1616,8 +1545,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       formTotalMs: this.player.formTotalMs,
       skinLabel: SKINS[this.player.skin].label,
       attackHint: this.player.skin === 'primrose' ? `E = ${this.primroseNext === 'lightning' ? 'lightning' : 'fireball'}` : attack ? attack.hint : null,
-      canNurseHeal:
-        isNurse && this.player.hp < this.player.maxHp && loadSave().totalCoins >= 20,
       nearlyImpossible: getMode() === 'nearlyImpossible',
       godTomStacks: this.player.godTomStackCount,
     });
@@ -1649,7 +1576,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     this.sampleSafeGround(time);
     // Keep the transformation timer on screen ticking down.
-    if (this.player.isTransformed) this.emitHud();
+    if (this.player.isTransformed || this.player.form !== this.hudForm || this.player.held !== this.hudHeld) this.emitHud();
 
     const k = this.keys;
     const left = k.left.isDown || k.a.isDown || touchInput.left;
@@ -1679,6 +1606,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       } else {
         const used = this.player.usePowerUp(time);
         if (used === 'fire') this.throwFireball();
+        if (used === 'blueHeart') this.throwBlueHeart();
         if (used === 'hop') this.cloudPuff();
         if (!used) this.tryScratch(time);
       }
@@ -1691,9 +1619,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       else if (this.player.skin === 'primrose') this.firePrimrose();
       else this.tryPlayerAttack(time);
     }
-    const healPressed = Phaser.Input.Keyboard.JustDown(k.h) || touchInput.healPressed;
-    touchInput.healPressed = false;
-    if (healPressed) this.tryNurseHeal();
 
     this.updateCarriedEnemy();
     this.updateThrownEnemies(time);
@@ -1703,7 +1628,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // Fell off the world.
     if (this.player.y > DEATH_Y) this.killPlayer();
 
-    if (this.poisonTicks > 0) this.player.setTint(0x76d957);
     this.touchingIce = false;
     this.standingOnHole = false;
   }

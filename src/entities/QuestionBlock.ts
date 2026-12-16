@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { rollRandomPowerUp, type BlockContent, type PowerUpKind } from '../config/powerups';
+import { BLUE_HEART } from '../config/game';
+import { getMode } from '../systems/ModeSystem';
+import { powerUpAllowed, rollRandomPowerUp, type BlockContent, type PowerUpKind } from '../config/powerups';
 
 /**
  * Hit it from below and something comes out. Solid from every side.
@@ -21,6 +23,7 @@ export class QuestionBlock extends Phaser.Physics.Arcade.Sprite {
     x: number,
     y: number,
     contains: BlockContent,
+    private readonly inBossArena: boolean,
     refillMs?: number,
   ) {
     super(scene, x, y, 'block-question');
@@ -28,7 +31,7 @@ export class QuestionBlock extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this, true);
     this.contains = contains;
     this.homeY = y;
-    this.refillMs = refillMs;
+    this.refillMs = contains === 'oneup' ? undefined : refillMs;
     this.setDepth(6);
   }
 
@@ -48,7 +51,16 @@ export class QuestionBlock extends Phaser.Physics.Arcade.Sprite {
     this.spent = true;
     this.bumps += 1;
     this.setTexture('block-used');
-    const resolved: PowerUpKind = this.contains === 'random' ? rollRandomPowerUp() : this.contains;
+    const mode = getMode();
+    let resolved: PowerUpKind;
+    if (!this.inBossArena && this.contains !== 'coin' && this.contains !== 'oneup' &&
+        this.contains !== 'kittySuit' && Math.random() < BLUE_HEART.blockChance) {
+      resolved = 'blueHeart';
+    } else if (this.contains === 'random' || !powerUpAllowed(this.contains, mode)) {
+      resolved = rollRandomPowerUp(mode);
+    } else {
+      resolved = this.contains;
+    }
 
     // The classic nudge upwards.
     this.scene.tweens.add({

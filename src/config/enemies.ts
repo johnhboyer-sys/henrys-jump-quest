@@ -33,7 +33,7 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
-  /** Walks, then lobs a spore that slows the player down. */
+  /** Walks, then lobs a spore. */
   mushroom: {
     kind: 'mushroom',
     texture: 'enemy-mushroom',
@@ -74,7 +74,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     aggroRange: 520, attackCooldownMs: 2100, scoreValue: 70, // placeholder: not Henry's number
   },
 
-  /** Slow until you get close, then it lunges and bites for 10. */
+  /** Slow until you get close, then it lunges and bites. */
   snappyTurtle: {
     kind: 'snappyTurtle',
     texture: 'enemy-turtle',
@@ -89,7 +89,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     scoreValue: 80,
   },
 
-  /** Sky enemy. Drops sticky rain: tiny damage, but it pins you in place. */
+  /** Sky enemy. Drops rain. */
   butterfly: {
     kind: 'butterfly',
     texture: 'enemy-butterfly',

@@ -15,6 +15,14 @@ export function makeExpansionArt(scene: Phaser.Scene): void {
     g.destroy();
   }
 
+  // The thrown Blue Heart points up and leaves a small blue trail.
+  tex('proj-blueheart', 24, 28, (g) => { // placeholder: not Henry's number
+    g.fillStyle(0xa7edff, 1); g.fillTriangle(7, 18, 17, 18, 12, 27); // placeholder: not Henry's number
+    g.fillStyle(0x258eea, 1); g.fillTriangle(2, 12, 22, 12, 12, 1); // placeholder: not Henry's number
+    g.fillCircle(7, 13, 5); g.fillCircle(17, 13, 5); // placeholder: not Henry's number
+    g.fillStyle(0xa7edff, 1); g.fillCircle(12, 7, 2); // placeholder: not Henry's number
+  });
+
   // New expansion textures: all sizes and shapes are placeholders, not Henry's numbers.
   tex('enemy-waterGuy', 52, 58, (g) => { // placeholder: not Henry's number
     g.fillStyle(0x177bd1, 1); g.fillTriangle(26, 1, 2, 39, 50, 39); g.fillEllipse(26, 39, 48, 34); // placeholder: not Henry's number

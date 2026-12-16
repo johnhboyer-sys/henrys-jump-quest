@@ -1,13 +1,11 @@
 import Phaser from 'phaser';
-import { VIEW, PLAYER } from '../config/game';
+import { VIEW } from '../config/game';
 import { POWERUPS, type PowerUpKind } from '../config/powerups';
 import { SKINS, SKINS_CONFIG, type SkinId } from '../config/skins';
 import { availableSkins, loadSave } from '../systems/SaveSystem';
 import { resetTouchInput, touchEnabled, touchInput } from '../systems/TouchInput';
 
 interface HudData {
-  hp: number;
-  maxHp: number;
   score: number;
   coins: number;
   held: PowerUpKind | null;
@@ -20,7 +18,6 @@ interface HudData {
   formTotalMs: number;
   skinLabel: string;
   attackHint: string | null;
-  canNurseHeal: boolean;
   nearlyImpossible: boolean;
   godTomStacks: number;
 }
@@ -46,7 +43,6 @@ interface CompleteData {
   score: number;
   coins: number;
   deaths: number;
-  bonus: number;
   levelName: string;
   nextLevelId: number | null;
   isBoss: boolean;
@@ -75,9 +71,9 @@ interface TouchButton {
   circle: Phaser.GameObjects.Arc;
   glyph: Phaser.GameObjects.Text;
   zone: Phaser.GameObjects.Zone;
-  /** 'always' shows whenever the controls are up; 'attack'/'heal' also need
+  /** 'always' shows whenever the controls are up; 'attack' also needs
    * the current skin to support that action. */
-  kind: 'always' | 'attack' | 'heal';
+  kind: 'always' | 'attack';
 }
 
 /**
@@ -85,8 +81,6 @@ interface TouchButton {
  * scrolls with the camera or gets tangled up in the physics world.
  */
 export class UIScene extends Phaser.Scene {
-  private hpBar!: Phaser.GameObjects.Graphics;
-  private hpText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private coinText!: Phaser.GameObjects.Text;
   private powerIcon!: Phaser.GameObjects.Image;
@@ -104,8 +98,6 @@ export class UIScene extends Phaser.Scene {
   private pauseDigitHandler?: (ev: KeyboardEvent) => void;
   private levelId = 1;
   private hud: HudData = {
-    hp: PLAYER.maxHp,
-    maxHp: PLAYER.maxHp,
     score: 0,
     coins: 0,
     held: null,
@@ -118,7 +110,6 @@ export class UIScene extends Phaser.Scene {
     formTotalMs: 0,
     skinLabel: '',
     attackHint: null,
-    canNurseHeal: false,
     nearlyImpossible: false,
     godTomStacks: 0,
   };
@@ -149,25 +140,16 @@ export class UIScene extends Phaser.Scene {
     this.pauseDigitHandler = undefined;
     const panel = this.add.graphics().setDepth(0);
     panel.fillStyle(0x000000, 0.35);
-    panel.fillRoundedRect(16, 14, 430, 74, 10);
-
-    this.add
-      .text(30, 24, 'HP', { fontFamily: FONT, fontSize: '18px', color: '#ffffff' })
-      .setDepth(2);
-
-    this.hpBar = this.add.graphics().setDepth(1);
-    this.hpText = this.add
-      .text(70, 24, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff' })
-      .setDepth(2);
+    panel.fillRoundedRect(16, 14, 430, 42, 10); // placeholder: not Henry's number
 
     this.scoreText = this.add
-      .text(30, 56, '', { fontFamily: FONT, fontSize: '18px', color: '#ffe27a' })
+      .text(30, 24, '', { fontFamily: FONT, fontSize: '18px', color: '#ffe27a' })
       .setDepth(2);
     this.coinText = this.add
-      .text(196, 56, '', { fontFamily: FONT, fontSize: '18px', color: '#ffd76b' })
+      .text(196, 24, '', { fontFamily: FONT, fontSize: '18px', color: '#ffd76b' })
       .setDepth(2);
     this.livesText = this.add
-      .text(340, 56, '', { fontFamily: FONT, fontSize: '18px', color: '#7ee6a0' })
+      .text(340, 24, '', { fontFamily: FONT, fontSize: '18px', color: '#7ee6a0' })
       .setDepth(2);
 
     this.add
@@ -193,7 +175,7 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(1, 0)
       .setDepth(2);
 
-    // Which skin is worn, and what its E (and H) key does, if anything.
+    // Which skin is worn, and what its E key does, if anything.
     this.skinInfoText = this.add
       .text(VIEW.width - 24, 74, '', {
         fontFamily: FONT,
@@ -306,8 +288,7 @@ export class UIScene extends Phaser.Scene {
   /**
    * The on-screen movement/action buttons. Coordinates are in the 1280x720
    * game space; sizes and positions are placeholders, nudgeable for looks.
-   * Left/Right/Jump/Down/Pause always show on a touch device; Attack and
-   * Heal only when the current skin can use them (see refreshTouchControlVisibility).
+   * Left/Right/Jump/Down/Pause always show on a touch device; Attack only when the current skin can use them (see refreshTouchControlVisibility).
    */
   private createTouchControls(): void {
     const press = (btn: TouchButton) => btn.circle.setFillStyle(0xffffff, 0.6);
@@ -372,14 +353,12 @@ export class UIScene extends Phaser.Scene {
     const attack = this.makeCircleButton(1050, 500, 52, '✦', 'attack');
     wireTap(attack, () => (touchInput.attackPressed = true));
 
-    const heal = this.makeCircleButton(930, 540, 40, '✚', 'heal');
-    wireTap(heal, () => (touchInput.healPressed = true));
 
     // Below the top-right HUD lines (level name, help, "Skin: …" at y≈74-90).
     const pause = this.makeCircleButton(1215, 150, 34, '❚❚', 'always');
     wireTap(pause, () => (this.scene.get('Game') as GameSceneLike).requestPause?.());
 
-    this.touchButtons = [left, right, jump, down, attack, heal, pause];
+    this.touchButtons = [left, right, jump, down, attack, pause];
     this.setTouchControlsVisible(true);
   }
 
@@ -423,14 +402,13 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** Re-applies visibility: on/off for the whole group, further narrowed for
-   * Attack (needs an E attack, or God Tom) and Heal (Nurse only). */
+   * Attack (needs an E attack, or God Tom). */
   private refreshTouchControlVisibility(): void {
     for (const b of this.touchButtons) {
       let show = this.touchControlsVisible;
       if (b.kind === 'attack') {
         show = show && (this.hud.attackHint !== null || this.hud.skinLabel === 'God Tom' || this.hud.skinLabel === 'God Henry');
       }
-      if (b.kind === 'heal') show = show && this.hud.skinLabel === 'Nurse';
       b.circle.setVisible(show);
       b.glyph.setVisible(show);
       b.zone.setVisible(show);
@@ -474,29 +452,16 @@ export class UIScene extends Phaser.Scene {
   }
 
   private redraw(): void {
-    const { hp, maxHp, score, coins, held, charges } = this.hud;
+    const { score, coins, held, charges } = this.hud;
 
-    this.hpBar.clear();
-    this.hpBar.fillStyle(0x2a2f3d, 1);
-    this.hpBar.fillRoundedRect(68, 22, 240, 22, 6);
-    const frac = Phaser.Math.Clamp(hp / maxHp, 0, 1);
-    // Green when healthy, amber when hurt, red when nearly gone.
-    const colour = frac > 0.55 ? 0x4ad66d : frac > 0.25 ? 0xf5b32b : 0xe5484d;
-    this.hpBar.fillStyle(colour, 1);
-    this.hpBar.fillRoundedRect(70, 24, Math.max(0, 236 * frac), 18, 5);
-
-    this.hpText.setText(`${hp}/${maxHp}`).setPosition(320, 24);
     this.scoreText.setText(`SCORE ${score}`);
     this.coinText.setText(`COINS ${coins}`);
     this.livesText.setText(`LIVES ${'♥'.repeat(Math.max(0, Math.min(6, this.hud.lives)))}`);
 
     const bits = [`Skin: ${this.hud.skinLabel}`];
     if (this.hud.attackHint) bits.push(this.hud.attackHint);
-    if (this.hud.skinLabel === 'Nurse') bits.push('H = heal (20)');
     if (this.hud.skinLabel === 'God Tom' || this.hud.skinLabel === 'God Henry') bits.push('E = pick up / throw');
-    this.skinInfoText
-      .setText(bits.join('   '))
-      .setColor(this.hud.canNurseHeal ? '#7ee6a0' : '#ffe27a');
+    this.skinInfoText.setText(bits.join('   '));
 
     this.modeTagText.setVisible(this.hud.nearlyImpossible);
     this.powerStackText.setText(this.hud.godTomStacks > 0 ? `POWER ×${this.hud.godTomStacks}` : '');
@@ -505,7 +470,7 @@ export class UIScene extends Phaser.Scene {
       const def = POWERUPS[held];
       this.powerIcon.setTexture(def.texture).setVisible(true).setScale(0.85);
       this.powerText.setText(
-        held === 'fireball' ? `${def.label}  x${charges}\n${def.hint}` : `${def.label}\n${def.hint}`,
+        held === 'fireball' || held === 'blueHeart' ? `${def.label}  x${charges}\n${def.hint}` : `${def.label}\n${def.hint}`,
       );
     } else {
       this.powerIcon.setVisible(false);
@@ -542,7 +507,7 @@ export class UIScene extends Phaser.Scene {
       this.bossText.setVisible(false);
     }
 
-    // Attack/Heal buttons depend on the skin, which can change mid-level.
+    // The Attack button depends on the skin, which can change mid-level.
     this.refreshTouchControlVisibility();
   }
 
@@ -829,7 +794,6 @@ export class UIScene extends Phaser.Scene {
       `Score      ${d.score}`,
       `Coins earned  ${d.coins}`,
       `Coin bank     ${d.totalCoins}`,
-      `Health bonus  ${d.bonus}`,
       `Deaths     ${d.deaths}`,
     ].join('\n');
 

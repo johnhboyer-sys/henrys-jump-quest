@@ -1,3 +1,5 @@
+import type { GameMode } from './game';
+
 /**
  * Power-ups. The player holds one usable power-up at a time; Down Arrow uses
  * it. Star and Mushroom are transformations — they take effect the moment you
@@ -7,7 +9,7 @@
 export type PowerUpKind =
   | 'cloud'
   | 'fireball'
-  | 'heart'
+  | 'blueHeart'
   | 'coin'
   | 'star'
   | 'mushroom'
@@ -39,12 +41,12 @@ export const POWERUPS: Record<PowerUpKind, PowerUpDef> = {
     hint: 'DOWN = throw fire',
     instant: false,
   },
-  heart: {
-    kind: 'heart',
-    texture: 'pw-heart',
-    label: 'Heart',
-    hint: '+30 HP',
-    instant: true,
+  blueHeart: {
+    kind: 'blueHeart',
+    texture: 'pw-blueheart',
+    label: 'Blue Heart',
+    hint: 'DOWN = throw ↑',
+    instant: false,
   },
   coin: {
     kind: 'coin',
@@ -83,30 +85,24 @@ export const POWERUPS: Record<PowerUpKind, PowerUpDef> = {
   },
 };
 
-export const HEART_HEAL = 30;
-
-/**
- * A block's contents. 'random' is Nearly Impossible only — every power-up
- * block rolls one of the pool below, again on every refill. Exported so level
- * data can use it directly in Normal mode too (a level can ask for a
- * "normal random" block without waiting for Nearly Impossible).
- */
 export type BlockContent = PowerUpKind | 'random';
 
-/**
- * The pool a 'random' block rolls from. Fireball, Star and Mushroom are the
- * live rolls Henry asked for; Heart, Cloud and 1-UP are the dud rolls. Equal
- * weights across all six — placeholder: not Henry's number.
- */
-export const RANDOM_POWERUP_POOL: PowerUpKind[] = [
+const RANDOM_POWERUP_POOL: readonly PowerUpKind[] = [
   'fireball',
   'star',
   'mushroom',
-  'heart',
-  'cloud',
   'oneup',
+  'cloud',
 ];
 
-export function rollRandomPowerUp(): PowerUpKind {
-  return RANDOM_POWERUP_POOL[Math.floor(Math.random() * RANDOM_POWERUP_POOL.length)];
+export type EnemyPowerUp = 'fireball' | 'star' | 'cloud';
+export const ENEMY_POWER_UP_POOL: readonly EnemyPowerUp[] = ['fireball', 'star', 'cloud']; // placeholder: not Henry's number (equal weights)
+
+export function powerUpAllowed(kind: PowerUpKind, mode: GameMode): boolean {
+  return mode !== 'nearlyImpossible' || (kind !== 'star' && kind !== 'mushroom');
+}
+
+export function rollRandomPowerUp(mode: GameMode): PowerUpKind {
+  const pool = RANDOM_POWERUP_POOL.filter((kind) => powerUpAllowed(kind, mode));
+  return pool[Math.floor(Math.random() * pool.length)];
 }

@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { VIEW } from '../config/game';
 import { BOO_STOCK, BOB_STOCK, type ShopItem } from '../config/shop';
 import { loadSave, buyItem, blockedReason, hasBeatenGame, type SaveData } from '../systems/SaveSystem';
+import { powerUpAllowed } from '../config/powerups';
+import { getMode } from '../systems/ModeSystem';
 import { play } from '../systems/SoundSystem';
 
 const FONT = 'monospace';
@@ -26,7 +28,9 @@ export class ShopScene extends Phaser.Scene {
   init(data: { nextLevelId?: number | null; merchant?: Merchant }): void {
     this.nextLevelId = data.nextLevelId ?? null;
     this.merchant = data.merchant ?? 'boo';
-    this.stock = this.merchant === 'bob' ? BOB_STOCK : BOO_STOCK;
+    this.stock = this.merchant === 'bob' ? BOB_STOCK : BOO_STOCK.filter((item) =>
+      item.kind === 'skin' || powerUpAllowed(item.id, getMode()),
+    );
     this.selected = 0;
     this.rows = [];
   }

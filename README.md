@@ -25,7 +25,6 @@ and open the "Network" URL it prints on the device instead of `localhost`.
 | ↑ again | Double jump, if you are holding the Cloud |
 | ↓ | Use the power-up you are holding (S also works); on the Moo Moo Hole, enters it instead |
 | E | Your skin's attack, if it has one (see Skins below) |
-| H | Nurse only: spend 20 coins to heal to full |
 | ESC | Pause (Q from the pause card leaves the level; 1–6 switch skin on the shown page; - and = turn pages, if the mid-level switch is on) |
 | Shift+R | Restart the level |
 | ← → | Normal / Nearly Impossible (menu screen) |
@@ -38,8 +37,7 @@ The keyboard works exactly as above; a touch device (or a desktop browser
 with `?touch=1` on the URL, for testing) also gets on-screen circular buttons
 drawn over the game — Left/Right, Jump (hold for a higher jump, same as the
 keyboard), Down (use the held power-up, or enter the Moo Moo Hole), Attack
-(shown for an E attack, Primrose, or either god skin's pick-up/throw), Heal
-(Nurse only) and Pause. Every card the game can show — the pause card, level
+(shown for an E attack, Primrose, or either god skin's pick-up/throw) and Pause. Every card the game can show — the pause card, level
 clear, game over, the hole's win/lose card, the shop and the hole's boss
 picker — also gets big tappable buttons doing the same thing as their
 keyboard shortcut, and the menu screen's rows, PLAY, mode switch, skin cycle
@@ -68,13 +66,13 @@ Nearly Impossible changes every normal level and boss arena:
   enemies, blocks, coins, icicles, checkpoints, the goal, the boss, the
   player's start) shifts right to make room; boss levels are one ground slab
   and are unaffected.
-- **Fewer power-up blocks, but a wilder one** — a normal level keeps only its
-  first power-up block (coin blocks are untouched); a boss arena keeps its
-  first three, plus anything outside the arena. Every one left rolls a
-  random power-up — Fireball, Star or Mushroom, or the dud rolls Heart,
-  Cloud or 1-UP — fresh on every bump and every refill.
-- **+1000 HP on every boss**, with `hitsToKill` scaled up to match, so the
-  fight is genuinely longer rather than free extra HP that never gets used.
+- **Power-up blocks** — normal levels keep their first power-up block and boss
+  levels keep every block. Fixed boss 1-UPs stay in place. Other power-up blocks
+  draw from Fireball, Cloud and 1-UP, with a chance of Blue Heart. Super Star
+  and God Mushroom are absent from the rolls, enemy rewards and shops.
+- **Boss fights** — Shellcracker and Galactic Raider each take 39 ordinary hits,
+  including in the Moo Moo Hole. Other main bosses gain 1000 HP and their hit
+  counts scale up to match.
 
 ## What is in it
 
@@ -82,46 +80,51 @@ Nearly Impossible changes every normal level and boss arena:
 whatever skins are available for the highlighted level. Stomp enemies from
 above, or burn them.
 
-**Skins** are no longer just a look: each carries its own max HP, run speed,
-jump, and body size, and some carry an attack on **E**.
+**Skins** each have their own run speed, jump and body size. Some have an
+attack on **E**. The Nurse uses **E** for her purse swing. The H heal and touch Heal button are gone.
 
-| Skin | How you get it | Max HP | Run speed | Jump | E attack |
-| --- | --- | --- | --- | --- | --- |
-| Tom | free | 100 | 320 | -760 | — |
-| Henry | free | 100 | 320 | -760 | — |
-| James | Boo Mommy Bag: rent 20 coins / 3 levels, or 1000 forever | 90 | 1000 | -760 | — |
-| Nurse | Boo Mommy Bag: rent 100 coins / 20 levels, or 1000 forever | 100 | 320 | -760 | purse swing, 20 dmg, never hurts bosses |
-| Tiny Guy | free forever once you beat the Galactic Raider (level 5) | 100 | 370 | -820 | hammer swing, 30 dmg |
-| Shellcracker | Big Bob: 100 coins forever, once you have beaten him; also free to wear while replaying level 3 | 100 | 320 | -760 | backside fire, 50 dmg |
-| Galactic Raider | Big Bob: 100 coins forever, after level 5 | 100 | 320 | -760 | star sword — a quarter of an enemy's max HP per hit |
-| Shellcracker's Mom | Big Bob: 100 coins forever, after level 8 | 100 | 320 | -760 | — |
-| Shellcracker's Dad | Big Bob: 100 coins forever, after level 11 | 100 | 320 | -760 | — |
-| God Tom | Boo Mommy Bag: 1000 coins for both god skins; both free after the last level | 100 | 320 | -760 | pick up / throw |
-| God Henry | same unlock as God Tom | 100 | 320 | -760 | pick up / throw |
-| Primrose | Boo Mommy Bag: 750 coins; free after level 11 | 100 | 320 | -760 | alternating lightning and fireball |
+| Skin | How you get it | Run speed | Jump | E attack |
+| --- | --- | --- | --- | --- |
+| Tom | free | 320 | -760 | — |
+| Henry | free | 320 | -760 | — |
+| James | Boo Mommy Bag: rent 20 coins / 3 levels, or 1000 forever | 1000 | -760 | — |
+| Nurse | Boo Mommy Bag: rent 100 coins / 20 levels, or 1000 forever | 320 | -760 | purse swing, 20 dmg, never hurts bosses |
+| Tiny Guy | free forever once you beat the Galactic Raider (level 5) | 370 | -820 | hammer swing, 30 dmg |
+| Shellcracker | Big Bob: 100 coins forever, once you have beaten him; also free to wear while replaying level 3 | 320 | -760 | backside fire, 50 dmg |
+| Galactic Raider | Big Bob: 100 coins forever, after level 5 | 320 | -760 | star sword — a quarter of an enemy's max HP per hit |
+| Shellcracker's Mom | Big Bob: 100 coins forever, after level 8 | 320 | -760 | — |
+| Shellcracker's Dad | Big Bob: 100 coins forever, after level 11 | 320 | -760 | — |
+| God Tom | Boo Mommy Bag: 1000 coins for both god skins; both free after the last level | 320 | -760 | pick up / throw |
+| God Henry | same unlock as God Tom | 320 | -760 | pick up / throw |
+| Primrose | Boo Mommy Bag: 750 coins; free after level 11 | 320 | -760 | alternating lightning and fireball |
 
 James's run speed genuinely overshoots — Henry was warned and kept it anyway.
 Shellcracker's costume also walks backwards, at 160, when you hold Left and
 Right together (everyone else just stands still). The first five bosses ignore E attacks, except Primrose's shots, which count as one ordinary hit (Henry). Gardener Shellcracker and Thunder Raider take Primrose shots only.
 
-**Dying** — you get 5 lives per attempt, plus any 1-UPs you have banked. A death
-puts you back on the last ground you stood on safely, so it costs you a few
-steps, never the level. Run out of lives and the level you had *not yet
-finished* re-locks — a level you have actually completed is never taken away,
-and a banked 1-UP is spent automatically to save the run first.
+**Lives** — you start with 5 plus any banked 1-UPs. In both modes, every hit
+that gets past invincibility costs one life. Falls also cost a life. You
+respawn on the last safe ground with brief invincibility. The HUD shows lives.
+If you run out, the game first spends a banked 1-UP to save the run.
+Otherwise it locks the unfinished level again.
 
 **Power-ups**, one held at a time, shown in the HUD:
 
 - **Cloud** — a double jump, with a puff of cloud under your feet on the second
   jump. ↓ spends the same air-jump, so either key works.
 - **Fireball** — a fireball with eyes. ↓ throws one. 12 charges per pickup.
-- **Heart** — heals 30 HP on pickup.
+- **Blue Heart** — ↓ or touch Down throws it straight up. Each pickup gives
+  five throws, shown in the HUD. One throw kills a flying enemy. It passes
+  through grounded enemies and bosses. Outside boss arenas, power-up blocks
+  have a 15% chance of giving a Blue Heart, except fixed 1-UP and Kitty Suit blocks.
 - **Super Star** — 9 seconds of invincibility. Enemies die on contact. Against a
   boss it takes a huge bite instead of killing: the first star drops it to half
   health, and after that it hits like an ordinary attack.
 - **God Mushroom** — 12 seconds as an enormous angry toadstool: invincible,
   faster, a much higher jump, a free double jump, and triple damage.
-- **1-UP** — an extra life. Found in boss arenas, or rolled by a random block.
+- **1-UP** — adds and banks a life. Normal mode has one fixed 1-UP block in
+  each of levels 4, 9 and 13. Fixed 1-UP blocks pay once per level attempt,
+  including in boss arenas. Random blocks can also roll 1-UPs.
 - **Kitty Suit** — held, not instant. ↓ scratches in front of you (the same
   kind of swing as a skin's E attack), taking an eighth of the target's max
   HP. Unlimited uses, a short cooldown between them, and **no good against
@@ -179,9 +182,9 @@ it is a shortcut through a level you have done before, not a way past a new
 one; never a boss level, and never a gap in the ground —
 purely decoration and a trigger). Stand on it and press ↓ to drop in. Pick
 any boss you have already beaten in the current mode with ↑ ↓ and ENTER (or a
-click); ESC climbs back out. Beat one and you get a **weaker copy**: 1000 HP
-in Normal mode, with `hitsToKill` scaled down to match (minimum 6 hits); in
-Nearly Impossible the hole boss keeps its ordinary (not +1000) HP instead.
+click); ESC climbs back out. In Normal mode, the rematch boss has 1000 HP
+and a reduced hit count (minimum 6 hits). In Nearly Impossible, it uses
+the HP and hit count of the original Normal-mode boss fight.
 Winning drops you back into the level you came from, 200px before its goal
 flag, so touching the flag clears the level the normal way — the hole can
 never be used to skip a boss level, because it only ever exists on normal
@@ -202,12 +205,9 @@ drops it to half health, and later hits count as ordinary hits. The star glow
 ends on a mid-level skin switch and returns when either god skin is worn again.
 Bought and picked-up Stars and Mushrooms keep their own timers.
 
-- **Kill stacking** — every kill while wearing either god skin adds a stack of that
-  enemy's own stats for 9 seconds: its max HP (added to both your max and
-  current HP) and half its speed (added to your run speed). Stacks, no cap;
-  each expires on its own clock, and expiring only ever lowers your max HP,
-  clamping current HP down if it now exceeds the new max. The HUD shows
-  "POWER ×N" while any are live.
+- **Kill stacking** — each kill while wearing either god skin adds half
+  the enemy's speed to your run speed for 9 seconds. Each bonus expires on
+  its own. The HUD shows "POWER ×N" while any are active.
 - **Pick up and throw** — E picks up the nearest ordinary enemy within about
   80px in front of you (never a galactic minion, never a boss) and carries it
   overhead; E again throws it in the direction you are facing. It kills any
@@ -227,22 +227,24 @@ and take nothing else.
 
 **Enemies**
 
-- **Mushroom** — plants itself, then lobs a spore. Slows you badly for a couple
-  of seconds and takes 5 HP. Stompable.
-- **Fire Foe** — a living flame that hops and spits fireballs (8 HP). You cannot
-  stomp it; burn it instead.
-- **Snappy Turtle** — plods until you come close, then charges and bites for
-  10 HP. Stompable.
-- **Butterfly** — flies overhead and drips sticky rain. 1 HP, but it pins you
-  in place for a moment.
-- **Kitty** — patrols, then dashes at you when you come close. Its scratch
-  takes an eighth of your health (13 of Tom's 100). Stompable.
+Ordinary enemies have a 1 in 100 chance to carry a power-up. Look for its
+icon above the enemy. Fireball carriers shoot at you and Cloud carriers hop
+or bob higher. Star carriers flash and shrug off stomps for nine seconds
+once you come within one screen width.
+Defeat a carrier to get its power-up for 30 seconds. When a Fireball or Cloud
+reward expires, you get your old held power-up and its charges back unless
+you picked up a replacement. Nearly Impossible carriers get Fireball or Cloud.
 
-- **Water Guy** — a hopping blue droplet with 25 HP. Its water shot deals 8 HP. Only Primrose lightning hurts it; star touch, stomps, throws and other attacks leave it alive.
-- **Poison Flower** — a still flower with 25 HP. Only fire hurts it: Primrose fire or the Fireball power-up. Its poison shot deals 8 HP as four 2 HP ticks, one each second. A new shot starts the four ticks again. Green tint marks poison. It ends at death, respawn or level end.
+- **Mushroom** — plants itself, then lobs a spore. Stompable.
+- **Fire Foe** — a living flame that hops and spits fireballs. Burn it with fire.
+- **Snappy Turtle** — plods until you come close, then charges and bites. Stompable.
+- **Butterfly** — flies overhead and drips rain.
+- **Kitty** — patrols, then dashes in for a scratch. Stompable.
+- **Water Guy** — a hopping blue droplet with 25 HP. Primrose's lightning defeats it.
+- **Poison Flower** — a still flower with 25 HP. Its poison shot costs a life
+  on impact. Use Primrose fire or the Fireball power-up to kill it.
 
-**Hazards** — rings of icicles spinning on a fixed point. Touching one takes
-5 HP and freezes you briefly.
+**Hazards** — rings of icicles spin on a fixed point. Touching one costs a life.
 
 **Bosses**
 
@@ -260,11 +262,9 @@ Please do not fix it.
 
 **Galactic Raider**, 10,000 HP, "Pillager of Stars". Ordinary attacks bounce off
 its star-plate armour — **only power-ups hurt it**, which is the puzzle of the
-fight. Two of its three attacks kill outright from full health, so both get a
-long, loud wind-up: a fan of galactic bullets, and a star sword swipe that only
-covers the ground directly in front of it. The third calls in galactic minions —
-ordinary enemies in the boss's colours, three times the health, and two hits
-will finish you.
+fight. A fan of galactic bullets and a star sword swipe both have long warnings.
+The swipe covers the ground directly in front of the Raider. Its third attack
+calls in galactic minions with three times their usual HP.
 
 Big HP numbers are for show. What actually sets fight length is `hitsToKill` in
 `config/bosses.ts`: each landed power-up hit removes `maxHp / hitsToKill`, so a
@@ -301,10 +301,10 @@ Levels 12–16 bring the two new enemies. Levels 15–16 use a grey storm sky. I
 
 All new positions, layout sizes and art shapes are placeholders; Henry kept the level names. So are the choices below, except those marked as Henry's; the new code marks chosen numbers with `// placeholder: not Henry's number`.
 
-- **Water Guy:** Fire Foe's 12 touch damage (Henry kept it), 90 speed, 44×50 body, 520 range, 1700ms shot gap, 340 shot speed, 2400ms shot life, and 70 score. Elite copies use the old threefold HP, 50 touch damage and 1.35 speed scale.
-- **Poison Flower:** 12 touch damage (Henry kept it), 44×50 body, 520 range, 2100ms shot gap, 240ms warning, 300 shot speed, 2600ms shot life and 70 score. Poison is Henry's: 8 as four ticks of 2, one per second; hits restart the timer.
-- **Gardener:** 1700 display HP, 160×130 body, 15 touch damage, 2300ms attack gap, 950ms warning, half HP enrage, three attack rotation, 700ms attack hold. Its rain lasts 3.5s; drops spawn every 260ms, deal Henry's 10 damage and fall at 380 speed. Walls stand 190px to either side, with a 69px gap (y 495–564) at ledge height; each takes three fire hits, and only fire hurts them (Henry). The rematch gains a ledge at x1340, y550.
-- **Thunder Raider:** Primrose-only rule (Henry: "yes for now"), 1800 display HP, 160×130 body, 18 touch damage, 2200ms attack gap, 950ms warning, 100 move speed, half HP enrage, three attack rotation and 700ms attack hold. It floats around y615 with a 25px rise and fall, and passes through ledges. It calls two Water Guys 350px to either side. The chase cloud lasts Henry's 5s, tracks at 30% of the gap per rain tick, and drops Henry's 4 damage water at 380 speed. Three strikes (Henry's) each deal 15 damage, warn for 1s, start 700ms apart, and use a 70px mark.
+- **Water Guy:** 90 speed, 44×50 body, 520 range, 1700ms shot gap, 340 shot speed, 2400ms shot life, and 70 score. Elite copies use the old threefold HP and 1.35 speed scale.
+- **Poison Flower:** 44×50 body, 520 range, 2100ms shot gap, 240ms warning, 300 shot speed, 2600ms shot life and 70 score.
+- **Gardener:** 1700 display HP, 160×130 body, 2300ms attack gap, 950ms warning, half HP enrage, three attack rotation, 700ms attack hold. Its rain lasts 3.5s; drops spawn every 260ms and fall at 380 speed. Walls stand 190px to either side, with a 69px gap (y 495–564) at ledge height; each takes three fire hits, and only fire hurts them (Henry). The rematch gains a ledge at x1340, y550.
+- **Thunder Raider:** Primrose-only rule (Henry: "yes for now"), 1800 display HP, 160×130 body, 2200ms attack gap, 950ms warning, 100 move speed, half HP enrage, three attack rotation and 700ms attack hold. It floats around y615 with a 25px rise and fall, and passes through ledges. It calls two Water Guys 350px to either side. The chase cloud lasts Henry's 5s, tracks at 30% of the gap per rain tick, and drops water at 380 speed. Three strikes (Henry's) warn for 1s, start 700ms apart, and use a 70px mark.
 - **Feedback and hint:** immune notes wait 550ms between displays and fade over 750ms; the hint waits 450ms after entry. The storm backdrop's bands, clouds and rain are art choices.
 
 ## Decisions the brief left open
@@ -320,9 +320,6 @@ The brainstorm deliberately left a lot unspecified. What I chose, and why:
   re-lock on death. Losing a level you had already beaten would be miserable, so
   the penalty can only ever remove the *next* level — the one you had been given
   but never finished.
-- **Instant-kill attacks are survivable by design.** Both of the Raider's lethal
-  attacks have a long telegraph, a named on-screen warning, and a safe place to
-  stand. A Star or Mushroom shrugs them off entirely.
 - **Stomping kills.** Not in the brief, but a platformer that feels like the one
   they described needs it.
 - **A single power-up slot.** Picking one up replaces the last. Keeps the HUD to
@@ -339,11 +336,6 @@ The brainstorm deliberately left a lot unspecified. What I chose, and why:
   one would quietly push out the one you paid for.
 - **Boss damage is capped** at 10% of its max HP per hit, so no single trick ends
   the fight early.
-- **Freezes are short** (0.9s) and never happen in mid-air. Being frozen over a
-  gap is an unavoidable death, so icicles only freeze you when you are standing
-  on something.
-- **The spore slow applies on the ground only.** At the slowed speed a running
-  jump could not clear a gap at all, which turned a slow into a soft-lock.
 - **Icicle traps sit well back from pit edges.** A hit taken on the lip of a gap
   knocks you in, and no amount of skill saves you from that.
 - **ESC pauses instead of quitting, and restart needs Shift.** A bare R sits
@@ -363,9 +355,9 @@ notes) and left the rest for this pass to fill in. Every one of these lives in
 `src/config/skins.ts` with a `// placeholder: not Henry's number` comment, so
 they are easy to find and easy to change:
 
-- **Tiny Guy's max HP (100), run speed (370), jump (-820), and body size
+- **Tiny Guy's run speed (370), jump (-820), and body size
   (26×36)** — nothing in the brief pinned these down beyond "much smaller".
-- **Shellcracker and Galactic Raider's max HP (100), run speed (320) and jump
+- **Shellcracker and Galactic Raider's run speed (320) and jump
   (-760) as skins** — set equal to Tom's, since nothing suggested the boss
   costumes should move differently from an ordinary kid.
 - **All four attack cooldowns** (purse 400ms, hammer 450ms, sword 400ms,
@@ -382,7 +374,7 @@ they are easy to find and easy to change:
 
 ### Placeholders from the new skins and trader
 
-- **Mom, Dad, God Henry and Primrose stats**: 100 HP, 320 run speed and -760 jump, copied from Shellcracker or Tom. Their shared 42×58 body and 48×62 art size are copied too.
+- **Mom, Dad, God Henry and Primrose stats**: 320 run speed and -760 jump, copied from Shellcracker or Tom. Their shared 42×58 body and 48×62 art size are copied too.
 - **Primrose shots**: each deals Henry's 12.5 damage; on a boss it counts as one ordinary hit. The lightning bolt moves at 900 pixels per second and lasts 1200ms; the fireball uses the power-up's movement. Lightning art is 44×22 pixels.
 - **God skin shimmer**: alpha 0.25–0.8, scale 0.85–1.15, over 550ms. Mom's curls, Dad's glasses and Primrose's armor use hand-picked art coordinates and sizes in `BootScene.ts`.
 - **Pause card**: six skins per page; the page label and buttons sit at about y=649–650, with a message at y=690. The shop rows start at y=160, 36 pixels apart, with details six pixels below the last row.
@@ -405,14 +397,11 @@ in `src/config/game.ts`, `src/config/hardMode.ts` or `src/config/mooMoo.ts`:
 - **Boss `hitsToKill` scaling formula** (`hitsToKill * (hp + 1000) / hp`,
   rounded) — otherwise the extra HP would change nothing, since fight length
   is set by `hitsToKill`, not HP; see the Bosses section above.
-- **The `'random'` block pool's odds** — equal across all six kinds. Henry
-  named which three are the live rolls and which three are the duds, not the
-  weights.
+- **Random block odds** — each power-up has one equally weighted slot.
+  Nearly Impossible excludes Star and Mushroom.
 - **Kitty suit scratch cooldown (250ms)** — Henry specified the damage (an
   eighth of the target's max HP), not the pacing between scratches.
-- **God Tom's "stats" for the kill-stacking bonus** — full max HP plus half
-  the killed enemy's speed. Henry said "that enemy's stats"; this pass chose
-  what that means in code.
+- **God skin kill stacks** — half the defeated enemy's speed per stack.
 - **God Tom's pickup range (~80px), throw speed and throw lifetime (1.5s)** —
   Henry specified the shape of the move, not these numbers.
 - **God Tom's art** — a golden glow and a crown on Tom's own sprite, base
@@ -480,18 +469,13 @@ the beginning."* Two real causes, both fixed:
    WASD. Restart now needs Shift, and ESC opens a pause card rather than
    dumping you out.
 
-Found while testing the same area: `checkDeath` guarded on `isAlive`, which is
-false the moment HP reaches zero — so **death by damage never fired at all**.
-The player sat at 0 HP until they happened to fall down a pit. Fixed.
-
 ## The levels 6-11 expansion
 
 Six more levels, a new enemy, and three new bosses — all Shellcracker's
 family, since that was too good a joke to leave alone.
 
 - **Kitty** — a small cat that patrols, then dashes in fast for a scratch and
-  pauses before going again. Stompable. Its scratch takes an eighth of Tom's
-  max HP, per Henry.
+  pauses before going again. Stompable.
 - **Shellcracker's Mom**, "The Big-Haired Menace" — hand whip, spanking hands
   and her own backside fire breath. She keeps three minions alive at all
   times, drawn at random from mushrooms, snappy turtles and kitties, and every

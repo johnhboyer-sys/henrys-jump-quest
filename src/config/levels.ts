@@ -155,7 +155,6 @@ const LEVEL_1: LevelDef = {
     { x: 684, y: 380, contains: 'cloud' },
     { x: 748, y: 380, contains: 'coin' },
     { x: 2140, y: 280, contains: 'coin' },
-    { x: 2980, y: 380, contains: 'heart' },
     { x: 3700, y: 370, contains: 'cloud' },
     { x: 4620, y: 260, contains: 'coin' },
   ],
@@ -236,11 +235,9 @@ const LEVEL_2: LevelDef = {
   blocks: [
     { x: 480, y: 370, contains: 'fireball' },
     { x: 544, y: 370, contains: 'coin' },
-    { x: 2320, y: 280, contains: 'heart' },
     { x: 3120, y: 400, contains: 'fireball' },
     { x: 4120, y: 240, contains: 'coin' },
     { x: 4880, y: 260, contains: 'fireball' },
-    { x: 5200, y: 350, contains: 'heart' },
   ],
   coins: [
     ...coinRow(440, 430, 3),
@@ -298,14 +295,14 @@ const LEVEL_3: LevelDef = {
     { kind: 'mushroom', x: 1060, y: FLOOR_Y, left: 940, right: 1180 },
   ],
   blocks: [
-    { x: 480, y: 360, contains: 'heart' },
+    { x: 480, y: 360, contains: 'fireball' },
     { x: 820, y: 260, contains: 'fireball' },
     // Refills inside the arena, so you never run dry mid-fight.
     { x: 1480, y: 340, contains: 'fireball' },
     { x: 2080, y: 340, contains: 'fireball' },
     { x: 1760, y: 200, contains: 'star' },
-    { x: 1620, y: 200, contains: 'heart' },
-    // Boss arenas are the only place a 1-UP appears.
+    { x: 1620, y: 200, contains: 'fireball' },
+    // Fixed arena 1-UP.
     { x: 1900, y: 200, contains: 'oneup' },
   ],
   coins: [
@@ -387,12 +384,11 @@ const LEVEL_4: LevelDef = {
     { x: 700, y: 260, contains: 'coin' },
     // The Super Star's first appearance, right before a hard stretch.
     { x: 1560, y: 200, contains: 'star' },
-    { x: 2120, y: 250, contains: 'heart' },
+    { x: 2120, y: 250, contains: 'oneup' }, // placeholder: not Henry's number
     { x: 2440, y: 170, contains: 'coin' },
     { x: 3320, y: 260, contains: 'fireball' },
     // And the God Mushroom, guarding the run to the finish.
     { x: 3620, y: 170, contains: 'mushroom' },
-    { x: 4380, y: 230, contains: 'heart' },
     { x: 5300, y: 210, contains: 'fireball' },
     { x: 5960, y: 230, contains: 'star' },
   ],
@@ -455,14 +451,14 @@ const LEVEL_5: LevelDef = {
     { kind: 'fireFoe', x: 1080, y: FLOOR_Y, left: 940, right: 1220 },
   ],
   blocks: [
-    { x: 460, y: 360, contains: 'heart' },
+    { x: 460, y: 360, contains: 'fireball' },
     { x: 780, y: 250, contains: 'fireball' },
     // Everything below refills, because nothing else can hurt this boss.
     { x: 1580, y: 340, contains: 'fireball' },
     { x: 2240, y: 340, contains: 'fireball' },
     { x: 1760, y: 200, contains: 'star' },
     { x: 1880, y: 200, contains: 'mushroom' },
-    { x: 2000, y: 200, contains: 'heart' },
+    { x: 2000, y: 200, contains: 'fireball' },
     { x: 1640, y: 200, contains: 'oneup' },
   ],
   coins: [
@@ -532,7 +528,6 @@ const LEVEL_6: LevelDef = {
     { x: 2140, y: 280, contains: 'kittySuit' },
     { x: 2980, y: 380, contains: 'fireball' },
     { x: 3700, y: 370, contains: 'coin' },
-    { x: 4620, y: 260, contains: 'heart' },
   ],
   coins: [
     ...coinArc(300, 560, 5),
@@ -617,7 +612,6 @@ const LEVEL_7: LevelDef = {
     { x: 3120, y: 400, contains: 'fireball' },
     { x: 4120, y: 240, contains: 'coin' },
     { x: 4880, y: 260, contains: 'fireball' },
-    { x: 5200, y: 350, contains: 'heart' },
   ],
   coins: [
     ...coinRow(440, 430, 3),
@@ -674,13 +668,13 @@ const LEVEL_8: LevelDef = {
     { kind: 'mushroom', x: 1150, y: FLOOR_Y, left: 1050, right: 1300 },
   ],
   blocks: [
-    { x: 560, y: 360, contains: 'heart' },
+    { x: 560, y: 360, contains: 'fireball' },
     { x: 820, y: 260, contains: 'fireball' },
     // Boss-arena blocks refill (see buildTerrain), so the fight can't run dry.
     { x: 1650, y: 340, contains: 'fireball' },
     { x: 2250, y: 340, contains: 'fireball' },
     { x: 1950, y: 200, contains: 'star' },
-    { x: 1850, y: 200, contains: 'heart' },
+    { x: 1850, y: 200, contains: 'fireball' },
     { x: 2050, y: 200, contains: 'oneup' },
     { x: 2150, y: 200, contains: 'mushroom' },
   ],
@@ -781,11 +775,10 @@ const LEVEL_9: LevelDef = {
     { x: 420, y: 370, contains: 'fireball' },
     { x: 700, y: 260, contains: 'coin' },
     { x: 1560, y: 200, contains: 'star' },
-    { x: 2120, y: 250, contains: 'heart' },
+    { x: 2120, y: 250, contains: 'oneup' }, // placeholder: not Henry's number
     { x: 2440, y: 170, contains: 'coin' },
     { x: 3320, y: 260, contains: 'fireball' },
     { x: 3620, y: 170, contains: 'mushroom' },
-    { x: 4380, y: 230, contains: 'heart' },
     { x: 5300, y: 210, contains: 'fireball' },
     { x: 5960, y: 230, contains: 'star' },
     { x: 6200, y: 230, contains: 'coin' },
@@ -911,13 +904,13 @@ const LEVEL_11: LevelDef = {
     { kind: 'fireFoe', x: 1300, y: FLOOR_Y, left: 1250, right: 1400 },
   ],
   blocks: [
-    { x: 480, y: 360, contains: 'heart' },
+    { x: 480, y: 360, contains: 'fireball' },
     { x: 900, y: 260, contains: 'fireball' },
     // Boss-arena blocks refill (see buildTerrain), so the fight can't run dry.
     { x: 1980, y: 340, contains: 'fireball' },
     { x: 2580, y: 340, contains: 'fireball' },
     { x: 2280, y: 200, contains: 'star' },
-    { x: 2180, y: 200, contains: 'heart' },
+    { x: 2180, y: 200, contains: 'fireball' },
     { x: 2380, y: 200, contains: 'oneup' },
     { x: 2480, y: 200, contains: 'mushroom' },
   ],
@@ -965,7 +958,7 @@ const LEVEL_12: LevelDef = { // placeholder: not Henry's number
     { kind: 'poisonFlower', x: 3900, y: FLOOR_Y }, // placeholder: not Henry's number
     { kind: 'butterfly', x: 4650, y: 270 }, // placeholder: not Henry's number
   ],
-  blocks: [{ x: 360, y: 390, contains: 'fireball' }, { x: 920, y: 280, contains: 'heart' }, { x: 1800, y: 370, contains: 'fireball' }, { x: 3320, y: 260, contains: 'fireball' }, { x: 4500, y: 350, contains: 'heart' }], // placeholder: not Henry's number
+  blocks: [{ x: 360, y: 390, contains: 'fireball' }, { x: 1800, y: 370, contains: 'fireball' }, { x: 3320, y: 260, contains: 'fireball' }], // placeholder: not Henry's number
   coins: [...coinArc(260, 560, 5), ...coinRow(850, 340, 4), ...coinArc(1400, 560, 5), ...coinRow(2100, 340, 4), ...coinArc(2760, 560, 5), ...coinRow(3330, 330, 4), ...coinArc(4080, 560, 5), ...coinRow(4790, 330, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 1250, y: FLOOR_Y }, { x: 2600, y: FLOOR_Y }, { x: 4260, y: FLOOR_Y }], goal: { x: 5340, y: FLOOR_Y }, // placeholder: not Henry's number
 };
@@ -983,7 +976,7 @@ const LEVEL_13: LevelDef = { // placeholder: not Henry's number
     { kind: 'butterfly', x: 4190, y: 250 }, { kind: 'poisonFlower', x: 4920, y: FLOOR_Y }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 5380, y: FLOOR_Y }, { kind: 'snappyTurtle', x: 5600, y: FLOOR_Y }, // placeholder: not Henry's number
   ],
-  blocks: [{ x: 480, y: 370, contains: 'fireball' }, { x: 1580, y: 280, contains: 'fireball' }, { x: 2760, y: 260, contains: 'heart' }, { x: 3940, y: 270, contains: 'fireball' }, { x: 5160, y: 250, contains: 'fireball' }], // placeholder: not Henry's number
+  blocks: [{ x: 480, y: 370, contains: 'fireball' }, { x: 1580, y: 280, contains: 'fireball' }, { x: 2760, y: 260, contains: 'oneup' }, { x: 3940, y: 270, contains: 'fireball' }, { x: 5160, y: 250, contains: 'fireball' }], // placeholder: not Henry's number
   coins: [...coinArc(280, 560, 5), ...coinRow(800, 330, 4), ...coinArc(1040, 560, 5), ...coinRow(1550, 340, 4), ...coinArc(2170, 560, 5), ...coinRow(2770, 330, 4), ...coinArc(3400, 560, 5), ...coinRow(3950, 330, 4), ...coinArc(4540, 560, 5), ...coinRow(5150, 320, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 870, y: FLOOR_Y }, { x: 2330, y: FLOOR_Y }, { x: 3540, y: FLOOR_Y }, { x: 4680, y: FLOOR_Y }], goal: { x: 5740, y: FLOOR_Y }, // placeholder: not Henry's number
 };
@@ -994,7 +987,7 @@ const LEVEL_14: LevelDef = { // placeholder: not Henry's number
   platforms: [ground(0, 3100), plat(400, 480, 190), plat(760, 390, 180), plat(1300, 470, 190), // placeholder: not Henry's number
     plat(1900, 550, 180), plat(2220, 420, 180), plat(2710, 550, 180), plat(2820, 420, 180)], // placeholder: not Henry's number
   enemies: [{ kind: 'waterGuy', x: 690, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1250, y: FLOOR_Y }], // placeholder: not Henry's number
-  blocks: [{ x: 480, y: 350, contains: 'fireball' }, { x: 1440, y: 340, contains: 'heart' }, { x: 1960, y: 430, contains: 'fireball' }, { x: 2740, y: 430, contains: 'fireball' }, { x: 2250, y: 290, contains: 'heart' }], // placeholder: not Henry's number
+  blocks: [{ x: 480, y: 350, contains: 'fireball' }, { x: 1440, y: 340, contains: 'fireball' }, { x: 1960, y: 430, contains: 'fireball' }, { x: 2740, y: 430, contains: 'fireball' }, { x: 2250, y: 290, contains: 'fireball' }], // placeholder: not Henry's number
   coins: [...coinRow(280, 560, 5), ...coinRow(760, 330, 4), ...coinArc(1450, 560, 5), ...coinRow(1900, 490, 4), ...coinRow(2700, 490, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 1100, y: FLOOR_Y }, { x: 1630, y: FLOOR_Y }], boss: { id: 'gardenerShellcracker', x: 2500, y: FLOOR_Y }, // placeholder: not Henry's number
 };
@@ -1012,7 +1005,7 @@ const LEVEL_15: LevelDef = { // placeholder: not Henry's number
     { kind: 'waterGuy', x: 3440, y: FLOOR_Y }, { kind: 'kitty', x: 3860, y: FLOOR_Y }, { kind: 'poisonFlower', x: 4400, y: FLOOR_Y }, // placeholder: not Henry's number
     { kind: 'butterfly', x: 4800, y: 250 }, { kind: 'waterGuy', x: 5500, y: FLOOR_Y }, { kind: 'poisonFlower', x: 5830, y: FLOOR_Y }, // placeholder: not Henry's number
   ],
-  blocks: [{ x: 450, y: 360, contains: 'fireball' }, { x: 1500, y: 280, contains: 'heart' }, { x: 2520, y: 260, contains: 'fireball' }, { x: 3630, y: 250, contains: 'fireball' }, { x: 4670, y: 260, contains: 'heart' }, { x: 5400, y: 260, contains: 'fireball' }], // placeholder: not Henry's number
+  blocks: [{ x: 450, y: 360, contains: 'fireball' }, { x: 2520, y: 260, contains: 'fireball' }, { x: 3630, y: 250, contains: 'fireball' }, { x: 5400, y: 260, contains: 'fireball' }], // placeholder: not Henry's number
   coins: [...coinArc(260, 560, 5), ...coinRow(700, 330, 4), ...coinArc(960, 560, 5), ...coinRow(1410, 350, 4), ...coinArc(1960, 560, 5), ...coinRow(2500, 330, 4), ...coinArc(3030, 560, 5), ...coinRow(3580, 320, 4), ...coinArc(4100, 560, 5), ...coinRow(4640, 330, 4), ...coinArc(5080, 560, 5), ...coinRow(5370, 330, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 780, y: FLOOR_Y }, { x: 2100, y: FLOOR_Y }, { x: 3170, y: FLOOR_Y }, { x: 4240, y: FLOOR_Y }, { x: 5210, y: FLOOR_Y }], goal: { x: 6140, y: FLOOR_Y }, // placeholder: not Henry's number
 };
@@ -1022,7 +1015,7 @@ const LEVEL_16: LevelDef = { // placeholder: not Henry's number
   playerStart: { x: 120, y: FLOOR_Y }, startingPowerUp: 'fireball', // placeholder: not Henry's number
   platforms: [ground(0, 3100), plat(420, 480, 180), plat(760, 390, 180), plat(1350, 480, 190), plat(1770, 520, 190), plat(2100, 420, 200), plat(2470, 520, 190), plat(2760, 420, 180)], // placeholder: not Henry's number
   enemies: [{ kind: 'waterGuy', x: 700, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1270, y: FLOOR_Y }], // placeholder: not Henry's number
-  blocks: [{ x: 480, y: 350, contains: 'fireball' }, { x: 1400, y: 350, contains: 'heart' }, { x: 1840, y: 400, contains: 'fireball' }, { x: 2500, y: 400, contains: 'fireball' }, { x: 2800, y: 290, contains: 'heart' }], // placeholder: not Henry's number
+  blocks: [{ x: 480, y: 350, contains: 'fireball' }, { x: 1400, y: 350, contains: 'fireball' }, { x: 1840, y: 400, contains: 'fireball' }, { x: 2500, y: 400, contains: 'fireball' }, { x: 2800, y: 290, contains: 'fireball' }], // placeholder: not Henry's number
   coins: [...coinRow(260, 560, 5), ...coinRow(760, 330, 4), ...coinArc(1480, 560, 5), ...coinRow(1800, 460, 4), ...coinRow(2500, 460, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 1050, y: FLOOR_Y }, { x: 1580, y: FLOOR_Y }], boss: { id: 'thunderRaider', x: 2500, y: FLOOR_Y }, // placeholder: not Henry's number
 };

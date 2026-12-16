@@ -5,8 +5,7 @@ import type { EnemySpawn } from '../../config/levels';
 
 /**
  * Walks a patrol. When it spots you it plants itself, wobbles its cap as a
- * tell, then lobs a spore. A spore hit slows you right down for a couple of
- * seconds and chips 5 HP — annoying, not fatal.
+ * tell, then lobs a spore.
  */
 export class Mushroom extends Enemy {
   private plantedUntil = 0;
@@ -66,7 +65,6 @@ export class Mushroom extends Enemy {
       vy,
       gravity: 700,
       lifetimeMs: 3200,
-      status: 'slow',
       spin: 180,
     });
   }

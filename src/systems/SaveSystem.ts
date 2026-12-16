@@ -2,6 +2,7 @@ import { SAVE_KEY, SAVE_KEY_NI, LIVES } from '../config/game';
 import { LEVELS } from '../config/levels';
 import { BOUGHT_FORM_LEVELS, type ShopItem } from '../config/shop';
 import { SKINS, type SkinId } from '../config/skins';
+import { powerUpAllowed } from '../config/powerups';
 import { getMode } from './ModeSystem';
 
 /** Normal and Nearly Impossible are fully separate saves — unlocks, scores,
@@ -171,6 +172,8 @@ export function blockedReason(save: SaveData, item: ShopItem): string | null {
     return null;
   }
 
+  if (!powerUpAllowed(item.id, getMode())) return 'Unavailable in Nearly Impossible';
+
   // A Star and a Mushroom cannot both run, so only one is ever bought at a time.
   if (item.id === 'star' && save.mushroomLevels > 0) return 'Your God Mushroom is still going!';
   if (item.id === 'mushroom' && save.starLevels > 0) return 'Your Super Star is still going!';
@@ -209,15 +212,6 @@ export function buyItem(item: ShopItem): SaveData | null {
   } else {
     save.nextHeld = item.id;
   }
-  writeSave(save);
-  return save;
-}
-
-/** Spend coins outside the shop (the Nurse's heal). Returns the new save, or null if short. */
-export function spendCoins(amount: number): SaveData | null {
-  const save = loadSave();
-  if (save.totalCoins < amount) return null;
-  save.totalCoins -= amount;
   writeSave(save);
   return save;
 }

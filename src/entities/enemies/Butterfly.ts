@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
+import { ENEMY_POWER_UP } from '../../config/game';
 import { Enemy } from './Enemy';
 import { ENEMIES, ENEMY_PROJECTILE } from '../../config/enemies';
 import type { EnemySpawn } from '../../config/levels';
 
 /**
  * Sky enemy. Drifts back and forth on a sine wave and drips sticky rain on
- * whatever is underneath. The rain barely scratches you — 1 HP — but it pins
- * you in place for a moment, which is the real threat.
+ * whatever is underneath.
  */
 export class Butterfly extends Enemy {
   private baseY: number;
@@ -37,9 +37,11 @@ export class Butterfly extends Enemy {
 
     // Bob on a sine wave rather than fly flat.
     this.phase += 0.0016 * this.scene.game.loop.delta;
-    body.setVelocityY(Math.cos(this.phase) * 60);
-    if (Math.abs(this.y - this.baseY) > 90) {
-      body.setVelocityY(this.y > this.baseY ? -60 : 60);
+    const flightScale = this.powerUp === 'cloud' ? ENEMY_POWER_UP.cloudFlightScale : 1;
+    const bobSpeed = 60 * flightScale;
+    body.setVelocityY(Math.cos(this.phase) * bobSpeed);
+    if (Math.abs(this.y - this.baseY) > 90 * flightScale) {
+      body.setVelocityY(this.y > this.baseY ? -bobSpeed : bobSpeed);
     }
 
     // Only rains on you when you are actually underneath.
@@ -61,7 +63,6 @@ export class Butterfly extends Enemy {
         vx: 0,
         vy: drop.speed,
         lifetimeMs: 2600,
-        status: 'stuck',
       });
     }
   }

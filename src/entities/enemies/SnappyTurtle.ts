@@ -5,7 +5,7 @@ import type { EnemySpawn } from '../../config/levels';
 
 /**
  * Plods along until you come close, then charges and snaps. The bite is the
- * touch damage — 10 HP — so the lunge is the whole attack. Stompable.
+ * attack. Stompable.
  */
 export class SnappyTurtle extends Enemy {
   private lungeUntil = 0;
