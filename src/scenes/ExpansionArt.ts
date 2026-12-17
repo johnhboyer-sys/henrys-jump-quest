@@ -526,20 +526,6 @@ export function makeExpansionArt(scene: Phaser.Scene): void {
     g.fillTriangle(12, 62, 17, 62, 12, 75);
   });
 
-  for (const [kind, height] of [['ground', 64], ['platform', 24]] as const) {
-    tex(`tile-${kind}-stone`, 64, height, (g) => {
-      g.fillStyle(0x363b47).fillRect(0, 0, 64, height);
-      for (let y = 2; y < height; y += 21) {
-        const seam = y === 23 ? 18 : 40;
-        g.fillStyle(0x6e7887).fillRect(1, y, seam - 2, 17);
-        g.fillRect(seam + 1, y, 63 - seam, 17);
-        g.fillStyle(0x8994a1).fillRect(1, y, seam - 2, 3);
-        g.fillRect(seam + 1, y, 63 - seam, 3);
-      }
-      g.fillStyle(0xa0acba).fillRect(0, 0, 64, 3);
-    });
-  }
-
   // placeholder: not Henry's number (galactic projectile and health art).
   for (const [colour, rim, core] of [
     ['purple', 0x9251ee, 0xe8baff],
