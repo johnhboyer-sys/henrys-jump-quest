@@ -36,8 +36,10 @@ export function mooMooArena(bossId: string): LevelDef {
       // All within 900px of the boss, so GameScene's existing arena-refill
       // rule (`buildTerrain`) makes every one of these refill on its own.
       { x: 1500, y: 340, contains: 'fireball' },
-      // Low enough to bump from the floor, so a kid without a Cloud can always restock.
-      { x: 2000, y: 500, contains: 'fireball' }, // placeholder: not Henry's number
+      // Low enough to bump from the floor and then hop onto for the pickup, so
+      // a kid without a Cloud can always restock. The Gardener (a Primrose
+      // fight) keeps 340, clear of its walls.
+      { x: 2000, y: bossId === 'gardenerShellcracker' ? 340 : 520, contains: 'fireball' }, // placeholder: not Henry's number
       { x: 1100, y: 200, contains: 'star' },
       { x: 1750, y: 200, contains: 'fireball' },
       ...(bossId === 'gigalith' ? [{ x: 1660, y: 500, contains: 'blueHeart' as const }] : []), // placeholder: not Henry's number
