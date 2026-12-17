@@ -82,18 +82,24 @@ function densifyEnemies(level: LevelDef): LevelDef {
   return { ...level, enemies: [...level.enemies, ...extra] };
 }
 
-/** Normal levels keep the first power-up block. Boss levels keep them all. */
-function reduceBlocks(level: LevelDef): LevelDef {
-  if (level.boss) return level;
-  const first = level.blocks.find((b) => b.contains !== 'coin' && b.contains !== 'galactic');
-  return { ...level, blocks: level.blocks.filter((b) => b.contains === 'coin' || b.contains === 'galactic' || b === first) };
+/** These blocks keep their contents in both modes. */
+function fixedBlock(level: LevelDef, block: BlockDef): boolean {
+  return block.contains === 'coin' || block.contains === 'galactic' || block.contains === 'blueHeart' ||
+    (block.contains === 'oneup' && (level.boss !== undefined || level.theme === 'castle'));
 }
 
-/** Roll on each bump, keeping coin blocks and fixed arena 1-UPs. */
+/** Normal levels keep the first ordinary power-up block and any fixed supplies. */
+function reduceBlocks(level: LevelDef): LevelDef {
+  if (level.boss) return level;
+  const first = level.blocks.find((b) => !fixedBlock(level, b));
+  return { ...level, blocks: level.blocks.filter((b) => fixedBlock(level, b) || b === first) };
+}
+
+/** Roll on each bump of a block without fixed contents. */
 function randomizeBlocks(level: LevelDef): LevelDef {
   return {
     ...level,
-    blocks: level.blocks.map((b) => (b.contains === 'coin' || b.contains === 'galactic' || (level.boss && b.contains === 'oneup') ? b : { ...b, contains: 'random' })),
+    blocks: level.blocks.map((b) => fixedBlock(level, b) ? b : { ...b, contains: 'random' }),
   };
 }
 

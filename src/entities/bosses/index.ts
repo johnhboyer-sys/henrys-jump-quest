@@ -8,8 +8,9 @@ import { KittyRaider } from './KittyRaider';
 import { ShellcrackerDad } from './ShellcrackerDad';
 import { GardenerShellcracker } from './GardenerShellcracker';
 import { ThunderRaider } from './ThunderRaider';
+import { Gigalith } from './Gigalith';
 
-export { BossBase, Shellcracker, GalacticRaider, ShellcrackerMom, KittyRaider, ShellcrackerDad };
+export { BossBase, Shellcracker, GalacticRaider, ShellcrackerMom, KittyRaider, ShellcrackerDad, Gigalith };
 export type { HitSource, TelegraphSpec } from './BossBase';
 
 /**
@@ -37,6 +38,8 @@ export function createBoss(
       return new ShellcrackerDad(scene, def, x, feetY);
     case 'gardenerShellcracker':
       return new GardenerShellcracker(scene, def, x, feetY);
+    case 'gigalith':
+      return new Gigalith(scene, def, x, feetY);
     case 'thunderRaider':
       return new ThunderRaider(scene, def, x, feetY);
     case 'shellcracker':

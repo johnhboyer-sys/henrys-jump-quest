@@ -5,9 +5,9 @@ import { Enemy } from './Enemy';
 
 export type KnightSword = 'gray' | 'blue' | 'red' | 'super';
 
-function rollSword(): KnightSword {
+function rollSword(helper: boolean): KnightSword {
   const { grayChance, blueChance, redChance } = KNIGHT_SWORD;
-  const roll = Math.random();
+  const roll = Math.random() * (helper ? grayChance + blueChance + redChance : 1);
   if (roll < grayChance) return 'gray';
   if (roll < grayChance + blueChance) return 'blue';
   if (roll < grayChance + blueChance + redChance) return 'red';
@@ -15,12 +15,13 @@ function rollSword(): KnightSword {
 }
 
 export class Knight extends Enemy {
-  readonly sword = rollSword();
+  readonly sword: KnightSword;
   private readonly blade: Phaser.GameObjects.Image;
   private swing?: { started: number; struck: boolean };
 
   constructor(scene: Phaser.Scene, spawn: EnemySpawn, elite = false) {
     super(scene, spawn, ENEMIES.knight, elite);
+    this.sword = rollSword(spawn.gigalithHelper ?? false);
     this.blade = scene.add.image(this.x, this.y, `knight-sword-${this.sword}`)
       .setOrigin(0.5, 0.78).setDepth(this.depth + 1); // placeholder: not Henry's number
     this.once('destroy', () => this.blade.destroy());

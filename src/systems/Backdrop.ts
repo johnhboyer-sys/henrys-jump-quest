@@ -21,6 +21,9 @@ export function buildBackdrop(scene: Phaser.Scene, level: LevelDef): void {
     case 'storm':
       stormBackdrop(scene, w);
       break;
+    case 'castle':
+      castleBackdrop(scene, w);
+      break;
     case 'galactic':
       galacticBackdrop(scene, w);
       break;
@@ -249,4 +252,33 @@ function stormBackdrop(scene: Phaser.Scene, w: number): void {
   rain.lineStyle(2, 0xaac5df, 0.25); // placeholder: not Henry's number
   for (let i = 0; i < 90; i++) { const x = (i * 173) % VIEW.width; const y = (i * 97) % VIEW.height; rain.lineBetween(x, y, x - 6, y + 18); } // placeholder: not Henry's number
   scene.tweens.add({ targets: rain, y: VIEW.height, duration: 6000, repeat: -1, onRepeat: () => rain.setY(-VIEW.height) }); // placeholder: not Henry's number
+}
+
+function castleBackdrop(scene: Phaser.Scene, w: number): void {
+  // placeholder: not Henry's number (stone courses, banners and torch art)
+  const stone = scene.add.graphics().setScrollFactor(0.55, 0).setDepth(-90);
+  stone.fillStyle(0x2e3039).fillRect(0, 0, w, VIEW.height);
+  for (let y = 0; y < VIEW.height; y += 62) {
+    for (let x = (y / 62 % 2) * 61 - 122; x < w; x += 122) {
+      stone.fillStyle(((x + y) % 3 === 0) ? 0x40434d : 0x383b45).fillRect(x + 2, y + 2, 118, 57);
+      stone.fillStyle(0x4c4f5a).fillRect(x + 2, y + 2, 118, 3);
+    }
+  }
+
+  const hall = scene.add.graphics().setScrollFactor(0.72, 0).setDepth(-80);
+  for (let x = 180; x < w; x += 475) {
+    hall.fillStyle(0x22252d).fillRect(x - 18, 0, 56, VIEW.height);
+    hall.fillStyle(0x555862).fillRect(x - 12, 0, 39, VIEW.height);
+    hall.fillStyle(0x652c3d).fillRect(x + 148, 105, 96, 175);
+    hall.fillTriangle(x + 148, 280, x + 244, 280, x + 196, 320);
+    hall.fillStyle(0xba9260).fillRect(x + 138, 100, 116, 7);
+    hall.fillTriangle(x + 175, 181, x + 217, 181, x + 196, 166);
+    hall.fillRect(x + 181, 183, 30, 20);
+    hall.fillStyle(0xe58132, 0.14).fillCircle(x + 8, 355, 55);
+    hall.fillStyle(0xffae4b, 0.14).fillCircle(x + 8, 355, 35);
+    hall.fillStyle(0xcf6436).fillTriangle(x - 5, 366, x + 21, 366, x + 10, 332);
+    hall.fillStyle(0xffd477).fillTriangle(x + 1, 365, x + 16, 365, x + 9, 346);
+    hall.fillStyle(0x27262c).fillRect(x + 3, 370, 10, 25);
+    hall.fillStyle(0x8d7c66).fillRect(x - 7, 366, 30, 6);
+  }
 }

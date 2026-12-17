@@ -42,6 +42,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpPressedAt = -Infinity;
   private lastFireAt = -Infinity;
   private invulnUntil = 0;
+  private respawnGraceUntil = -Infinity;
   private frozenUntil = -Infinity;
   private jumpCutUsed = true;
   private runFrameTimer = 0;
@@ -100,6 +101,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   get isFrozen(): boolean {
     return this.scene.time.now < this.frozenUntil;
+  }
+
+  get swordRainGraceUntil(): number {
+    return Math.max(this.frozenUntil, this.respawnGraceUntil);
   }
 
   get isInvulnerable(): boolean {
@@ -478,7 +483,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     body.setAcceleration(0, 0);
     body.enable = true;
     this.frozenUntil = -Infinity;
-    this.invulnUntil = this.scene.time.now + PLAYER.respawnInvulnMs;
+    this.respawnGraceUntil = this.scene.time.now + PLAYER.respawnInvulnMs;
+    this.invulnUntil = this.respawnGraceUntil;
     this.airJumpsLeft = this.airJumpAllowance;
     this.jumpCutUsed = true;
     if (this.boughtForm) this.transform(this.boughtForm, BOUGHT_FORM_MS);
@@ -544,6 +550,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    */
   shiftTimers(ms: number): void {
     this.invulnUntil += ms;
+    this.respawnGraceUntil += ms;
     this.heldUntil += ms;
     this.frozenUntil += ms;
     this.formUntil += ms;

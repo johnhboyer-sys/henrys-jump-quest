@@ -75,27 +75,35 @@ export class HoleScene extends Phaser.Scene {
         })
         .setOrigin(0.5);
 
+      // placeholder: not Henry's number (picker columns and row dimensions)
+      const rowTop = 260;
+      const rowHeight = 52;
+      const rowsPerCol = this.bossIds.length > 6 ? Math.ceil(this.bossIds.length / 2) : this.bossIds.length;
+      const twoColumns = rowsPerCol < this.bossIds.length;
       this.bossIds.forEach((id, i) => {
         const name = BOSSES[id]?.name ?? id;
+        const x = twoColumns ? cx + (i < rowsPerCol ? -235 : 235) : cx;
+        const y = rowTop + (i % rowsPerCol) * rowHeight;
         const row = this.add
-          .text(cx, 260 + i * 44, name, { fontFamily: FONT, fontSize: '26px', color: '#ffffff' })
-          .setOrigin(0.5)
-          .setInteractive({ useHandCursor: true });
-        row.on('pointerdown', () => {
+          .text(x, y, name, { fontFamily: FONT, fontSize: '26px', color: '#ffffff' })
+          .setOrigin(0.5);
+        const zone = this.add.zone(x, y, 450, rowHeight);
+        zone.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
           this.selected = i;
           this.pick();
         });
         this.rows.push(row);
       });
 
+      const pickerBottom = rowTop + (rowsPerCol - 1) * rowHeight;
       this.add
-        .text(cx, 260 + this.bossIds.length * 44 + 30, '↑ ↓ choose   ENTER fight   ESC climb back out', {
+        .text(cx, pickerBottom + 50, '↑ ↓ choose   ENTER fight   ESC climb back out', {
           fontFamily: FONT,
           fontSize: '17px',
           color: '#cfd9e8',
         })
         .setOrigin(0.5);
-      this.addTapButton(cx, 260 + this.bossIds.length * 44 + 84, 220, 60, 'CLIMB OUT', () => this.leave());
+      this.addTapButton(cx, pickerBottom + 108, 220, 60, 'CLIMB OUT', () => this.leave());
 
       this.highlight();
     }

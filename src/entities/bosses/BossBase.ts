@@ -82,10 +82,8 @@ export abstract class BossBase extends Phaser.Physics.Arcade.Sprite {
       return true;
     }
 
-    // Stomps and other ordinary attacks never hurt a boss. On a power-up-only
-    // boss we say so out loud, because that is a rule the player must learn.
     if (source !== 'primrose' && this.def.primroseOnly) { this.noteImmune(); return false; }
-    if (source === 'stomp') {
+    if (source === 'stomp' && !this.stompHurts) {
       if (this.def.powerUpOnly) this.noteImmune();
       return false;
     }
@@ -115,6 +113,8 @@ export abstract class BossBase extends Phaser.Physics.Arcade.Sprite {
     }
     return this.hp <= 0;
   }
+
+  protected get stompHurts(): boolean { return false; }
 
   private applyDamage(amount: number): void {
     // No rounding per hit: rounding after every hit drifted, so a boss took one

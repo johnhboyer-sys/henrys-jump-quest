@@ -58,7 +58,7 @@ export class MenuScene extends Phaser.Scene {
     this.save = loadSave();
     const save = this.save;
     this.hero = this.add
-      .image(cx, 648, `${save.skin}-idle`)
+      .image(955, 648, `${save.skin}-idle`) // placeholder: not Henry's number
       .setOrigin(0.5, 1)
       .setScale(1.7)
       .setInteractive({ useHandCursor: true });
@@ -107,35 +107,33 @@ export class MenuScene extends Phaser.Scene {
 
     this.unlocked = save.unlockedLevel;
 
-    // Adaptive grid: one column up to 6 levels, two columns beyond that, so
-    // the list never overlaps the rest of the menu regardless of how many
-    // levels LEVELS holds.
-    const columns = LEVELS.length > 6 ? 2 : 1;
+    // placeholder: not Henry's number (grid and touch target dimensions)
+    const columns = 3;
     const rowsPerCol = Math.ceil(LEVELS.length / columns);
-    const rowH = 28;
-    const gridTop = 158;
-    const colX = columns === 1 ? [cx] : [cx - 260, cx + 260];
-    const rowFontSize = columns === 1 ? '24px' : '18px';
+    const rowH = 48;
+    const gridTop = 168;
+    const colX = [cx - 410, cx, cx + 410];
 
     LEVELS.forEach((level, i) => {
       const locked = level.id > this.unlocked;
       const best = save.bestScores[level.id];
       const label = locked
         ? `${level.id}. ??? — locked`
-        : `${level.id}. ${level.name}${best ? `  best ${best}` : ''}`;
+        : `${level.id}. ${level.name}${best ? `\nbest ${best}` : ''}`;
       const col = Math.floor(i / rowsPerCol);
       const row = i % rowsPerCol;
       const rowText = this.add
         .text(colX[col], gridTop + row * rowH, label, {
           fontFamily: FONT,
-          fontSize: rowFontSize,
+          fontSize: '18px',
+          align: 'center',
           color: locked ? '#6b7385' : '#ffffff',
         })
-        .setOrigin(0.5)
-        .setInteractive({ useHandCursor: true });
+        .setOrigin(0.5);
       // Tapping the already-selected row starts it (start() itself refuses a
       // locked one, same as ENTER); tapping any other row just selects it.
-      rowText.on('pointerdown', () => {
+      const zone = this.add.zone(colX[col], gridTop + row * rowH, 400, rowH);
+      zone.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
         if (this.selected === i) {
           this.start();
         } else {
@@ -255,9 +253,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private refreshSkin(): void {
-    // A save that won God Tom by beating the old last level (11) lost him when
-    // levels 12-16 arrived. Bought god skins stay owned, so they never show this.
-    const lost = isGodSkin(this.save.skin) && this.skin !== this.save.skin;
+    const lost = isGodSkin(this.save.skin) && !this.availableForSelection().includes(this.save.skin);
     const lastId = LEVELS[LEVELS.length - 1].id;
     this.skinText.setText(
       lost

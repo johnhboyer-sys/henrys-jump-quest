@@ -35,9 +35,10 @@ export function mooMooArena(bossId: string): LevelDef {
       // All within 900px of the boss, so GameScene's existing arena-refill
       // rule (`buildTerrain`) makes every one of these refill on its own.
       { x: 1500, y: 340, contains: 'fireball' },
-      { x: 2000, y: 340, contains: 'fireball' },
+      { x: 2000, y: bossId === 'gigalith' ? 500 : 340, contains: 'fireball' }, // placeholder: not Henry's number (Gigalith refill height)
       { x: 1100, y: 200, contains: 'star' },
       { x: 1750, y: 200, contains: 'fireball' },
+      ...(bossId === 'gigalith' ? [{ x: 1660, y: 500, contains: 'blueHeart' as const }] : []), // placeholder: not Henry's number
     ],
     coins: [],
     icicles: [],

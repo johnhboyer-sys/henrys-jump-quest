@@ -199,3 +199,4 @@ export const KNIGHT_SWORD = {
 };
 
 export const WOLF_PAIR_OFFSET = 24; // placeholder: not Henry's number
+export const MINION_WARNING_MS = 420;

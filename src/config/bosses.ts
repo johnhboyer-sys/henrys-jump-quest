@@ -13,7 +13,8 @@ export type BossKind =
   | 'kittyRaider'
   | 'shellcrackerDad'
   | 'gardenerShellcracker'
-  | 'thunderRaider';
+  | 'thunderRaider'
+  | 'gigalith';
 
 export interface BossDef {
   id: string;
@@ -157,6 +158,22 @@ export const THUNDER_RAIDER: BossDef = {
   powerUpOnly: true, primroseOnly: true, enrageAt: 0.5, clearMinionsOnDeath: true, // Henry: Primrose-only "for now"; enrage threshold is a placeholder
 };
 
+export const GIGALITH: BossDef = {
+  id: 'gigalith', kind: 'gigalith', name: 'Gigalith', title: 'Lord of the Castle',
+  texture: 'boss-gigalith', hp: 4100, // placeholder: not Henry's number
+  hitsToKill: 41,
+  bodyWidth: 124, bodyHeight: 154, touchDamage: 18, // placeholder: not Henry's number
+  attackIntervalMs: 2600, telegraphMs: 1050, walkSpeed: 86, // placeholder: not Henry's number
+  powerUpOnly: true, enrageAt: 0.5, clearMinionsOnDeath: true,
+};
+
+export const GIGALITH_ATTACKS = {
+  swordReach: 188, swordHeight: 120, swingMs: 480, // placeholder: not Henry's number
+  helperDelayMs: 3000, helperOffset: 320, helperPatrol: 145, helperFlightY: 380, // placeholder: not Henry's number
+  rainIntervalMs: 4000, rainWarningMs: 900, // placeholder: not Henry's number
+  rainGraceMs: 1000, // placeholder: not Henry's number
+};
+
 export const BOSSES: Record<string, BossDef> = {
   shellcracker: SHELLCRACKER,
   galacticRaider: GALACTIC_RAIDER,
@@ -165,6 +182,7 @@ export const BOSSES: Record<string, BossDef> = {
   shellcrackerDad: SHELLCRACKER_DAD,
   gardenerShellcracker: GARDENER_SHELLCRACKER,
   thunderRaider: THUNDER_RAIDER,
+  gigalith: GIGALITH,
 };
 
 /** Shellcracker's specifics. */

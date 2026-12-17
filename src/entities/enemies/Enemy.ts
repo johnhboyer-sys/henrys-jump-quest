@@ -5,6 +5,7 @@ import { ENEMY_POWER_UP_POOL, POWERUPS, powerUpAllowed, type EnemyPowerUp } from
 import { getMode } from '../../systems/ModeSystem';
 import type { EnemySpawn } from '../../config/levels';
 import type { Knight } from './Knight';
+import type { Gigalith, GigalithSword } from '../bosses/Gigalith';
 import type { Player } from '../Player';
 import type { ProjectileOptions } from '../Projectile';
 
@@ -25,6 +26,11 @@ export interface EnemyWorld {
   spawnMinion(kind: EnemyKind, x: number, opts?: { galactic?: boolean; owner?: object }): void;
   /** How many live minions were spawned with this owner. */
   countMinionsFor(owner: object): number;
+  warnGigalithHelper(owner: Gigalith, kind: EnemyKind, ahead: boolean):
+    { warning: Phaser.Tweens.Tween; spawn: () => boolean } | undefined;
+  strikeWithGigalithSword(owner: Gigalith, sword: GigalithSword, dir: number): void;
+  startSwordRain(owner: Gigalith): void;
+  flashBanner(text: string): void;
   startBossRain(owner: object, follow: boolean): void;
   growPlantWalls(x: number): void;
   startLightningStrikes(owner: object): void;
@@ -114,7 +120,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.setScale(ELITE.scale);
     }
 
-    if (!elite && Math.random() < ENEMY_POWER_UP.chance) {
+    if (!elite && !spawn.gigalithHelper && Math.random() < ENEMY_POWER_UP.chance) {
       const pool = powerUpPool.filter((kind) => powerUpAllowed(kind, getMode()));
       this.powerUp = Phaser.Utils.Array.GetRandom(pool);
       this.powerIcon = scene.add.image(this.x, this.y, POWERUPS[this.powerUp].texture)

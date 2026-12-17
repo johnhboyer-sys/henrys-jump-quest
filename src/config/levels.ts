@@ -34,6 +34,7 @@ export interface EnemySpawn {
   /** Patrol bounds. Defaults to 120px either side of the spawn. */
   left?: number;
   right?: number;
+  gigalithHelper?: boolean;
 }
 
 export interface BlockDef {
@@ -61,7 +62,7 @@ export interface IcicleDef {
 export interface LevelDef {
   id: number;
   name: string;
-  theme: 'grass' | 'ice' | 'shore' | 'galactic' | 'storm';
+  theme: 'grass' | 'ice' | 'shore' | 'galactic' | 'storm' | 'castle';
   worldWidth: number;
   /** Feet position. */
   playerStart: { x: number; y: number };
@@ -1083,6 +1084,144 @@ const LEVEL_16: LevelDef = { // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 1050, y: FLOOR_Y }, { x: 1580, y: FLOOR_Y }], boss: { id: 'thunderRaider', x: 2500, y: FLOOR_Y }, // placeholder: not Henry's number
 };
 
+// Castle layouts, patrols, blocks, coin trails and flags are all provisional.
+// placeholder: not Henry's number
+const LEVEL_17: LevelDef = {
+  id: 17, name: 'Castle Gate', theme: 'castle', worldWidth: 5400,
+  playerStart: { x: 120, y: FLOOR_Y },
+  platforms: [ground(0, 1050), ground(1220, 1140), ground(2530, 1270), ground(3970, 1430),
+    plat(510, 500, 210), plat(860, 410, 180), plat(1320, 520, 180), plat(1790, 440, 220),
+    plat(2160, 510, 180), plat(2640, 520, 190), plat(3090, 500, 210), plat(3620, 500, 190),
+    plat(4060, 515, 190), plat(4540, 500, 210), plat(5000, 500, 190)],
+  enemies: [
+    { kind: 'spider', x: 620, y: 500, left: 555, right: 675 },
+    { kind: 'skeleton', x: 1700, y: FLOOR_Y, left: 1610, right: 1800 },
+    { kind: 'knight', x: 2110, y: FLOOR_Y, left: 2040, right: 2130 },
+    { kind: 'blackWidow', x: 3160, y: 500, left: 3130, right: 3270 },
+    { kind: 'dragon', x: 3510, y: 300, left: 3410, right: 3570 },
+    { kind: 'snappyTurtle', x: 4450, y: FLOOR_Y, left: 4360, right: 4510 },
+    { kind: 'mushroom', x: 4940, y: FLOOR_Y, left: 4830, right: 5090 },
+  ],
+  blocks: [{ x: 560, y: 380, contains: 'fireball' }, { x: 2700, y: 400, contains: 'blueHeart' },
+    { x: 4590, y: 390, contains: 'cloud' }],
+  coins: [...coinRow(540, 445, 3), ...coinArc(940, 560, 4), ...coinRow(1810, 385, 4),
+    ...coinArc(2250, 560, 4), ...coinRow(2660, 465, 3), ...coinArc(3690, 560, 4),
+    ...coinRow(4570, 445, 4), ...coinRow(5050, 445, 3)],
+  icicles: [],
+  checkpoints: [{ x: 1300, y: FLOOR_Y }, { x: 2620, y: FLOOR_Y }, { x: 4050, y: FLOOR_Y }],
+  goal: { x: 5340, y: FLOOR_Y },
+};
+
+// placeholder: not Henry's number
+const LEVEL_18: LevelDef = {
+  id: 18, name: 'Banner Hall', theme: 'castle', worldWidth: 5700,
+  playerStart: { x: 120, y: FLOOR_Y },
+  platforms: [ground(0, 1000), ground(1170, 1030), ground(2340, 1060), ground(3570, 930), ground(4670, 1030),
+    plat(500, 510, 200), plat(840, 410, 190), plat(1270, 520, 180), plat(1670, 420, 200),
+    plat(2040, 500, 170), plat(2460, 500, 190), plat(2830, 390, 200), plat(3250, 490, 180),
+    plat(3700, 510, 200), plat(4130, 420, 200), plat(4460, 520, 170), plat(4800, 500, 190),
+    plat(5160, 400, 200), plat(5490, 490, 170)],
+  enemies: [
+    { kind: 'skeleton', x: 810, y: FLOOR_Y, left: 755, right: 860 },
+    { kind: 'knight', x: 1660, y: FLOOR_Y, left: 1540, right: 1780 },
+    { kind: 'spider', x: 1760, y: 420, left: 1710, right: 1820 },
+    { kind: 'dragon', x: 2840, y: 285, left: 2720, right: 2970 },
+    { kind: 'blackWidow', x: 3100, y: FLOOR_Y, left: 3020, right: 3180 },
+    { kind: 'waterGuy', x: 4040, y: FLOOR_Y, left: 3940, right: 4140 },
+    { kind: 'knight', x: 5140, y: FLOOR_Y, left: 5020, right: 5280 },
+    { kind: 'poisonFlower', x: 5500, y: FLOOR_Y, left: 5480, right: 5520 },
+  ],
+  blocks: [{ x: 560, y: 385, contains: 'fireball' }, { x: 2500, y: 380, contains: 'blueHeart' },
+    { x: 3750, y: 385, contains: 'cloud' }, { x: 5220, y: 280, contains: 'fireball' }],
+  coins: [...coinRow(520, 455, 3), ...coinArc(890, 560, 4), ...coinRow(1680, 365, 4),
+    ...coinArc(2100, 560, 4), ...coinRow(2850, 585, 3), ...coinArc(3290, 560, 4),
+    ...coinRow(4150, 365, 3), ...coinArc(4390, 560, 4), ...coinRow(5180, 345, 4)],
+  icicles: [],
+  checkpoints: [{ x: 1250, y: FLOOR_Y }, { x: 2420, y: FLOOR_Y }, { x: 3650, y: FLOOR_Y }, { x: 4750, y: FLOOR_Y }],
+  goal: { x: 5640, y: FLOOR_Y },
+};
+
+// placeholder: not Henry's number
+const LEVEL_19: LevelDef = {
+  id: 19, name: 'Torchlit Keep', theme: 'castle', worldWidth: 5900,
+  playerStart: { x: 120, y: FLOOR_Y },
+  platforms: [ground(0, 1080), ground(1250, 1000), ground(2420, 1040), ground(3630, 1010), ground(4810, 1090),
+    plat(510, 490, 190), plat(850, 415, 210), plat(1380, 500, 180), plat(1720, 390, 220),
+    plat(2070, 490, 180), plat(2500, 510, 180), plat(2910, 410, 210), plat(3210, 500, 180),
+    plat(3710, 510, 180), plat(4080, 420, 210), plat(4470, 510, 180),
+    plat(4910, 510, 180), plat(5250, 400, 210), plat(5600, 490, 190)],
+  enemies: [
+    { kind: 'blackWidow', x: 630, y: FLOOR_Y, left: 550, right: 750 },
+    { kind: 'skeleton', x: 1660, y: FLOOR_Y, left: 1590, right: 1780 },
+    { kind: 'spider', x: 1820, y: 390, left: 1760, right: 1900 },
+    { kind: 'dragon', x: 2990, y: 305, left: 2830, right: 3130 },
+    { kind: 'spider', x: 3300, y: 500, left: 3250, right: 3340 },
+    { kind: 'knight', x: 4150, y: FLOOR_Y, left: 4010, right: 4380 },
+    { kind: 'kitty', x: 4540, y: FLOOR_Y, left: 4460, right: 4550 },
+    { kind: 'wolf', x: 5360, y: FLOOR_Y, left: 5200, right: 5450 },
+    { kind: 'skeleton', x: 5630, y: FLOOR_Y, left: 5560, right: 5720 },
+  ],
+  blocks: [{ x: 560, y: 370, contains: 'fireball' }, { x: 1780, y: 270, contains: 'oneup' },
+    { x: 2550, y: 390, contains: 'blueHeart' }, { x: 4140, y: 300, contains: 'fireball' },
+    { x: 5300, y: 280, contains: 'cloud' }],
+  coins: [...coinRow(535, 435, 3), ...coinArc(970, 560, 4), ...coinRow(1740, 335, 4),
+    ...coinArc(2140, 560, 4), ...coinRow(2930, 585, 4), ...coinArc(3350, 560, 4),
+    ...coinRow(4100, 365, 4), ...coinArc(4530, 560, 4), ...coinRow(5270, 345, 4)],
+  icicles: [],
+  checkpoints: [{ x: 1330, y: FLOOR_Y }, { x: 2500, y: FLOOR_Y }, { x: 3710, y: FLOOR_Y }, { x: 4890, y: FLOOR_Y }],
+  goal: { x: 5840, y: FLOOR_Y },
+};
+
+// placeholder: not Henry's number
+const LEVEL_20: LevelDef = {
+  id: 20, name: 'Crown Ramparts', theme: 'castle', worldWidth: 6200,
+  playerStart: { x: 120, y: FLOOR_Y },
+  platforms: [ground(0, 970), ground(1140, 870), ground(2180, 910), ground(3260, 900), ground(4330, 850), ground(5350, 850),
+    plat(520, 505, 200), plat(830, 410, 180), plat(1240, 520, 190), plat(1580, 410, 200),
+    plat(1910, 500, 180), plat(2280, 480, 180), plat(2660, 390, 200), plat(2970, 490, 180),
+    plat(3350, 510, 190), plat(3700, 405, 210), plat(4040, 500, 190), plat(4440, 500, 190),
+    plat(4760, 385, 210), plat(5080, 485, 180), plat(5460, 510, 170), plat(5780, 400, 200)],
+  enemies: [
+    { kind: 'spider', x: 620, y: 505, left: 565, right: 675 },
+    { kind: 'blackWidow', x: 1610, y: FLOOR_Y, left: 1510, right: 1720 },
+    { kind: 'poisonFlower', x: 1870, y: FLOOR_Y, left: 1830, right: 1890 },
+    { kind: 'knight', x: 2640, y: FLOOR_Y, left: 2520, right: 2840 },
+    { kind: 'skeleton', x: 2920, y: FLOOR_Y, left: 2880, right: 2980 },
+    { kind: 'dragon', x: 3740, y: 285, left: 3600, right: 3940 },
+    { kind: 'blackWidow', x: 3840, y: 405, left: 3740, right: 3870 },
+    { kind: 'skeleton', x: 4800, y: FLOOR_Y, left: 4690, right: 4930 },
+    { kind: 'spider', x: 4860, y: 385, left: 4800, right: 4920 },
+    { kind: 'wolf', x: 5820, y: FLOOR_Y, left: 5690, right: 5970 },
+  ],
+  blocks: [{ x: 570, y: 380, contains: 'fireball' }, { x: 1630, y: 290, contains: 'cloud' },
+    { x: 2330, y: 355, contains: 'blueHeart' }, { x: 4820, y: 265, contains: 'fireball' }],
+  coins: [...coinRow(540, 450, 3), ...coinArc(860, 560, 4), ...coinRow(1600, 355, 4),
+    ...coinArc(1900, 560, 4), ...coinRow(2680, 335, 4), ...coinArc(2980, 560, 4),
+    ...coinRow(3720, 350, 4), ...coinArc(4050, 560, 4), ...coinRow(4780, 330, 4),
+    ...coinArc(5070, 560, 4), ...coinRow(5800, 345, 4)],
+  icicles: [],
+  checkpoints: [{ x: 1220, y: FLOOR_Y }, { x: 2260, y: FLOOR_Y }, { x: 3340, y: FLOOR_Y },
+    { x: 4410, y: FLOOR_Y }, { x: 5430, y: FLOOR_Y }],
+  goal: { x: 6140, y: FLOOR_Y },
+};
+
+// placeholder: not Henry's number
+const LEVEL_21: LevelDef = {
+  id: 21, name: "Gigalith's Castle", theme: 'castle', worldWidth: 3100,
+  playerStart: { x: 120, y: FLOOR_Y }, startingPowerUp: 'fireball',
+  platforms: [ground(0, 3100), plat(420, 495, 190), plat(800, 440, 200), plat(1310, 445, 200),
+    plat(1750, 445, 200), plat(2180, 425, 220), plat(2660, 445, 210)],
+  enemies: [],
+  blocks: [{ x: 1690, y: 525, contains: 'galactic' }, { x: 1870, y: 325, contains: 'fireball' },
+    { x: 2080, y: 502, contains: 'blueHeart' }, { x: 2470, y: 500, contains: 'fireball' },
+    { x: 2780, y: 325, contains: 'fireball' }],
+  coins: [...coinRow(260, 560, 5), ...coinRow(820, 385, 4), ...coinArc(1450, 560, 4),
+    ...coinRow(1770, 390, 3), ...coinRow(2200, 370, 4), ...coinRow(2680, 390, 4)],
+  icicles: [],
+  checkpoints: [{ x: 1050, y: FLOOR_Y }, { x: 1580, y: FLOOR_Y }],
+  boss: { id: 'gigalith', x: 2500, y: FLOOR_Y },
+};
+
 export const LEVELS: LevelDef[] = [
   LEVEL_1,
   LEVEL_2,
@@ -1100,6 +1239,11 @@ export const LEVELS: LevelDef[] = [
   LEVEL_14,
   LEVEL_15,
   LEVEL_16,
+  LEVEL_17,
+  LEVEL_18,
+  LEVEL_19,
+  LEVEL_20,
+  LEVEL_21,
 ];
 
 export function getLevel(id: number): LevelDef {

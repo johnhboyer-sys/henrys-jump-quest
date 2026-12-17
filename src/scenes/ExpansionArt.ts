@@ -15,6 +15,61 @@ export function makeExpansionArt(scene: Phaser.Scene): void {
     g.destroy();
   }
 
+  // placeholder: not Henry's number (knight, sword and stone tile geometry)
+  tex('boss-gigalith', 174, 154, (g) => {
+    g.fillStyle(0x363342).fillTriangle(21, 133, 42, 55, 79, 143);
+    g.fillStyle(0x853a50).fillTriangle(22, 124, 49, 53, 75, 137);
+    g.fillStyle(0x202733).fillRoundedRect(45, 48, 87, 91, 17);
+    g.fillStyle(0x414b5b).fillRoundedRect(50, 104, 34, 48, 8);
+    g.fillRoundedRect(94, 104, 34, 48, 8);
+    g.fillStyle(0x778598).fillRoundedRect(45, 140, 44, 14, 5);
+    g.fillRoundedRect(91, 140, 48, 14, 5);
+    g.fillStyle(0x8391a3).fillRoundedRect(52, 52, 75, 57, 13);
+    g.fillStyle(0xbcc8d2).fillTriangle(59, 62, 115, 62, 90, 89);
+    g.fillStyle(0x4b586d).fillRect(52, 107, 75, 10);
+    g.fillStyle(0xc3a16c).fillRoundedRect(83, 103, 15, 18, 3);
+    g.fillStyle(0x526177).fillEllipse(46, 66, 40, 37);
+    g.fillEllipse(132, 65, 42, 38);
+    g.fillStyle(0xa2b2c3).fillEllipse(46, 60, 36, 23);
+    g.fillEllipse(132, 59, 38, 23);
+    g.fillStyle(0x677689).fillRoundedRect(131, 69, 28, 33, 9);
+    g.fillStyle(0x2a303c).fillRoundedRect(61, 4, 60, 53, 13);
+    g.fillStyle(0x909eaf).fillRoundedRect(65, 6, 55, 48, 10);
+    g.fillStyle(0xc5d1da).fillRect(70, 10, 42, 7);
+    g.fillStyle(0x242730).fillRect(77, 25, 43, 10);
+    g.fillStyle(0xffcc77).fillRect(101, 28, 13, 3);
+    g.lineStyle(2, 0x414b5b).lineBetween(94, 39, 94, 49);
+    g.lineBetween(103, 39, 103, 49);
+    g.lineBetween(112, 39, 112, 49);
+    g.fillStyle(0x414b5b).fillRoundedRect(23, 77, 40, 47, 8);
+    g.fillStyle(0xa16e65).fillRoundedRect(27, 80, 32, 40, 6);
+    g.fillStyle(0xe2c58c).fillTriangle(32, 93, 54, 93, 43, 85);
+    g.fillRect(35, 95, 16, 11);
+  });
+
+  tex('proj-gigalith-sword', 24, 78, (g) => {
+    g.fillStyle(0x59463d).fillRect(9, 1, 6, 17);
+    g.fillStyle(0xc7a66c).fillRoundedRect(1, 15, 22, 7, 3);
+    g.fillStyle(0x8693a6).fillRect(5, 22, 14, 41);
+    g.fillTriangle(5, 63, 19, 63, 12, 78);
+    g.fillStyle(0xe0eaf1).fillRect(12, 22, 5, 40);
+    g.fillTriangle(12, 62, 17, 62, 12, 75);
+  });
+
+  for (const [kind, height] of [['ground', 64], ['platform', 24]] as const) {
+    tex(`tile-${kind}-stone`, 64, height, (g) => {
+      g.fillStyle(0x363b47).fillRect(0, 0, 64, height);
+      for (let y = 2; y < height; y += 21) {
+        const seam = y === 23 ? 18 : 40;
+        g.fillStyle(0x6e7887).fillRect(1, y, seam - 2, 17);
+        g.fillRect(seam + 1, y, 63 - seam, 17);
+        g.fillStyle(0x8994a1).fillRect(1, y, seam - 2, 3);
+        g.fillRect(seam + 1, y, 63 - seam, 3);
+      }
+      g.fillStyle(0xa0acba).fillRect(0, 0, 64, 3);
+    });
+  }
+
   // placeholder: not Henry's number (galactic projectile and health art).
   for (const [colour, rim, core] of [
     ['purple', 0x9251ee, 0xe8baff],

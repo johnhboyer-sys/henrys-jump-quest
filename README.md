@@ -1,7 +1,7 @@
 # Jump Quest
 
 A 2D side-scrolling platformer built from Henry and Tom's brainstorm.
-Sixteen levels, thirteen enemies, seven power-ups, seven bosses, twelve playable
+Twenty-one levels, thirteen enemies, eight bosses, twelve playable
 skins, two difficulty modes and a bonus rematch hole.
 
 ## Run it
@@ -66,8 +66,9 @@ Nearly Impossible changes every normal level and boss arena:
   enemies, blocks, coins, icicles, checkpoints, the goal, the boss, the
   player's start) shifts right to make room; boss levels are one ground slab
   and are unaffected.
-- **Power-up blocks** — normal levels keep their first power-up block and boss
-  levels keep every block. Fixed boss 1-UPs and Galactic blocks stay in place.
+- **Power-up blocks** — normal levels keep their first ordinary power-up block and boss
+  levels keep every block. Fixed Blue Hearts, the level 19 and boss 1-UPs,
+  and Galactic blocks keep their contents.
   Ordinary power-up blocks draw from Fireball, Cloud and 1-UP, with a chance
   of Blue Heart. Regular Super Star and God Mushroom are absent from the rolls,
   enemy rewards and shops.
@@ -117,7 +118,8 @@ Otherwise it locks the unfinished level again.
 - **Fireball** — a fireball with eyes. ↓ throws one. 12 charges per pickup.
 - **Blue Heart** — ↓ or touch Down throws it straight up. Each pickup gives
   five throws, shown in the HUD. One throw kills a flying enemy. It passes
-  through grounded enemies and bosses. Outside boss arenas, power-up blocks
+  through grounded enemies and bosses. It also breaks Gigalith’s falling swords.
+  Outside boss arenas, power-up blocks
   have a 15% chance of giving a Blue Heart, except fixed 1-UP and Kitty Suit blocks.
 - **Super Star** — 9 seconds of invincibility. Enemies die on contact. Against a
   boss it takes a huge bite instead of killing: the first star drops it to half
@@ -125,7 +127,7 @@ Otherwise it locks the unfinished level again.
 - **God Mushroom** — 12 seconds as an enormous angry toadstool: invincible,
   faster, a much higher jump, a free double jump, and triple damage.
 - **1-UP** — adds and banks a life. Normal mode has one fixed 1-UP block in
-  each of levels 4, 9 and 13. Fixed 1-UP blocks pay once per level attempt,
+  each of levels 4, 9, 13 and 19. Nearly Impossible keeps the fixed 1-UP in level 19. Fixed 1-UP blocks pay once per level attempt,
   including in boss arenas. Random blocks can also roll 1-UPs.
 - **Kitty Suit** — held, not instant. ↓ scratches in front of you (the same
   kind of swing as a skin's E attack), taking an eighth of the target's max
@@ -220,8 +222,8 @@ no re-lock penalty.
 
 **God Tom and God Henry** — sold together by Boo Mommy Bag from the start,
 1000 coins, so it is a visible goal from the first time you open the shop.
-Once `clearedLevel` reaches the last level in `LEVELS`, both unlock at once,
-like Tiny Guy after level 5 — no trip to the shop needed. Buying the shop row unlocks both forever. God Henry has Henry's brown hair and
+Clearing level 21 unlocks both at once,
+like Tiny Guy after level 5 — no trip to the shop needed. Buying the shop row unlocks both forever. Existing saves that cleared level 16 before this update keep both skins in the mode where they earned them. God Henry has Henry's brown hair and
 God Tom's crown. Both have Tom's base stats and a permanent Super Star: ordinary
 enemies and their shots cannot hurt them, and touching an enemy kills it. A
 boss still hurts them on contact and with its attacks or minions' shots. Touching
@@ -291,8 +293,11 @@ you picked up a replacement. Nearly Impossible carriers get Fireball or Cloud.
 Each stomp on a multi-stomp enemy bounces you and flashes the enemy when it
 takes damage. If the enemy survives, you have a quarter second of contact
 protection from that enemy. Releasing jump preserves the full stomp bounce.
-Skeletons, Spiders, and Black Widows appear in levels 1–16,
-outside boss arenas. Knights, Dragons, and Wolves are ready for later levels.
+Skeletons, Spiders and Black Widows patrol levels 17–20 and also appear in
+earlier levels. Knights and Dragons patrol the four castle levels, and Wolves
+join them in levels 19 and 20. Each level with a Dragon has a fixed Blue Heart
+block before its first Dragon in both modes. Knights patrol at least 200 pixels
+from pit edges. Ordinary enemies can appear as helpers in Gigalith's arena. Water Guys appear only while you wear Primrose.
 
 **Hazards** — rings of icicles spin on a fixed point. Touching one costs a life.
 
@@ -324,6 +329,29 @@ Big HP numbers are for show. What actually sets fight length is `hitsToKill` in
 
 **Thunder Raider** guards level 16. It needs 18 Primrose hits. It floats through the heights that floor and ledge shots can reach. It calls Water Guys, sends a rain cloud after the player, and marks three ground strikes one second before they land. The cloud lasts five seconds. Each boss grows more fierce below half health.
 
+**Gigalith** guards level 21 in Gigalith's Castle. He has 4,100 HP and takes
+41 ordinary hits in Normal, or 51 with 5,100 HP in Nearly Impossible. He walks
+toward you and warns before each swing. Gray takes a life, blue freezes for
+three seconds, and red calls one chasing fire cloud at a time. His first helper
+appears three seconds after he wakes, and the next appears three seconds after
+the last dies. A Wolf pair counts as one helper until both die. Each helper
+gets a 420 ms warning flash. The first appears ahead of you, then helpers
+alternate between behind and ahead. Helpers carry no power-ups, and helper
+Knights use gray, blue or red swords.
+
+Stomps bounce you off Gigalith and deal one hit until half health. After the
+flash and banner, stomps bounce you and show “POWER-UPS ONLY!”
+Fireballs, yellow Galactic shots, Primrose's shots and star contact all work.
+The Super Duper Duper Sword still wins in one hit. A sword falls toward your
+marked spot every four seconds. The shadow marks the first solid surface in its
+path, which the sword reaches after 0.9 seconds. Platforms and question blocks
+give cover. You can also throw a Blue Heart up to break the sword. Sword rain
+waits until at least one second after your freeze or respawn grace ends. Galactic
+Blue pauses Gigalith's rain and helper timers. Rain shadows disappear when you
+die or defeat Gigalith. The arena has
+refilling supplies and a Galactic block that pays once per attempt. The Moo Moo
+Hole offers Gigalith after you beat him. Big Bob's stock has no Gigalith skin.
+
 ### Levels
 
 | ID | Name | Type |
@@ -344,8 +372,15 @@ Big HP numbers are for show. What actually sets fight length is `hitsToKill` in
 | 14 | The Gardener's Greenhouse | Boss |
 | 15 | Stormy Heights | Platforming |
 | 16 | Thunder Raider's Sky | Boss |
+| 17 | Castle Gate | Platforming |
+| 18 | Banner Hall | Platforming |
+| 19 | Torchlit Keep | Platforming |
+| 20 | Crown Ramparts | Platforming |
+| 21 | Gigalith's Castle | Boss |
 
 Levels 12–16 introduce Water Guy and Poison Flower. Levels 15–16 use a grey storm sky. If you start one of these levels without Primrose and have her skin, the game shows an ESC skin switch hint. The Moo Moo Hole offers each new boss once beaten. For either Primrose-only rematch, it lends Primrose for that fight.
+
+Levels 17–21 make up Gigalith's Castle, with stone walls, banners and torches.
 
 ### Placeholders for levels 12–16
 
@@ -465,8 +500,8 @@ in `src/config/game.ts`, `src/config/hardMode.ts` or `src/config/mooMoo.ts`:
   `src/config/mooMoo.ts`: flat ~2400px ground, two dodge ledges and a high
   one like level 3, four refilling blocks) — built to match the brief's
   description, not copied from an existing level.
-- **The menu's two-column level grid**, switching in once `LEVELS` holds more
-  than six entries — the brief asked only that nothing overlap at 11 rows.
+- **The menu's three-column level grid** fits all 21 levels. The Moo Moo Hole
+  picker uses two columns when more than six bosses are available.
 
 ## Adding to it
 

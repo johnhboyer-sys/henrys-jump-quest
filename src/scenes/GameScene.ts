@@ -19,7 +19,7 @@ import {
   GALACTIC, GALACTIC_CHOICES, powerUpAllowed, POWERUPS, type GalacticChoice, type GalacticColour, type PowerUpKind,
 } from '../config/powerups';
 import { BOUGHT_FORM_MS } from '../config/shop';
-import { BOSSES, type BossDef } from '../config/bosses';
+import { BOSSES, GIGALITH_ATTACKS, type BossDef } from '../config/bosses';
 import { nearlyImpossible, nearlyImpossibleBoss } from '../config/hardMode';
 import { mooMooArena, weakenHoleBoss } from '../config/mooMoo';
 import { getMode } from '../systems/ModeSystem';
@@ -32,9 +32,10 @@ import { QuestionBlock } from '../entities/QuestionBlock';
 import { IcicleTrap } from '../entities/IcicleTrap';
 import { Checkpoint, GoalFlag } from '../entities/Flag';
 import { MooMooHole } from '../entities/Hole';
-import { createBoss, type BossBase, type HitSource } from '../entities/bosses';
+import { createBoss, Gigalith, type BossBase, type HitSource } from '../entities/bosses';
+import type { GigalithSword } from '../entities/bosses/Gigalith';
 import { createEnemies, Enemy, Knight, type EnemyWorld } from '../entities/enemies';
-import { KNIGHT_SWORD, type EnemyKind } from '../config/enemies';
+import { ENEMIES, KNIGHT_SWORD, MINION_WARNING_MS, WOLF_PAIR_OFFSET, type EnemyKind } from '../config/enemies';
 import { buildBackdrop } from '../systems/Backdrop';
 import { SKINS, RAIDER_SWORD_FRACTION, PRIMROSE_SHOT_DAMAGE, isGodSkin, type AttackKind } from '../config/skins';
 import {
@@ -80,6 +81,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private goal?: GoalFlag;
   private boss?: BossBase;
   private bossAwake = false;
+  private rainShadows = new Set<Phaser.GameObjects.Ellipse>();
   private primroseNext: 'lightning' | 'fire' = 'lightning';
 
   private iceSurfaces = new Set<Phaser.GameObjects.GameObject>();
@@ -275,6 +277,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.emitHud();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.rainShadows.clear();
       this.galacticPicker = null;
       this.galacticFreezes.clear();
       this.galacticHealthTimer = undefined;
@@ -337,7 +340,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           ? '-sand'
           : this.level.theme === 'galactic'
             ? '-star'
-            : '';
+            : this.level.theme === 'castle' ? '-stone' : '';
     return (kind === 'ground' ? 'tile-ground' : 'tile-platform') + suffix;
   }
 
@@ -381,6 +384,15 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     );
     this.physics.add.overlap(this.player, this.spikes, (_player, spike) =>
       this.onIcicle(spike as Phaser.Physics.Arcade.Sprite));
+    if (this.boss instanceof Gigalith) {
+      this.physics.add.collider(this.enemyShots, this.blocks, (shot) => (shot as Projectile).pop(),
+        (shot) => (shot as Projectile).texture.key === 'proj-gigalith-sword');
+      this.physics.add.overlap(this.playerShots, this.enemyShots, (heart, sword) => {
+        (heart as Projectile).pop();
+        (sword as Projectile).pop();
+      }, (heart, sword) => !this.finished &&
+        (heart as Projectile).element === 'blueHeart' && (sword as Projectile).texture.key === 'proj-gigalith-sword');
+    }
     this.physics.add.overlap(this.player, this.enemyShots, (_p, s) =>
       this.onPlayerShot(s as Projectile),
     );
@@ -691,33 +703,105 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   strikeWithKnightSword(knight: Knight): void {
-    const bossDamage = knight.owner !== undefined;
+    this.strikeWithSword(knight, knight.sword, knight.dir, knight.owner !== undefined,
+      knight.def.aggroRange, KNIGHT_SWORD.verticalReach);
+  }
+
+  strikeWithGigalithSword(owner: Gigalith, sword: GigalithSword, dir: number): void {
+    this.strikeWithSword(owner, sword, dir, true, GIGALITH_ATTACKS.swordReach, GIGALITH_ATTACKS.swordHeight);
+  }
+
+  private strikeWithSword(wielder: Knight | Gigalith, sword: Knight['sword'], dir: number,
+                          bossDamage: boolean, reach: number, verticalReach: number): void {
     if (this.finished || !this.player.isAlive) return;
 
-    const ahead = (this.player.x - knight.x) * knight.dir;
-    if (knight.sword === 'red') {
+    const ahead = (this.player.x - wielder.x) * dir;
+    if (sword === 'red') {
       const hasCloud = this.enemyShots.getChildren().some((obj) => {
         const shot = obj as Projectile;
-        return shot.active && shot.motion?.kind === 'fireCloud' && shot.motion.knight === knight;
+        return shot.active && shot.motion?.kind === 'fireCloud' && shot.motion.owner === wielder;
       });
       if (hasCloud) return;
-      this.shoot(knight.x, knight.y - knight.def.bodyHeight / 2, {
+      this.shoot(wielder.x, wielder.y - wielder.def.bodyHeight / 2, {
         texture: 'proj-knight-cloud',
-        damage: knight.def.touchDamage,
-        vx: KNIGHT_SWORD.cloudSpeed * knight.dir,
+        damage: wielder.def.touchDamage,
+        vx: KNIGHT_SWORD.cloudSpeed * dir,
         vy: 0,
-        motion: { kind: 'fireCloud', knight, target: this.player, speed: KNIGHT_SWORD.cloudSpeed },
+        motion: { kind: 'fireCloud', owner: wielder, target: this.player, speed: KNIGHT_SWORD.cloudSpeed },
         lifetimeMs: KNIGHT_SWORD.cloudLifetimeMs,
         bossShot: bossDamage,
       });
-    } else if (ahead >= -knight.def.bodyWidth / 2 && ahead <= knight.def.aggroRange &&
-               Math.abs(this.player.y - knight.y) < KNIGHT_SWORD.verticalReach) {
-      if (knight.sword === 'blue') {
+    } else if (ahead >= -wielder.def.bodyWidth / 2 && ahead <= reach &&
+               Math.abs(this.player.y - wielder.y) < verticalReach) {
+      if (sword === 'blue') {
         if (this.player.canTakeHit(bossDamage)) this.player.freeze(KNIGHT_SWORD.freezeMs);
       } else {
-        this.hitPlayer(knight.def.touchDamage, knight.x, bossDamage, knight.sword === 'super');
+        this.hitPlayer(wielder.def.touchDamage, wielder.x, bossDamage, sword === 'super');
       }
     }
+  }
+
+  warnGigalithHelper(owner: Gigalith, kind: EnemyKind, ahead: boolean): ReturnType<EnemyWorld['warnGigalithHelper']> {
+    const { helperOffset, helperPatrol, helperFlightY } = GIGALITH_ATTACKS;
+    const { bodyWidth, bodyHeight, flies } = ENEMIES[kind];
+    const side = ahead ? this.player.facing : -this.player.facing;
+    const halfWidth = bodyWidth / 2 + (kind === 'wolf' ? WOLF_PAIR_OFFSET : 0);
+    const maxX = this.level.worldWidth - halfWidth;
+    const y = flies ? helperFlightY : FLOOR_Y;
+    const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
+    const pastPlayer = (x: number) => side === 1 ? x - halfWidth > playerBody.right : x + halfWidth < playerBody.left;
+    const clear = (x: number) => this.physics.overlapRect(x - halfWidth, y - bodyHeight,
+      halfWidth * 2, bodyHeight, false, true).every((body) => body.top >= y);
+
+    // Search inward from the preferred point if it is outside the arena or blocked.
+    for (let x = Phaser.Math.Clamp(this.player.x + side * helperOffset, halfWidth, maxX);
+      x >= halfWidth && x <= maxX && pastPlayer(x); x -= side) {
+      if (!clear(x)) continue;
+      const warning = this.flashMinionWarning(x);
+      const spawn = () => {
+        if (this.finished || !pastPlayer(x) || !clear(x) ||
+            (kind === 'waterGuy' && this.player.skin !== 'primrose')) return false;
+        this.addEnemies({
+          kind, x, y, left: Math.max(halfWidth, x - helperPatrol),
+          right: Math.min(maxX, x + helperPatrol), gigalithHelper: true,
+        }, false, owner);
+        play('block');
+        return true;
+      };
+      return { warning, spawn };
+    }
+    return undefined;
+  }
+
+  startSwordRain(owner: Gigalith): void {
+    if (this.finished || !this.player.isAlive) return;
+    const x = this.player.x;
+    const { rainWarningMs } = GIGALITH_ATTACKS;
+    const texture = 'proj-gigalith-sword';
+    const halfHeight = this.textures.getFrame(texture).height / 2;
+    let surfaceY = FLOOR_Y;
+    for (const group of [this.solids, this.blocks]) {
+      for (const obj of group.getChildren()) {
+        const body = (obj as Phaser.Physics.Arcade.Sprite).body as Phaser.Physics.Arcade.StaticBody;
+        if (body.enable && body.left <= x && x <= body.right) surfaceY = Math.min(surfaceY, body.top);
+      }
+    }
+    // placeholder: not Henry's number (shadow size, opacity and placement)
+    const shadow = this.add.ellipse(x, surfaceY - 4, 44, 10, 0x0d1016, 0.85).setDepth(4);
+    this.rainShadows.add(shadow);
+    this.time.delayedCall(rainWarningMs, () => {
+      if (this.rainShadows.delete(shadow)) shadow.destroy();
+    });
+
+    this.shoot(x, -halfHeight, {
+      texture, damage: owner.def.touchDamage, vx: 0, vy: surfaceY / (rainWarningMs / 1000),
+      bossShot: true, lifetimeMs: rainWarningMs * 2, // placeholder: not Henry's number (offscreen cleanup)
+    });
+  }
+
+  private clearRainShadows(): void {
+    for (const shadow of this.rainShadows) shadow.destroy();
+    this.rainShadows.clear();
   }
 
   private addEnemies(spawn: EnemySpawn, elite = false, owner?: object): void {
@@ -748,17 +832,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const spawnCount = kind === 'wolf' ? 2 : 1;
     if (this.aliveEnemyCount() + spawnCount > MINION_CAP) return;
 
-    const warn = this.add.image(clampedX, 200, 'spark').setTint(0xb69cff).setDepth(30);
-    this.tweens.add({
-      targets: warn,
-      scaleX: 6,
-      scaleY: 30,
-      alpha: 0,
-      duration: 420,
-      onComplete: () => warn.destroy(),
-    });
-
-    this.time.delayedCall(420, () => {
+    this.flashMinionWarning(clampedX);
+    this.time.delayedCall(MINION_WARNING_MS, () => {
       // The owner (a boss) may have died while this one was still in the air.
       // Every boss is a Phaser game object, so `active` going false on death
       // is enough to catch it — and it keeps "all its minions vanish" true.
@@ -774,6 +849,18 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         opts?.owner,
       );
       play('block');
+    });
+  }
+
+  private flashMinionWarning(x: number): Phaser.Tweens.Tween {
+    const warn = this.add.image(x, 200, 'spark').setTint(0xb69cff).setDepth(30);
+    return this.tweens.add({
+      targets: warn,
+      scaleX: 6,
+      scaleY: 30,
+      alpha: 0,
+      duration: MINION_WARNING_MS,
+      onComplete: () => warn.destroy(),
     });
   }
 
@@ -1090,6 +1177,24 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private onBossTouch(): void {
     if (this.paused || !this.boss || !this.boss.active || !this.player.isAlive) return;
 
+    const gigalith = this.boss instanceof Gigalith ? this.boss : undefined;
+    if (gigalith && this.time.now < gigalith.stompContactUntil) return;
+
+    if (gigalith) {
+      const pb = this.player.body as Phaser.Physics.Arcade.Body;
+      const bb = gigalith.body as Phaser.Physics.Arcade.Body;
+      if ((pb.velocity.y > 60 || this.player.isFloating) && pb.bottom < bb.top + bb.height * 0.6) {
+        this.player.bounce(bb.top);
+        gigalith.stompContactUntil = this.time.now + PLAYER.stompContactGraceMs;
+        play('stomp');
+        if (!this.player.isInvincible && !this.player.hasGodStar) {
+          if (gigalith.hit('stomp')) this.defeatBoss();
+          this.emitHud();
+          return;
+        }
+      }
+    }
+
     // Running into a boss while transformed hurts the boss, not the player.
     if (this.player.isInvincible || this.player.hasGodStar) {
       const now = this.time.now;
@@ -1101,7 +1206,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         if (this.boss.hit(source)) this.defeatBoss();
         this.emitHud();
       }
-      if (this.player.hasGodStar && this.boss.active) this.hitPlayer(this.boss.def.touchDamage, this.boss.x, true);
+      if (this.player.hasGodStar && this.boss.active && (!gigalith || this.time.now >= gigalith.stompContactUntil)) this.hitPlayer(this.boss.def.touchDamage, this.boss.x, true);
       return;
     }
 
@@ -1579,6 +1684,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private killPlayer(allLives = false): void {
     if (this.finished || !this.player.isAlive) return;
+    this.clearRainShadows();
     this.dropCarriedEnemy();
     this.clearGalacticEffects();
     this.player.clearForm();
@@ -1731,6 +1837,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (!this.boss || this.bossAwake) return;
     this.bossAwake = true;
     this.boss.setActive(true);
+    if (this.boss instanceof Gigalith) this.boss.startHelpers();
     play('roar');
     this.cameras.main.shake(500, 0.01);
     this.flashBanner(this.boss.def.name.toUpperCase() + '!');
@@ -1743,6 +1850,12 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.clearGalacticEffects();
     this.emitHud();
     this.clearKnightClouds();
+    if (this.boss instanceof Gigalith) {
+      this.clearRainShadows();
+      for (const obj of this.enemyShots.getChildren()) {
+        if ((obj as Projectile).texture.key === 'proj-gigalith-sword') (obj as Projectile).disable();
+      }
+    }
     if (this.boss.def.clearMinionsOnDeath) this.clearBossMinions(this.boss);
     this.events.emit('boss', { hp: 0, maxHp: this.boss.maxHp, name: this.boss.def.name });
     // A hole fight never runs completeLevel: no coins, no best score, no
@@ -1814,7 +1927,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   /** Big text across the middle of the screen for a moment. */
-  private flashBanner(text: string): void {
+  flashBanner(text: string): void {
     const banner = this.add
       .text(VIEW.width / 2, 200, text, {
         fontFamily: 'monospace',

@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
 import type { GalacticColour } from '../config/powerups';
 import type { Player } from './Player';
-import type { Knight } from './enemies/Knight';
 
 type ProjectileMotion =
   | { kind: 'boomerang'; turnMs: number }
-  | { kind: 'fireCloud'; knight: Knight; target: Player; speed: number };
+  | { kind: 'fireCloud'; owner: object; target: Player; speed: number };
 
 export interface ProjectileOptions {
   texture: string;
@@ -68,6 +67,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     body.setVelocity(opts.vx, opts.vy);
     body.setCircle(Math.max(6, (this.width * (opts.scale ?? 1)) / 2 - 2));
     body.setOffset(0, 0);
+    if (opts.texture === 'proj-gigalith-sword') body.setSize(this.width, this.height);
     body.setBounce(opts.bounce ?? 0);
 
     this.galacticColour = opts.galacticColour;

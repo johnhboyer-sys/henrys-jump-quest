@@ -16,6 +16,7 @@ export interface SaveData {
   unlockedLevel: number;
   /** Highest level actually finished. Never lost, whatever happens. */
   clearedLevel: number;
+  migratedLevel16GodSkins: true;
   bestScores: Record<number, number>;
   totalCoins: number;
   /** One-ups banked from boss arenas, carried between attempts. */
@@ -35,6 +36,7 @@ export interface SaveData {
 const EMPTY: SaveData = {
   unlockedLevel: 1,
   clearedLevel: 0,
+  migratedLevel16GodSkins: true,
   bestScores: {},
   totalCoins: 0,
   oneUps: 0,
@@ -61,16 +63,23 @@ export function loadSave(): SaveData {
     const p = JSON.parse(raw) as Partial<SaveData>;
     const cleared = p.clearedLevel ?? 0;
     const ownedSkins = Array.isArray(p.ownedSkins) ? p.ownedSkins.filter(isSkinId) : [];
+    const needsMigration = p.migratedLevel16GodSkins === undefined;
+    if (needsMigration && cleared >= 16) {
+      for (const skin of ['godTom', 'godHenry'] as const) {
+        if (!ownedSkins.includes(skin)) ownedSkins.push(skin);
+      }
+    }
     const skinRentals: Partial<Record<SkinId, number>> = {};
     if (p.skinRentals && typeof p.skinRentals === 'object') {
       for (const [k, v] of Object.entries(p.skinRentals)) {
         if (isSkinId(k) && typeof v === 'number' && v > 0) skinRentals[k] = v;
       }
     }
-    return {
+    const save: SaveData = {
       // Never below "everything you have finished, plus the next one".
       unlockedLevel: Math.max(p.unlockedLevel ?? 1, cleared + 1, 1),
       clearedLevel: cleared,
+      migratedLevel16GodSkins: true,
       bestScores: p.bestScores ?? {},
       totalCoins: p.totalCoins ?? 0,
       oneUps: Math.min(p.oneUps ?? 0, LIVES.maxBanked),
@@ -81,6 +90,8 @@ export function loadSave(): SaveData {
       ownedSkins,
       skinRentals,
     };
+    if (needsMigration) writeSave(save);
+    return save;
   } catch {
     // A corrupt or blocked localStorage must never stop the game starting.
     return blank();
