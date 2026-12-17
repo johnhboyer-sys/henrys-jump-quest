@@ -1,12 +1,6 @@
 import Phaser from 'phaser';
 import { bossEye, drawPixelArt, makeExpansionArt, type BossPen, type Pal } from './ExpansionArt';
 
-/**
- * Every texture in the game is drawn here in code — no image files, no asset
- * pipeline. Each maker is one small function that bakes a Graphics into a
- * texture, so any single sprite can be redrawn without touching the rest.
- */
-
 function paintShellcracker(a: BossPen): void {
   const shell: Pal = { o: 0x0c2816, d: 0x14502c, m: 0x1f6b3a, l: 0x46b85c };
   const scute: Pal = { o: 0x0c2816, d: 0x186034, m: 0x2c8a48, l: 0x62cc70 };

@@ -344,7 +344,7 @@ function paintGardener(a: BossPen): void {
   a.groove(95, 96, 110, 70, 0x24140c);
   a.ell(78, 88, 36, 24, { o: 0x24140c, d: 0x5a3c24, m: 0x7a5638, l: 0xa87850 });
   a.ell(116, 92, 34, 22, { o: 0x24140c, d: 0x5a3c24, m: 0x7a5638, l: 0xa87850 });
-  a.box(64, 92, 68, 64, 8, over);
+  a.box(64, 92, 68, 68, 8, over);
   a.ell(98, 118, 10, 10, 0xf1e4b8);
   a.ell(98, 118, 5, 5, 0x243018);
   a.box(30, 34, 130, 14, 4, hat);
@@ -422,7 +422,7 @@ function paintKitty(a: BossPen): void {
   const glow: Pal = { o: 0x084858, d: 0x2a98b0, m: 0x7ef0ff, l: 0xe8ffff };
   a.ell(148, 158, 30, 44, tail);
   a.box(150, 124, 16, 36, 6, tail);
-  a.tri(85, 70, 160, 198, 10, 198, cloak);
+  a.tri(85, 70, 160, 200, 10, 200, cloak);
   a.tri(85, 84, 142, 194, 28, 194, cloak2);
   a.box(20, 88, 40, 26, 10, plate);
   a.box(110, 88, 40, 26, 10, plate);
