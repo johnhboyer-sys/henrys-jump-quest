@@ -313,9 +313,9 @@ you picked up a replacement. Nearly Impossible carriers get Fireball or Cloud.
 
 - **Skeleton** — throws a boomerang that can hit on the way out or back.
   Two stomps.
-- **Spider** — patrols the ground and platform tops. Its bite costs a life.
+- **Spider** — patrols the ground. One placed on a platform hangs underneath it, wiggles when you come near, then drops on you. Its bite costs a life.
   Two stomps.
-- **Black Widow** — the spider with a red hourglass. Ten stomps or one fireball.
+- **Black Widow** — the spider with a red hourglass. Ten stomps, one fireball, or one hit from a skin's own attack.
 - **Knight** — swings when you get close. Three stomps or two fireballs.
   A gray sword takes one life, a blue sword freezes you for three seconds,
   and a red sword sends a fire cloud after you for 30 seconds. Hits during
@@ -411,11 +411,11 @@ Hole offers Gigalith after you beat him. Big Bob's stock has no Gigalith skin.
 | 14 | The Gardener's Greenhouse | Boss |
 | 15 | Stormy Heights | Platforming |
 | 16 | Thunder Raider's Sky | Boss |
-| 17 | Castle Gate | Platforming |
-| 18 | Banner Hall | Platforming |
+| 17 | Castle Courtyard | Platforming |
+| 18 | King's Hall | Platforming |
 | 19 | Torchlit Keep | Platforming |
 | 20 | Crown Ramparts | Platforming |
-| 21 | Gigalith's Castle | Boss |
+| 21 | Gigalith's Throne | Boss |
 
 Levels 12–16 introduce Water Guy and Poison Flower. Levels 15–16 use a grey storm sky. If you start one of these levels without Primrose and have her skin, the game shows an ESC skin switch hint. The Moo Moo Hole offers each new boss once beaten. For either Primrose-only rematch, it lends Primrose for that fight.
 

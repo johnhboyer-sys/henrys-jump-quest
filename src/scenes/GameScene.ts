@@ -1175,8 +1175,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     shot.pop();
     if (!allowed) { this.noteEnemyImmune(enemy); return; }
     let damage = shot.damage;
+    // Fireballs, and a skin's own shots (Primrose, Shellcracker), beat a Black Widow in one hit.
+    if (enemy.def.kind === 'blackWidow' && (shot.element === 'fire' || shot.primroseShot || shot.texture.key === 'proj-backfire')) damage = enemy.hp;
     if (shot.element === 'fire') {
-      if (enemy.def.kind === 'blackWidow') damage = enemy.hp;
       if (enemy.def.kind === 'knight') damage = enemy.def.hp / KNIGHT_SWORD.fireballHits;
     }
     if (enemy.hit(damage)) this.killEnemy(enemy, SCORE.enemyBurned);
@@ -1558,7 +1559,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       // The sword ignores the flat damage and takes a quarter of the target's
       // own max HP — that is what makes it a 4-hit kill on anything, minions
       // included, whatever their raw HP happens to be.
-      const damage = atk.kind === 'sword' ? enemy.def.hp * RAIDER_SWORD_FRACTION : atk.damage;
+      // Henry: a skin's own attack beats a Black Widow in one hit.
+      const damage = enemy.def.kind === 'blackWidow' ? enemy.hp :
+        atk.kind === 'sword' ? enemy.def.hp * RAIDER_SWORD_FRACTION : atk.damage;
       if (enemy.hit(damage)) this.killEnemy(enemy, SCORE.enemyBurned);
     }
     play('stomp');

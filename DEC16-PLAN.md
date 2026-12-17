@@ -41,8 +41,8 @@ Every number below that Henry did not give is a placeholder. Mark it in code wit
 All new enemies count as hits that cost a life. Stomp counts are Henry's unless marked.
 
 - **Skeleton** — throws a boomerang that flies out and comes back (dodge it twice). 2 stomps.
-- **Spider** — walks along platform tops and the ground, bites on contact. 2 stomps. Does not drop from below platforms (placeholder; Henry wasn't asked to finish that).
-- **Black Widow** — spider with a red hourglass. One fireball kills it (placeholder: Henry said fireballs beat it). 10 stomps.
+- **Spider** — walks along platform tops and the ground, bites on contact. 2 stomps. Henry: a Spider placed on a platform hangs under it and drops on you. It wiggles for 0.6 s once you are within 70 px below it, then falls and walks on the ground (placeholders). Black Widows and boss helpers do not hang.
+- **Black Widow** — spider with a red hourglass. One fireball kills it (Henry said fireballs beat it). 10 stomps. Henry: a skin's own attack (purse, hammer, Raider sword, Shellcracker backfire, Primrose shots) kills it in one hit; God Tom's pick-up-and-throw already did.
 - **Knight** — walks and swings a sword when close. 3 stomps or 2 fireballs (placeholder).
   - Gray sword: normal hit.
   - Blue sword: freezes you 3 seconds (placeholder), no life lost.
@@ -58,7 +58,7 @@ Placement: Skeleton, Spider and Black Widow go in every level, 1–2 of each in 
 
 - Starry-night question block, one per boss level, inside the arena. Refills like arena blocks do (placeholder).
 - Roll: 1% Super Duper Duper Sword, 1% galactic health bar, 98% split evenly over the five galactic power-ups.
-- **Super Duper Duper Sword**: one hit beats a boss (Henry). Held power-up, ↓ swings, lasts until the level ends or you die (placeholder). Art: purple blade with a diagonal orange-and-blue swirl, purple guard, brown and orange striped handle, purple knob.
+- **Super Duper Duper Sword**: one hit beats a boss (Henry). Held power-up, ↓ swings, lasts until the level ends or you die (placeholder). Art: purple blade with a diagonal orange-and-blue swirl, purple guard, brown and orange striped handle with a thin purple band (Henry picked his drawing's handle), purple knob.
 - **Galactic health bar**: 100 HP for 60 seconds. While it is up, hits take their old HP damage instead of a life. If it empties, you lose one life and it ends (placeholder).
 - **Galactic Fireball**: 12 shots (placeholder), colour cycles purple → yellow → blue each throw (placeholder). Purple swaps your place with the enemy hit, bosses too, no damage. Yellow strikes with lightning: kills an ordinary enemy, one ordinary hit on a boss. Blue freezes the enemy 4 seconds (bosses 2 seconds), no damage (placeholder).
 - **Galactic Cloud**: hold jump to float for 30 seconds total (Henry).
@@ -68,7 +68,7 @@ Placement: Skeleton, Spider and Black Widow go in every level, 1–2 of each in 
 
 ## Phase 4 — Levels 17–21 and Gigalith
 
-- World name "Gigalith's Castle" (placeholder), new stone/castle theme. Levels 17–20 normal, 21 boss. Same length and checkpoint rules as 12–16.
+- World name "Gigalith's Castle" (placeholder). Level names from Henry: 17 Castle Courtyard, 18 King's Hall, 19 Torchlit Keep, 20 Crown Ramparts, 21 Gigalith's Throne, new stone/castle theme. Levels 17–20 normal, 21 boss. Same length and checkpoint rules as 12–16.
 - **Gigalith**: giant knight, 41 hits (Henry), 4100 HP (placeholder). Swings giant gray, blue and red swords (no all-lives sword).
 - Helpers: one at a time, any ordinary enemy in the game, a new one 3 seconds after the last dies (placeholder for "often").
 - First half: stomps hurt him. At half health: only power-ups hurt him, and swords rain from above every 4 seconds (placeholder) with a shadow showing where. A Blue Heart thrown up clears the sword above you; standing under a platform keeps you safe.

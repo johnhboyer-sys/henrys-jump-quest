@@ -1087,7 +1087,7 @@ const LEVEL_16: LevelDef = { // placeholder: not Henry's number
 // Castle layouts, patrols, blocks, coin trails and flags are all provisional.
 // placeholder: not Henry's number
 const LEVEL_17: LevelDef = {
-  id: 17, name: 'Castle Gate', theme: 'castle', worldWidth: 5400,
+  id: 17, name: 'Castle Courtyard', theme: 'castle', worldWidth: 5400,
   playerStart: { x: 120, y: FLOOR_Y },
   platforms: [ground(0, 1050), ground(1220, 1140), ground(2530, 1270), ground(3970, 1430),
     plat(510, 500, 210), plat(860, 410, 180), plat(1320, 520, 180), plat(1790, 440, 220),
@@ -1114,7 +1114,7 @@ const LEVEL_17: LevelDef = {
 
 // placeholder: not Henry's number
 const LEVEL_18: LevelDef = {
-  id: 18, name: 'Banner Hall', theme: 'castle', worldWidth: 5700,
+  id: 18, name: "King's Hall", theme: 'castle', worldWidth: 5700,
   playerStart: { x: 120, y: FLOOR_Y },
   platforms: [ground(0, 1000), ground(1170, 1030), ground(2340, 1060), ground(3570, 930), ground(4670, 1030),
     plat(500, 510, 200), plat(840, 410, 190), plat(1270, 520, 180), plat(1670, 420, 200),
@@ -1207,7 +1207,7 @@ const LEVEL_20: LevelDef = {
 
 // placeholder: not Henry's number
 const LEVEL_21: LevelDef = {
-  id: 21, name: "Gigalith's Castle", theme: 'castle', worldWidth: 3100,
+  id: 21, name: "Gigalith's Throne", theme: 'castle', worldWidth: 3100,
   playerStart: { x: 120, y: FLOOR_Y }, startingPowerUp: 'fireball',
   platforms: [ground(0, 3100), plat(420, 495, 190), plat(800, 440, 200), plat(1310, 445, 200),
     plat(1750, 445, 200), plat(2180, 425, 220), plat(2660, 445, 210)],

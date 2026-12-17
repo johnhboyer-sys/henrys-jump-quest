@@ -627,9 +627,13 @@ export function makeExpansionArt(scene: Phaser.Scene): void {
       } else {
         g.lineStyle(2, 0xe6f4ff, 0.8); g.lineBetween(11, 12, 11, 38); // placeholder: not Henry's number
       }
-      g.fillStyle(0x7b4a2e); g.fillRect(10, 42, 6, 14); // placeholder: not Henry's number
       if (name === 'super') {
-        g.fillStyle(0xf18b26); g.fillRect(10, 45, 6, 2); g.fillRect(10, 50, 6, 2); // placeholder: not Henry's number
+        // Henry's drawing: thick brown and orange stripes, a little purple.
+        g.fillStyle(0x7b4a2e); g.fillRect(9, 42, 8, 14);
+        g.fillStyle(0xf18b26); g.fillRect(9, 45, 8, 3); g.fillRect(9, 53, 8, 3);
+        g.fillStyle(0x9144e7); g.fillRect(9, 50, 8, 2);
+      } else {
+        g.fillStyle(0x7b4a2e); g.fillRect(10, 42, 6, 14); // placeholder: not Henry's number
       }
       g.fillStyle(guard); g.fillRoundedRect(2, 39, 22, 6, 3); g.fillCircle(13, 56, 4); // placeholder: not Henry's number
     });
