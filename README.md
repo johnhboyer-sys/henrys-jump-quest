@@ -231,7 +231,9 @@ add `&cake=1`.
 
 You carry your current lives through the courses and into the cake arena.
 Extra lives picked up there last for the bonus visit. The cake throws Skittles
-in arcs and spreads. Each hit normally costs one life. The cake has 3,000 HP
+in arcs and spreads, and every third attack its candles breathe fire: a
+"CANDLE FIRE!" warning, then a stream of flame aimed at where you stood when
+it started (Henry's idea). Each hit normally costs one life. The cake has 3,000 HP
 and takes 30 ordinary hits in Normal, or 4,000 HP and 40 hits in Nearly
 Impossible. Fireballs, Primrose’s shots, yellow Galactic shots and star
 contact work as they do against other fireball-vulnerable bosses. The Super
