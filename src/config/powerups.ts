@@ -14,7 +14,14 @@ export type PowerUpKind =
   | 'star'
   | 'mushroom'
   | 'oneup'
-  | 'kittySuit';
+  | 'kittySuit'
+  | 'superSword'
+  | 'galacticHealth'
+  | 'galacticFireball'
+  | 'galacticCloud'
+  | 'galacticStar'
+  | 'galacticMushroom'
+  | 'galacticOneup';
 
 export interface PowerUpDef {
   kind: PowerUpKind;
@@ -83,9 +90,47 @@ export const POWERUPS: Record<PowerUpKind, PowerUpDef> = {
     hint: 'DOWN = scratch',
     instant: false,
   },
+  superSword: { kind: 'superSword', texture: 'knight-sword-super', label: 'Super Duper Duper Sword', hint: 'DOWN = swing', instant: false },
+  galacticHealth: { kind: 'galacticHealth', texture: 'pw-galactic-health', label: 'Galactic Health Bar', hint: '100 HP', instant: true },
+  galacticFireball: { kind: 'galacticFireball', texture: 'proj-galactic-purple', label: 'Galactic Fireball', hint: 'DOWN = throw', instant: false },
+  galacticCloud: { kind: 'galacticCloud', texture: 'pw-galactic-cloud', label: 'Galactic Cloud', hint: 'Hold jump to float', instant: false },
+  galacticStar: { kind: 'galacticStar', texture: 'pw-galactic-star', label: 'Galactic Super Star', hint: 'Invincible!', instant: true },
+  galacticMushroom: { kind: 'galacticMushroom', texture: 'pw-galactic-mushroom', label: 'Galactic God Mushroom', hint: 'Unstoppable!', instant: true },
+  galacticOneup: { kind: 'galacticOneup', texture: 'pw-galactic-oneup', label: 'Galactic 1-UP', hint: '+2 lives', instant: true },
 };
 
-export type BlockContent = PowerUpKind | 'random';
+export type BlockContent = PowerUpKind | 'random' | 'galactic';
+
+export const GALACTIC_CHOICES = ['galacticFireball', 'galacticCloud', 'galacticOneup'] as const;
+export type GalacticChoice = (typeof GALACTIC_CHOICES)[number];
+
+const GALACTIC_POOL = [...GALACTIC_CHOICES, 'galacticStar', 'galacticMushroom'] as const;
+const GALACTIC_RARE_CHANCE = 0.01; // placeholder: not Henry's number
+
+export function rollGalacticPowerUp(random = Math.random): PowerUpKind {
+  const roll = random();
+  if (roll < GALACTIC_RARE_CHANCE) return 'superSword';
+  const commonStart = GALACTIC_RARE_CHANCE * 2;
+  if (roll < commonStart) return 'galacticHealth';
+  return GALACTIC_POOL[Math.floor((roll - commonStart) / (1 - commonStart) * GALACTIC_POOL.length)];
+}
+
+export const GALACTIC_COLOURS = ['purple', 'yellow', 'blue'] as const; // placeholder: not Henry's number
+export type GalacticColour = (typeof GALACTIC_COLOURS)[number];
+
+export const GALACTIC = {
+  hp: 100, // placeholder: not Henry's number
+  healthMs: 60_000, // placeholder: not Henry's number
+  hitGraceMs: 1100, // placeholder: not Henry's number (original HP hit grace)
+  shots: 12, // placeholder: not Henry's number
+  freezeEnemyMs: 4000, // placeholder: not Henry's number
+  freezeBossMs: 2000, // placeholder: not Henry's number
+  floatMs: 30_000, // Henry's number
+  starMs: 9000, // placeholder: not Henry's number
+  mushroomMs: 12_000, // placeholder: not Henry's number
+  spinMs: 460, // placeholder: not Henry's number
+  oneUpLives: 2, // placeholder: not Henry's number
+} as const;
 
 const RANDOM_POWERUP_POOL: readonly PowerUpKind[] = [
   'fireball',

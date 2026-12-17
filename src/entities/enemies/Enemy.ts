@@ -48,6 +48,7 @@ export const ELITE = {
 export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   def: EnemyDef;
   hp: number;
+  galacticFrozen = false;
   dir: 1 | -1 = 1;
   stompContactUntil = -Infinity;
   protected leftBound: number;
@@ -216,6 +217,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (this.powerIcon) {
       this.powerIcon.setPosition(this.x, this.y - this.def.bodyHeight - this.powerIcon.displayHeight / 2);
     }
+    if (this.galacticFrozen) return;
     if (this.powerUp === 'star' && this.starUntil === undefined && this.world.player.isAlive &&
         this.horizontalDistance() <= this.scene.cameras.main.width) {
       this.starUntil = this.scene.time.now + STAR.durationMs;

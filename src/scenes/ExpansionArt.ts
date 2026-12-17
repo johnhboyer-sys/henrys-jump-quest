@@ -15,6 +15,37 @@ export function makeExpansionArt(scene: Phaser.Scene): void {
     g.destroy();
   }
 
+  // placeholder: not Henry's number (galactic projectile and health art).
+  for (const [colour, rim, core] of [
+    ['purple', 0x9251ee, 0xe8baff],
+    ['yellow', 0xe5ab23, 0xfff48d],
+    ['blue', 0x487ce9, 0xa6f4ff],
+  ] as const) {
+    tex(`proj-galactic-${colour}`, 32, 32, (g) => {
+      g.fillStyle(rim, 0.35);
+      g.fillCircle(16, 16, 16);
+      g.fillStyle(rim);
+      g.fillCircle(16, 16, 12);
+      g.fillStyle(core);
+      g.fillCircle(16, 16, 7);
+      g.fillStyle(0xffffff);
+      g.fillCircle(13, 13, 2);
+      g.fillCircle(19, 13, 2);
+      g.fillRect(4, 19, 4, 1);
+      g.fillRect(23, 7, 4, 1);
+    });
+  }
+
+  tex('pw-galactic-health', 46, 32, (g) => {
+    g.fillStyle(0x381c62);
+    g.fillRoundedRect(0, 4, 46, 24, 6);
+    g.fillStyle(0xa458ef);
+    g.fillRoundedRect(4, 8, 38, 16, 4);
+    g.fillStyle(0xf4dfff);
+    g.fillRect(21, 10, 4, 12);
+    g.fillRect(17, 14, 12, 4);
+  });
+
   // The thrown Blue Heart points up and leaves a small blue trail.
   tex('proj-blueheart', 24, 28, (g) => { // placeholder: not Henry's number
     g.fillStyle(0xa7edff, 1); g.fillTriangle(7, 18, 17, 18, 12, 27); // placeholder: not Henry's number

@@ -85,15 +85,15 @@ function densifyEnemies(level: LevelDef): LevelDef {
 /** Normal levels keep the first power-up block. Boss levels keep them all. */
 function reduceBlocks(level: LevelDef): LevelDef {
   if (level.boss) return level;
-  const first = level.blocks.find((b) => b.contains !== 'coin');
-  return { ...level, blocks: level.blocks.filter((b) => b.contains === 'coin' || b === first) };
+  const first = level.blocks.find((b) => b.contains !== 'coin' && b.contains !== 'galactic');
+  return { ...level, blocks: level.blocks.filter((b) => b.contains === 'coin' || b.contains === 'galactic' || b === first) };
 }
 
 /** Roll on each bump, keeping coin blocks and fixed arena 1-UPs. */
 function randomizeBlocks(level: LevelDef): LevelDef {
   return {
     ...level,
-    blocks: level.blocks.map((b) => (b.contains === 'coin' || (level.boss && b.contains === 'oneup') ? b : { ...b, contains: 'random' })),
+    blocks: level.blocks.map((b) => (b.contains === 'coin' || b.contains === 'galactic' || (level.boss && b.contains === 'oneup') ? b : { ...b, contains: 'random' })),
   };
 }
 

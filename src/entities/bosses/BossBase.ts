@@ -6,7 +6,7 @@ import type { EnemyWorld } from '../enemies';
 export type BossMode = 'idle' | 'walk' | 'telegraph' | 'attack' | 'recover' | 'dead';
 
 /** Where a hit on a boss came from. Decides whether it counts at all. */
-export type HitSource = 'fire' | 'stomp' | 'mushroom' | 'star' | 'primrose';
+export type HitSource = 'fire' | 'stomp' | 'mushroom' | 'star' | 'primrose' | 'superSword';
 
 export interface TelegraphSpec {
   label: string;
@@ -20,6 +20,7 @@ export interface TelegraphSpec {
 export abstract class BossBase extends Phaser.Physics.Arcade.Sprite {
   readonly def: BossDef;
   hp: number;
+  galacticFrozen = false;
   protected mode: BossMode = 'idle';
   protected modeUntil = 0;
   protected nextAttackAt = 0;
@@ -76,6 +77,10 @@ export abstract class BossBase extends Phaser.Physics.Arcade.Sprite {
   /** Returns true if this hit finished it off. */
   hit(source: HitSource): boolean {
     if (this.mode === 'dead') return false;
+    if (source === 'superSword') {
+      this.hp = 0;
+      return true;
+    }
 
     // Stomps and other ordinary attacks never hurt a boss. On a power-up-only
     // boss we say so out loud, because that is a rule the player must learn.
@@ -201,7 +206,7 @@ export abstract class BossBase extends Phaser.Physics.Arcade.Sprite {
     super.preUpdate(time, delta);
     if (!this.active || !this.world || this.mode === 'dead') return;
     // Frozen while the scene is paused — see shiftTimers.
-    if (this.scene.time.paused) return;
+    if (this.scene.time.paused || this.galacticFrozen) return;
     const body = this.body as Phaser.Physics.Arcade.Body;
 
     switch (this.mode) {

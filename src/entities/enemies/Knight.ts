@@ -34,7 +34,7 @@ export class Knight extends Enemy {
 
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    if (!this.active || this.scene.time.paused) return;
+    if (!this.active || this.galacticFrozen || this.scene.time.paused) return;
     if (this.held) this.swing = undefined;
     this.poseSword();
   }
@@ -68,7 +68,7 @@ export class Knight extends Enemy {
     this.patrol();
   }
 
-  private poseSword(): void {
+  poseSword(): void {
     const handX = 16; // placeholder: not Henry's number
     const handY = 24; // placeholder: not Henry's number
     const idleAngle = 15; // placeholder: not Henry's number

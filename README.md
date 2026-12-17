@@ -67,12 +67,14 @@ Nearly Impossible changes every normal level and boss arena:
   player's start) shifts right to make room; boss levels are one ground slab
   and are unaffected.
 - **Power-up blocks** — normal levels keep their first power-up block and boss
-  levels keep every block. Fixed boss 1-UPs stay in place. Other power-up blocks
-  draw from Fireball, Cloud and 1-UP, with a chance of Blue Heart. Super Star
-  and God Mushroom are absent from the rolls, enemy rewards and shops.
+  levels keep every block. Fixed boss 1-UPs and Galactic blocks stay in place.
+  Ordinary power-up blocks draw from Fireball, Cloud and 1-UP, with a chance
+  of Blue Heart. Regular Super Star and God Mushroom are absent from the rolls,
+  enemy rewards and shops.
 - **Boss fights** — Shellcracker and Galactic Raider each take 39 ordinary hits,
   including in the Moo Moo Hole. Other main bosses gain 1000 HP and their hit
-  counts scale up to match.
+  counts scale up to match. Touching a boss as a Galactic Super Star or Galactic
+  God Mushroom counts as one ordinary hit per contact cooldown.
 
 ## What is in it
 
@@ -133,6 +135,29 @@ Otherwise it locks the unfinished level again.
 
 Star and Mushroom fire the moment you touch them, and **never carry into the
 next level** — every level starts you plain, unless you bought one in the shop.
+
+- **Galactic block** — one starry ? block per boss level in both modes. It pays
+  once per attempt, even if you die and respawn. It rolls a 1% chance each for
+  the sword and health bar, and 19.6% for each of the five other Galactic powers.
+- **Super Duper Duper Sword** — ↓ swings. One hit kills any enemy, including
+  Dragons and bosses. The block reward lasts until death or level end.
+  Defeat a Knight carrying this sword to get it for 30 seconds.
+- **Galactic Health Bar** — 100 HP for 60 seconds. Hits drain HP and give you
+  a brief grace period. When HP runs out, you lose a life.
+- **Galactic Fireball** — 12 shots. ↓ fires in a purple, yellow, blue cycle.
+  Purple swaps you with the target if both positions are safe and the target
+  can move. Yellow lightning kills ordinary enemies (except Dragons) or deals
+  one ordinary boss hit. Blue freezes enemies for 4 seconds and bosses for 2.
+- **Galactic Cloud** — hold jump to float for up to 30 seconds total. You can
+  still stomp enemies from above.
+- **Galactic Super Star** — 9 seconds of invincibility. In Normal, the first
+  star hit drops the boss to half health.
+- **Galactic God Mushroom** — 12 seconds of God Mushroom powers, with a
+  somersault when you jump.
+- **Galactic 1-UP** — adds and banks two lives.
+- **Galactic picker** — picking up either Galactic form pauses the game while
+  you choose a Galactic Fireball, Cloud or 1-UP. Choosing Fireball or Cloud
+  can replace a held sword.
 
 **Coins and the shop** — coins come from the level, from ? blocks (a power-up
 block has a 50% chance of 4 coins as well as its power-up), 2 for every enemy

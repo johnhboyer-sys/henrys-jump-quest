@@ -304,6 +304,7 @@ const LEVEL_3: LevelDef = {
     { kind: 'mushroom', x: 1060, y: FLOOR_Y, left: 940, right: 1180 },
   ],
   blocks: [
+    { x: 1700, y: 535, contains: 'galactic' }, // placeholder: not Henry's number
     { x: 480, y: 360, contains: 'fireball' },
     { x: 820, y: 260, contains: 'fireball' },
     // Refills inside the arena, so you never run dry mid-fight.
@@ -466,6 +467,7 @@ const LEVEL_5: LevelDef = {
     { kind: 'fireFoe', x: 1080, y: FLOOR_Y, left: 940, right: 1220 },
   ],
   blocks: [
+    { x: 1770, y: 535, contains: 'galactic' }, // placeholder: not Henry's number
     { x: 460, y: 360, contains: 'fireball' },
     { x: 780, y: 250, contains: 'fireball' },
     // Everything below refills, because nothing else can hurt this boss.
@@ -692,6 +694,7 @@ const LEVEL_8: LevelDef = {
     { kind: 'mushroom', x: 1150, y: FLOOR_Y, left: 1050, right: 1300 },
   ],
   blocks: [
+    { x: 1850, y: 535, contains: 'galactic' }, // placeholder: not Henry's number
     { x: 560, y: 360, contains: 'fireball' },
     { x: 820, y: 260, contains: 'fireball' },
     // Boss-arena blocks refill (see buildTerrain), so the fight can't run dry.
@@ -871,6 +874,7 @@ const LEVEL_10: LevelDef = {
     { kind: 'snappyTurtle', x: 1200, y: FLOOR_Y, left: 1150, right: 1300 },
   ],
   blocks: [
+    { x: 1655, y: 535, contains: 'galactic' }, // placeholder: not Henry's number
     // Henry: power-up blocks in the Kitty Raider's level are "normal random",
     // in every mode. Star and Mushroom hurt bosses too, so a random roll
     // never leaves the fight unwinnable, and arena blocks refill.
@@ -937,6 +941,7 @@ const LEVEL_11: LevelDef = {
     { kind: 'fireFoe', x: 1300, y: FLOOR_Y, left: 1250, right: 1400 },
   ],
   blocks: [
+    { x: 1790, y: 535, contains: 'galactic' }, // placeholder: not Henry's number
     { x: 480, y: 360, contains: 'fireball' },
     { x: 900, y: 260, contains: 'fireball' },
     // Boss-arena blocks refill (see buildTerrain), so the fight can't run dry.
@@ -1031,7 +1036,10 @@ const LEVEL_14: LevelDef = { // placeholder: not Henry's number
     { kind: 'blackWidow', x: 890, y: FLOOR_Y, left: 820, right: 975 }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 690, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1250, y: FLOOR_Y }, // placeholder: not Henry's number
   ],
-  blocks: [{ x: 480, y: 350, contains: 'fireball' }, { x: 1440, y: 340, contains: 'fireball' }, { x: 1960, y: 430, contains: 'fireball' }, { x: 2740, y: 430, contains: 'fireball' }, { x: 2250, y: 290, contains: 'fireball' }], // placeholder: not Henry's number
+  blocks: [
+    { x: 1680, y: 535, contains: 'galactic' }, // placeholder: not Henry's number
+    { x: 480, y: 350, contains: 'fireball' }, { x: 1440, y: 340, contains: 'fireball' }, { x: 1960, y: 430, contains: 'fireball' }, { x: 2740, y: 430, contains: 'fireball' }, { x: 2250, y: 290, contains: 'fireball' }, // placeholder: not Henry's number
+  ],
   coins: [...coinRow(280, 560, 5), ...coinRow(760, 330, 4), ...coinArc(1450, 560, 5), ...coinRow(1900, 490, 4), ...coinRow(2700, 490, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 1100, y: FLOOR_Y }, { x: 1630, y: FLOOR_Y }], boss: { id: 'gardenerShellcracker', x: 2500, y: FLOOR_Y }, // placeholder: not Henry's number
 };
@@ -1067,7 +1075,10 @@ const LEVEL_16: LevelDef = { // placeholder: not Henry's number
     { kind: 'blackWidow', x: 890, y: FLOOR_Y, left: 820, right: 970 }, // placeholder: not Henry's number
     { kind: 'waterGuy', x: 700, y: FLOOR_Y }, { kind: 'poisonFlower', x: 1270, y: FLOOR_Y }, // placeholder: not Henry's number
   ],
-  blocks: [{ x: 480, y: 350, contains: 'fireball' }, { x: 1400, y: 350, contains: 'fireball' }, { x: 1840, y: 400, contains: 'fireball' }, { x: 2500, y: 400, contains: 'fireball' }, { x: 2800, y: 290, contains: 'fireball' }], // placeholder: not Henry's number
+  blocks: [
+    { x: 1660, y: 535, contains: 'galactic' }, // placeholder: not Henry's number
+    { x: 480, y: 350, contains: 'fireball' }, { x: 1400, y: 350, contains: 'fireball' }, { x: 1840, y: 400, contains: 'fireball' }, { x: 2500, y: 400, contains: 'fireball' }, { x: 2800, y: 290, contains: 'fireball' }, // placeholder: not Henry's number
+  ],
   coins: [...coinRow(260, 560, 5), ...coinRow(760, 330, 4), ...coinArc(1480, 560, 5), ...coinRow(1800, 460, 4), ...coinRow(2500, 460, 4)], // placeholder: not Henry's number
   icicles: [], checkpoints: [{ x: 1050, y: FLOOR_Y }, { x: 1580, y: FLOOR_Y }], boss: { id: 'thunderRaider', x: 2500, y: FLOOR_Y }, // placeholder: not Henry's number
 };

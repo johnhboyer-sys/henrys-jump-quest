@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PLAYER, PHYSICS, CLOUD, FIREBALL, BLUE_HEART, STAR, MUSHROOM, KITTY_SUIT } from '../config/game';
-import type { PowerUpKind } from '../config/powerups';
+import { GALACTIC, GALACTIC_COLOURS, POWERUPS, type GalacticColour, type PowerUpKind } from '../config/powerups';
 import { BOUGHT_FORM_MS } from '../config/shop';
 import { SKINS, SHELLCRACKER_BACKWARDS_SPEED, isGodSkin, type SkinAttack, type SkinDef } from '../config/skins';
 import type { SkinId } from '../config/skins';
@@ -21,6 +21,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** The power-up Down Arrow will use. Null means nothing held. */
   held: PowerUpKind | null = null;
   charges = 0;
+  galacticForm = false;
+  private spinTween?: Phaser.Tweens.Tween;
+  private floating = false;
   private heldUntil = Infinity;
   private savedHeld?: { kind: PowerUpKind | null; charges: number };
 
@@ -91,6 +94,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.active;
   }
 
+  get isFloating(): boolean {
+    return this.floating;
+  }
+
   get isFrozen(): boolean {
     return this.scene.time.now < this.frozenUntil;
   }
@@ -143,6 +150,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     jumpJustPressed: boolean,
     jumpHeld: boolean,
     now: number,
+    delta: number,
   ): { didDoubleJump: boolean; didJump: boolean } {
     const body = this.body as Phaser.Physics.Arcade.Body;
     const result = { didDoubleJump: false, didJump: false };
@@ -152,6 +160,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (body.blocked.down || body.touching.down) {
       this.lastGroundedAt = now;
       this.airJumpsLeft = this.airJumpAllowance;
+    }
+
+    const float = this.held === 'galacticCloud' && jumpHeld && !this.isFrozen &&
+      !(body.blocked.down || body.touching.down) && (body.velocity.y > 0 || this.floating);
+    if (float) {
+      this.floating = true;
+      body.setAllowGravity(false).setVelocityY(0);
+      this.charges = Math.max(0, this.charges - delta);
+      if (this.charges === 0) this.restoreHeld();
+    } else {
+      this.stopFloating();
     }
 
     // Frozen: no input at all, but gravity still applies.
@@ -219,6 +238,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       body.setVelocityY(body.velocity.y * 0.55);
     }
 
+    if (this.floating && (result.didJump || result.didDoubleJump)) this.stopFloating();
+    if (this.galacticForm && this.form === 'mushroom' && (result.didJump || result.didDoubleJump)) {
+      this.stopGalacticSpin();
+      this.spinTween = this.scene.tweens.add({
+        targets: this, angle: this.facing * 360, duration: GALACTIC.spinMs,
+        onComplete: () => { this.spinTween = undefined; this.setAngle(0); },
+      });
+    }
     this.updateFrame(grounded);
     return result;
   }
@@ -227,12 +254,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    * Down Arrow. Returns what the scene should spawn, if anything.
    * Cloud gives an extra hop; fireball throws one.
    */
-  usePowerUp(now: number): 'fire' | 'blueHeart' | 'hop' | null {
+  get nextGalacticColour(): GalacticColour {
+    return GALACTIC_COLOURS[(GALACTIC.shots - this.charges) % GALACTIC_COLOURS.length];
+  }
+
+  usePowerUp(now: number): 'fire' | 'blueHeart' | 'hop' | 'superSword' | GalacticColour | null {
     if (this.isFrozen || !this.isAlive) return null;
     const body = this.body as Phaser.Physics.Arcade.Body;
 
-    if ((this.held === 'fireball' || this.held === 'blueHeart') && this.charges > 0) {
-      const used = this.held === 'blueHeart' ? 'blueHeart' : 'fire';
+    if (this.held === 'superSword') return 'superSword';
+    if ((this.held === 'fireball' || this.held === 'blueHeart' || this.held === 'galacticFireball') && this.charges > 0) {
+      const used = this.held === 'galacticFireball' ? this.nextGalacticColour :
+        this.held === 'blueHeart' ? 'blueHeart' : 'fire';
       if (now - this.lastFireAt < FIREBALL.cooldownMs) return null;
       this.lastFireAt = now;
       this.charges -= 1;
@@ -298,12 +331,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // -- State changes --------------------------------------------------------
 
   give(kind: PowerUpKind, durationMs = Infinity): void {
-    if (kind !== 'fireball' && kind !== 'blueHeart' && kind !== 'cloud' && kind !== 'kittySuit') return;
+    if (POWERUPS[kind].instant) return;
+    this.stopFloating();
     if (durationMs === Infinity) this.savedHeld = undefined;
     else this.savedHeld ??= { kind: this.held, charges: this.charges };
     this.held = kind;
     this.heldUntil = this.scene.time.now + durationMs;
-    this.charges = kind === 'fireball' ? FIREBALL.charges : kind === 'blueHeart' ? BLUE_HEART.charges : 0;
+    this.charges = kind === 'fireball' ? FIREBALL.charges : kind === 'blueHeart' ? BLUE_HEART.charges :
+      kind === 'galacticFireball' ? GALACTIC.shots : kind === 'galacticCloud' ? GALACTIC.floatMs : 0;
     if (kind === 'cloud') {
       // Grant the air jump straight away if picked up mid-air.
       this.airJumpsLeft = Math.max(this.airJumpsLeft, CLOUD.airJumps);
@@ -314,7 +349,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    * Start a transformation. It replaces any transformation already running
    * rather than stacking, and leaves the held power-up untouched.
    */
-  transform(form: Exclude<Form, 'none'>, durationMs?: number): void {
+  transform(form: Exclude<Form, 'none'>, durationMs?: number, galactic = false): void {
+    this.stopGalacticSpin();
+    this.galacticForm = galactic;
     this.form = form;
     this.formTotal = durationMs ?? (form === 'star' ? STAR.durationMs : MUSHROOM.durationMs);
     this.formUntil = this.scene.time.now + this.formTotal;
@@ -324,7 +361,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.formAura?.destroy();
     this.formAura = this.scene.add
-      .image(this.x, this.y - PLAYER.height / 2, form === 'star' ? 'aura-star' : 'aura-mushroom')
+      .image(this.x, this.y - PLAYER.height / 2, galactic ? 'aura-galactic' : form === 'star' ? 'aura-star' : 'aura-mushroom')
       .setDepth(19)
       .setAlpha(0.75);
     this.scene.tweens.add({
@@ -339,6 +376,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Ends any transformation immediately. Called on level start and on death. */
   clearForm(): void {
+    this.stopGalacticSpin();
+    this.galacticForm = false;
     this.form = 'none';
     this.formUntil = 0;
     this.formTotal = 0;
@@ -346,6 +385,52 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.formAura = undefined;
     this.clearTint();
     this.setScale(1);
+  }
+
+  private stopGalacticSpin(): void {
+    if (!this.spinTween) return;
+    this.spinTween.remove();
+    this.spinTween = undefined;
+    this.setAngle(0);
+  }
+
+  private stopFloating(): void {
+    if (!this.floating) return;
+    this.floating = false;
+    (this.body as Phaser.Physics.Arcade.Body).setAllowGravity(true);
+  }
+
+  private restoreHeld(): void {
+    this.stopFloating();
+    this.held = this.savedHeld?.kind ?? null;
+    this.charges = this.savedHeld?.charges ?? 0;
+    this.heldUntil = Infinity;
+    this.savedHeld = undefined;
+    this.airJumpsLeft = Math.min(this.airJumpsLeft, this.airJumpAllowance);
+  }
+
+  clearGalacticPowers(): void {
+    const isGalactic = (kind?: PowerUpKind | null) =>
+      kind === 'superSword' || kind === 'galacticCloud' || kind === 'galacticFireball';
+    if (isGalactic(this.savedHeld?.kind)) this.savedHeld = undefined;
+    if (isGalactic(this.held)) this.restoreHeld();
+    if (this.galacticForm) this.clearForm();
+  }
+
+  protectAfterGalacticHit(fromX: number): void {
+    this.invulnUntil = this.scene.time.now + GALACTIC.hitGraceMs;
+    this.stopFloating();
+    const away = Math.sign(this.x - fromX) || -this.facing;
+    this.setVelocity(away * 260, -320); // placeholder: not Henry's number
+    const pulses = 5; // placeholder: not Henry's number
+    this.scene.tweens.add({
+      targets: this,
+      alpha: 0.25, // placeholder: not Henry's number
+      duration: GALACTIC.hitGraceMs / (2 * pulses),
+      yoyo: true,
+      repeat: pulses - 1,
+      onComplete: () => this.setAlpha(1),
+    });
   }
 
   /** How much longer the current transformation runs, in ms. */
@@ -371,6 +456,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   bounce(feetY?: number): void {
+    this.stopFloating();
     const body = this.body as Phaser.Physics.Arcade.Body;
     if (feetY !== undefined) {
       // Arcade applies the body's movement to the sprite after the physics step.
@@ -404,6 +490,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    * first; this just applies the change.
    */
   setSkin(skin: SkinId): void {
+    this.stopGalacticSpin();
+    this.stopFloating();
     this.skin = skin;
     this.godAura?.destroy();
     this.godAura = undefined;
@@ -422,7 +510,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Texture key for a pose in the current skin, or the mushroom form. */
   private frame0(pose: 'idle' | 'run1' | 'run2' | 'jump'): string {
-    if (this.form === 'mushroom') return `godshroom-${pose}`;
+    if (this.form === 'mushroom') return `${this.galacticForm ? 'galactic-' : ''}godshroom-${pose}`;
     return `${this.skin}-${pose}`;
   }
 
@@ -475,13 +563,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // through a pause even though this method stops being meaningful to run.
     if (this.scene.time.paused) return;
 
-    if (time >= this.heldUntil) {
-      this.held = this.savedHeld?.kind ?? null;
-      this.charges = this.savedHeld?.charges ?? 0;
-      this.heldUntil = Infinity;
-      this.savedHeld = undefined;
-      this.airJumpsLeft = Math.min(this.airJumpsLeft, this.airJumpAllowance);
-    }
+    if (time >= this.heldUntil) this.restoreHeld();
     this.updateGodTomStacks(time);
     this.godAura?.setPosition(this.x, this.y - PLAYER.height / 2);
     if (this.hasGodStar && this.form !== 'star') this.setTint(0xffe58a);
@@ -495,7 +577,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         if (this.boughtForm) this.transform(this.boughtForm, BOUGHT_FORM_MS);
       } else {
         // Stars flash through the rainbow; the mushroom just glows.
-        if (this.form === 'star') {
+        if (this.galacticForm && this.form === 'star') {
+          this.setTint(0xc28aff); // placeholder: not Henry's number
+        } else if (this.form === 'star') {
           const hue = (time / 60) % 360;
           this.setTint(Phaser.Display.Color.HSVToRGB(hue / 360, 0.7, 1).color);
         }

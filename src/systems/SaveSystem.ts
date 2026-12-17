@@ -247,9 +247,9 @@ export function spendOneUp(): boolean {
   return true;
 }
 
-export function bankOneUp(): SaveData {
+export function bankOneUp(lives: number = LIVES.oneUpValue): SaveData {
   const save = loadSave();
-  save.oneUps = Math.min(LIVES.maxBanked, save.oneUps + LIVES.oneUpValue);
+  save.oneUps = Math.min(LIVES.maxBanked, save.oneUps + lives);
   writeSave(save);
   return save;
 }

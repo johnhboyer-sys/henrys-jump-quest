@@ -15,7 +15,9 @@ import {
   MOO_MOO,
 } from '../config/game';
 import { DEATH_Y, FLOOR_Y, getLevel, LEVELS, type EnemySpawn, type LevelDef, type PlatformDef } from '../config/levels';
-import { powerUpAllowed, POWERUPS, type PowerUpKind } from '../config/powerups';
+import {
+  GALACTIC, GALACTIC_CHOICES, powerUpAllowed, POWERUPS, type GalacticChoice, type GalacticColour, type PowerUpKind,
+} from '../config/powerups';
 import { BOUGHT_FORM_MS } from '../config/shop';
 import { BOSSES, type BossDef } from '../config/bosses';
 import { nearlyImpossible, nearlyImpossibleBoss } from '../config/hardMode';
@@ -120,6 +122,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private safeGround = { x: 0, y: 0 };
   private safeGroundSampledAt = 0;
   private finished = false;
+  private galacticPicker: 'star' | 'mushroom' | null = null;
+  private galacticHp = 0;
+  private galacticHealthTimer?: Phaser.Time.TimerEvent;
+  private galacticFreezes = new Map<Enemy | BossBase, { aura: Phaser.GameObjects.Image; thaw: () => void }>();
   private paused = false;
   private pausedAt = 0;
   private bossContactAt = 0;
@@ -158,6 +164,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.goal = undefined;
     this.boss = undefined;
     this.paused = false;
+    this.galacticPicker = null;
+    this.galacticHp = 0;
+    this.galacticHealthTimer = undefined;
+    this.galacticFreezes.clear();
     // A restart from the pause card (Shift+R) must not carry a frozen clock
     // into the fresh level.
     this.time.paused = false;
@@ -265,6 +275,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.emitHud();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.galacticPicker = null;
+      this.galacticFreezes.clear();
+      this.galacticHealthTimer = undefined;
       this.scene.stop('UI');
       // Never leave the hole picker running over a level that has gone.
       this.scene.stop('Hole');
@@ -280,7 +293,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     for (const def of level.platforms) this.addPlatform(def);
 
     for (const b of level.blocks) {
-      // Arena power-up supplies refill so the fight can always be won.
+      // Arena supplies can refill, except for fixed 1-UPs and galactic blocks.
       const inBossArena = level.boss !== undefined && b.x > level.boss.x - 900;
       const block = new QuestionBlock(this, b.x, b.y, b.contains, inBossArena, inBossArena ? 9000 : undefined);
       this.blocks.add(block);
@@ -366,7 +379,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.physics.add.overlap(this.player, this.enemies, (_p, e) =>
       this.onPlayerTouchEnemy(e as Enemy),
     );
-    this.physics.add.overlap(this.player, this.spikes, () => this.onIcicle());
+    this.physics.add.overlap(this.player, this.spikes, (_player, spike) =>
+      this.onIcicle(spike as Phaser.Physics.Arcade.Sprite));
     this.physics.add.overlap(this.player, this.enemyShots, (_p, s) =>
       this.onPlayerShot(s as Projectile),
     );
@@ -493,7 +507,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
    * cooldown that still had time left would find itself already expired.
    */
   private togglePause(): void {
-    if (this.finished || this.holeOpen) return;
+    if (this.finished || this.holeOpen || this.galacticPicker) return;
     this.paused = !this.paused;
     if (this.paused) {
       this.pausedAt = this.time.now;
@@ -511,6 +525,40 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       this.shiftAllTimers(pausedMs);
       this.events.emit('resume');
     }
+  }
+
+  private openGalacticPicker(form: 'star' | 'mushroom'): void {
+    this.galacticPicker = form;
+    this.paused = true;
+    this.pausedAt = this.time.now;
+    this.physics.world.pause();
+    this.time.paused = true;
+    this.tweens.pauseAll();
+    this.events.emit('galacticPicker', form);
+  }
+
+  chooseGalacticPower(kind: GalacticChoice): void {
+    const form = this.galacticPicker;
+    if (!form || !GALACTIC_CHOICES.includes(kind)) return;
+    this.galacticPicker = null;
+    this.paused = false;
+    this.time.paused = false;
+    this.tweens.resumeAll();
+    this.physics.world.resume();
+    this.shiftAllTimers(Math.max(0, this.time.now - this.pausedAt));
+    this.player.transform(form, form === 'star' ? GALACTIC.starMs : GALACTIC.mushroomMs, true);
+    this.score += form === 'star' ? SCORE.starPickup : SCORE.mushroomPickup;
+    if (kind === 'galacticOneup') this.addGalacticLives();
+    else this.player.give(kind);
+    this.events.emit('galacticPickerClose');
+    this.emitHud();
+  }
+
+  private addGalacticLives(): void {
+    this.livesLeft += GALACTIC.oneUpLives;
+    this.bankedOneUps = bankOneUp(GALACTIC.oneUpLives).oneUps;
+    this.score += SCORE.oneUp;
+    this.flashBanner('GALACTIC 1-UP!');
   }
 
   // -- Moo Moo Cow Mom Hole ---------------------------------------------------
@@ -667,7 +715,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       if (knight.sword === 'blue') {
         if (this.player.canTakeHit(bossDamage)) this.player.freeze(KNIGHT_SWORD.freezeMs);
       } else {
-        this.hitPlayer(bossDamage, knight.sword === 'super');
+        this.hitPlayer(knight.def.touchDamage, knight.x, bossDamage, knight.sword === 'super');
       }
     }
   }
@@ -759,7 +807,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private onPickup(pickup: PowerUpPickup): void {
-    if (!pickup.active) return;
+    if (!pickup.active || this.paused || this.finished || !this.player.isAlive) return;
     const kind = pickup.kind;
     pickup.collect();
     if (!powerUpAllowed(kind, getMode())) return;
@@ -781,6 +829,22 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         this.flashBanner('GOD MUSHROOM!');
         this.cameras.main.flash(220, 200, 255, 200);
         break;
+      case 'galacticHealth':
+        this.galacticHealthTimer?.remove(false);
+        this.galacticHp = GALACTIC.hp;
+        this.galacticHealthTimer = this.time.delayedCall(GALACTIC.healthMs, () => {
+          this.galacticHp = 0;
+          this.galacticHealthTimer = undefined;
+          this.emitHud();
+        });
+        break;
+      case 'galacticStar':
+      case 'galacticMushroom':
+        this.openGalacticPicker(kind === 'galacticStar' ? 'star' : 'mushroom');
+        break;
+      case 'galacticOneup':
+        this.addGalacticLives();
+        break;
       case 'oneup':
         this.livesLeft += LIVES.oneUpValue;
         this.bankedOneUps = bankOneUp().oneUps;
@@ -796,6 +860,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private onBlockHit(block: QuestionBlock): void {
+    if (this.paused || this.finished) return;
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     // Only a hit from underneath counts.
     if (!body.blocked.up && !body.touching.up) return;
@@ -844,7 +909,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private onPlayerTouchEnemy(enemy: Enemy): void {
-    if (!enemy.active || !this.player.isAlive) return;
+    if (this.paused || !enemy.active || !this.player.isAlive) return;
     if (this.time.now < enemy.stompContactUntil) return;
     // God Tom's own throw can graze him on the way out; it must keep flying.
     if (this.thrownEnemies.has(enemy)) return;
@@ -852,8 +917,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const pb = this.player.body as Phaser.Physics.Arcade.Body;
     const eb = enemy.body as Phaser.Physics.Arcade.Body;
 
-    // A stomp: falling, and your feet are above the enemy's middle.
-    const stomping = pb.velocity.y > 60 && pb.bottom < eb.top + eb.height * 0.6;
+    // A stomp: falling or floating, with your feet above the enemy's middle.
+    const stomping = (pb.velocity.y > 60 || this.player.isFloating) &&
+      pb.bottom < eb.top + eb.height * 0.6;
 
     if (enemy.def.kind === 'dragon' && (stomping || this.player.isInvincible || this.player.hasGodStar)) {
       if (stomping) this.bounceOffEnemy(enemy, eb.top);
@@ -886,7 +952,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
 
     if (enemy instanceof Knight) return; // Its sword supplies the contact attack.
-    if (this.hitPlayer(enemy.owner !== undefined)) this.cameras.main.shake(120, 0.006);
+    if (this.hitPlayer(enemy.def.touchDamage, enemy.x, enemy.owner !== undefined)) this.cameras.main.shake(120, 0.006);
   }
 
   private bounceOffEnemy(enemy: Enemy, top: number): void {
@@ -894,18 +960,23 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     enemy.stompContactUntil = this.time.now + PLAYER.stompContactGraceMs;
   }
 
-  private onIcicle(): void {
-    this.hitPlayer();
+  private onIcicle(spike: Phaser.Physics.Arcade.Sprite): void {
+    this.hitPlayer(5, spike.x); // placeholder: not Henry's number (original icicle damage)
   }
 
   private onPlayerShot(shot: Projectile): void {
     if (!shot.active || !this.player.isAlive) return;
     if (!shot.motion) shot.pop();
-    this.hitPlayer(shot.bossShot);
+    // Poison dealt Henry's 2 HP per tick. Charge one tick on impact here.
+    this.hitPlayer(shot.texture.key === 'proj-poison' ? 2 : shot.damage, shot.x, shot.bossShot);
   }
 
   private onShotHitsEnemy(shot: Projectile, enemy: Enemy): void {
-    if (!shot.active || !enemy.active) return;
+    if (this.paused || !shot.active || !enemy.active) return;
+    if (shot.galacticColour) {
+      this.applyGalacticShot(shot, enemy);
+      return;
+    }
     if (shot.element === 'blueHeart') {
       if (!enemy.def.flies) return;
       shot.pop();
@@ -968,7 +1039,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           const bolt = this.add.rectangle(x, FLOOR_Y / 2, 36, FLOOR_Y, 0xffed8a, 0.8).setDepth(21); // placeholder: not Henry's number
           this.time.delayedCall(180, () => bolt.destroy()); // placeholder: not Henry's number
           if (Math.abs(this.player.x - x) < 42 && this.player.y > FLOOR_Y - 85) {
-            this.hitPlayer(true);
+            this.hitPlayer(15, x, true); // Henry's number
           }
         });
       });
@@ -1003,7 +1074,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private onShotHitsBoss(shot: Projectile): void {
-    if (!shot.active || shot.element === 'blueHeart' || !this.boss || !this.boss.active) return;
+    if (this.paused || !shot.active || shot.element === 'blueHeart' || !this.boss || !this.boss.active) return;
+    if (shot.galacticColour) {
+      this.applyGalacticShot(shot, this.boss);
+      return;
+    }
     shot.pop();
     play('stomp');
     // A fireball thrown while transformed hits far harder.
@@ -1013,33 +1088,36 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private onBossTouch(): void {
-    if (!this.boss || !this.boss.active || !this.player.isAlive) return;
+    if (this.paused || !this.boss || !this.boss.active || !this.player.isAlive) return;
 
     // Running into a boss while transformed hurts the boss, not the player.
     if (this.player.isInvincible || this.player.hasGodStar) {
       const now = this.time.now;
       if (now - this.bossContactAt > 600) {
         this.bossContactAt = now;
-        const source: HitSource = this.player.form === 'mushroom' ? 'mushroom' : 'star';
+        const ordinaryHit = this.player.galacticForm && getMode() === 'nearlyImpossible';
+        const source: HitSource = ordinaryHit ? 'fire' : this.player.form === 'mushroom' ? 'mushroom' : 'star';
         play('stomp');
         if (this.boss.hit(source)) this.defeatBoss();
         this.emitHud();
       }
-      if (this.player.hasGodStar && this.boss.active) this.hitPlayer(true);
+      if (this.player.hasGodStar && this.boss.active) this.hitPlayer(this.boss.def.touchDamage, this.boss.x, true);
       return;
     }
 
-    if (this.hitPlayer(true)) this.cameras.main.shake(140, 0.008);
+    if (this.hitPlayer(this.boss.def.touchDamage, this.boss.x, true)) this.cameras.main.shake(140, 0.008);
   }
 
   private killEnemy(enemy: Enemy, points: number): void {
-    if (enemy instanceof Knight && enemy.sword === 'super') {
-      // TODO(Phase 3): grantSuperDuperDuperSwordReward for 30 seconds.
-    }
+    this.galacticFreezes.get(enemy)?.thaw();
     const reward = enemy.powerUp;
     if (reward && powerUpAllowed(reward, getMode())) {
       if (reward === 'star') this.player.transform(reward, ENEMY_POWER_UP.rewardMs);
       else this.player.give(reward, ENEMY_POWER_UP.rewardMs);
+      play('power');
+    }
+    if (enemy instanceof Knight && enemy.sword === 'super') {
+      this.player.give('superSword', ENEMY_POWER_UP.rewardMs);
       play('power');
     }
     this.addGodTomStack(enemy);
@@ -1058,13 +1136,14 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   // -- Player fireballs -----------------------------------------------------
 
-  private throwFireball(): void {
+  private throwFireball(galacticColour?: GalacticColour): void {
     const shot = this.playerShots.get(this.player.x, this.player.y) as Projectile | null;
     if (!shot) return;
     const dir = this.player.facing;
     shot.fire(this.player.x + dir * 26, this.player.y - 34, {
-      texture: 'proj-playerfire',
-      element: 'fire',
+      texture: galacticColour ? `proj-galactic-${galacticColour}` : 'proj-playerfire',
+      element: galacticColour ? undefined : 'fire',
+      galacticColour,
       damage: FIREBALL.damage,
       vx: dir * FIREBALL.speed,
       vy: -120,
@@ -1075,6 +1154,124 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     });
     play('fire');
     this.emitHud();
+  }
+
+  private applyGalacticShot(shot: Projectile, target: Enemy | BossBase): void {
+    const colour = shot.galacticColour;
+    shot.pop();
+    if (this.finished || !this.player.isAlive || (target instanceof Enemy && target.held)) return;
+    if (colour === 'purple') {
+      this.swapGalacticPositions(target);
+    } else if (colour === 'blue') {
+      this.freezeGalacticTarget(target);
+    } else {
+      const impact = this.add.image(target.x, target.y - target.displayHeight / 2, 'proj-lightning')
+        .setAngle(90).setScale(1.5).setDepth(21); // placeholder: not Henry's number (impact art)
+      this.tweens.add({ targets: impact, alpha: 0, duration: 180, onComplete: () => impact.destroy() }); // placeholder: not Henry's number
+      if (target instanceof Enemy) {
+        if (target.def.kind === 'dragon') this.noteEnemyImmune(target);
+        else this.killEnemy(target, SCORE.enemyBurned);
+      } else if (target.hit('fire')) {
+        this.defeatBoss();
+      }
+    }
+    this.emitHud();
+  }
+
+  private swapGalacticPositions(target: Enemy | BossBase): void {
+    const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
+    const targetBody = target.body as Phaser.Physics.Arcade.Body;
+    const solids = (left: number, top: number, width: number, height: number) =>
+      this.physics.overlapRect(left, top, width, height, false, true).filter(({ gameObject }) =>
+        this.solids.contains(gameObject) || this.blocks.contains(gameObject) ||
+        this.plantWalls?.contains(gameObject));
+    const fits = (body: Phaser.Physics.Arcade.Body, x: number, feet: number) => {
+      const left = x - body.width / 2;
+      const right = left + body.width;
+      const top = feet - body.height;
+      return left >= 0 && right <= this.level.worldWidth && feet <= FLOOR_Y &&
+        !solids(left, top, body.width, body.height).some((solid) =>
+          solid.left < right && solid.right > left && solid.top < feet && solid.bottom > top);
+    };
+    const px = playerBody.x + playerBody.width / 2;
+    const py = playerBody.bottom;
+    const tx = targetBody.x + targetBody.width / 2;
+    const ty = targetBody.bottom;
+    // Require ground under the entire player body, even if the target is flying.
+    const hasGround = this.level.platforms.some((p) => p.y === FLOOR_Y &&
+      p.x <= tx - playerBody.width / 2 && p.x + p.w >= tx + playerBody.width / 2);
+    const stationaryBoss = !(target instanceof Enemy) && target.def.walkSpeed === 0;
+    if (stationaryBoss || !fits(playerBody, tx, ty) || !fits(targetBody, px, py) || !hasGround) {
+      const puff = this.add.image(tx, targetBody.center.y, 'puff')
+        .setTint(0xb16aff).setScale(0.6).setDepth(21); // placeholder: not Henry's number
+      this.tweens.add({ targets: puff, scale: 1.1, alpha: 0, duration: 240, onComplete: () => puff.destroy() }); // placeholder: not Henry's number
+      const note = this.add.text(tx, targetBody.top, 'NO ROOM', { // placeholder text
+        fontFamily: 'monospace', fontSize: '16px', color: '#e4c1ff', stroke: '#29153e', strokeThickness: 3, // placeholder: not Henry's number
+      }).setOrigin(0.5).setDepth(40); // placeholder: not Henry's number
+      this.tweens.add({ targets: note, y: note.y - 24, alpha: 0, duration: 500, onComplete: () => note.destroy() }); // placeholder: not Henry's number
+      return;
+    }
+
+    const move = (body: Phaser.Physics.Arcade.Body, x: number, feet: number) => {
+      const sprite = body.gameObject as Phaser.Physics.Arcade.Sprite;
+      const sx = sprite.scaleX;
+      const sy = sprite.scaleY;
+      body.reset(x - body.width / 2 + sx * (sprite.displayOriginX - body.offset.x),
+        feet - body.height + sy * (sprite.displayOriginY - body.offset.y));
+      body.updateFromGameObject();
+      body.prev.copy(body.position);
+      body.prevFrame.copy(body.position);
+    };
+    move(playerBody, tx, ty);
+    move(targetBody, px, py);
+    this.galacticFreezes.get(target)?.aura.setPosition(target.x, targetBody.center.y);
+    if (target instanceof Knight && target.galacticFrozen) target.poseSword();
+  }
+
+  private freezeGalacticTarget(target: Enemy | BossBase): void {
+    this.galacticFreezes.get(target)?.thaw();
+    const body = target.body as Phaser.Physics.Arcade.Body;
+    const { allowGravity, immovable, moves } = body;
+    const duration = target instanceof Enemy ? GALACTIC.freezeEnemyMs : GALACTIC.freezeBossMs;
+    target.galacticFrozen = true;
+    body.stop().setAllowGravity(false).setImmovable(true);
+    body.moves = false;
+    const aura = this.add.image(target.x, body.center.y, 'aura-galactic')
+      .setDepth(target.depth + 1).setTint(0x79ceff); // placeholder: not Henry's number
+    const thaw = () => {
+      this.galacticFreezes.delete(target);
+      const elapsed = timer.getElapsed();
+      timer.remove(false);
+      aura.destroy();
+      target.galacticFrozen = false;
+      if (!target.active) return;
+      target.shiftTimers(elapsed);
+      body.setAllowGravity(allowGravity).setImmovable(immovable);
+      body.moves = moves;
+    };
+    const timer = this.time.delayedCall(duration, thaw);
+    this.galacticFreezes.set(target, { aura, thaw });
+  }
+
+  private swingSuperSword(): void {
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    const reach = 64, height = 50; // placeholder: not Henry's number (existing melee dimensions)
+    const x = this.player.facing === 1 ? body.center.x : body.center.x - reach;
+    const y = body.center.y - height / 2;
+    const rect = new Phaser.Geom.Rectangle(x, y, reach, height);
+    const blade = this.add.image(rect.centerX, rect.centerY, 'knight-sword-super').setDepth(21);
+    const facing = this.player.facing;
+    blade.setAngle(facing * 30); // placeholder: not Henry's number
+    this.tweens.add({ targets: blade, angle: facing * 125, alpha: 0, duration: 180, onComplete: () => blade.destroy() }); // placeholder: not Henry's number
+    for (const obj of this.enemies.getChildren()) {
+      const enemy = obj as Enemy;
+      if (enemy.active && !enemy.held && Phaser.Geom.Intersects.RectangleToRectangle(rect, enemy.getBounds())) {
+        this.killEnemy(enemy, SCORE.enemyBurned);
+      }
+    }
+    if (this.boss?.active && Phaser.Geom.Intersects.RectangleToRectangle(rect, this.boss.getBounds()) &&
+        this.boss.hit('superSword')) this.defeatBoss();
+    play('stomp');
   }
 
   private throwBlueHeart(): void {
@@ -1221,6 +1418,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
     if (!best) return;
 
+    this.galacticFreezes.get(best)?.thaw();
     this.carriedEnemy = best;
     best.held = true;
     (best.body as Phaser.Physics.Arcade.Body).enable = false;
@@ -1355,17 +1553,37 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   // -- Life cycle -----------------------------------------------------------
 
-  private hitPlayer(bossDamage = false, allLives = false): boolean {
-    if (this.finished || !this.player.canTakeHit(bossDamage)) return false;
+  private clearGalacticEffects(): void {
+    this.galacticHealthTimer?.remove(false);
+    this.galacticHealthTimer = undefined;
+    this.galacticHp = 0;
+    this.player.clearGalacticPowers();
+    for (const { thaw } of this.galacticFreezes.values()) thaw();
+    for (const shot of this.playerShots.getChildren() as Projectile[]) {
+      if (shot.active && shot.galacticColour) shot.disable();
+    }
+  }
+
+  private hitPlayer(damage: number, fromX: number, bossDamage = false, allLives = false): boolean {
+    if (this.paused || this.finished || !this.player.canTakeHit(bossDamage)) return false;
     play('hurt');
-    this.killPlayer(allLives);
+    if (!allLives && this.galacticHp > damage) {
+      this.galacticHp -= damage;
+      this.player.protectAfterGalacticHit(fromX);
+      this.emitHud();
+    } else {
+      this.killPlayer(allLives);
+    }
     return true;
   }
 
   private killPlayer(allLives = false): void {
     if (this.finished || !this.player.isAlive) return;
     this.dropCarriedEnemy();
+    this.clearGalacticEffects();
     this.player.clearForm();
+    this.tweens.killTweensOf(this.player);
+    this.player.setAlpha(1);
     this.player.setActive(false);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     body.setVelocity(0, -420);
@@ -1522,6 +1740,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private defeatBoss(): void {
     if (!this.boss) return;
     this.finished = true;
+    this.clearGalacticEffects();
+    this.emitHud();
     this.clearKnightClouds();
     if (this.boss.def.clearMinionsOnDeath) this.clearBossMinions(this.boss);
     this.events.emit('boss', { hp: 0, maxHp: this.boss.maxHp, name: this.boss.def.name });
@@ -1560,8 +1780,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private completeLevel(wasBoss = false): void {
-    if (this.finished && !wasBoss) return;
+    if (!wasBoss && (this.paused || this.finished)) return;
     this.finished = true;
+    this.clearGalacticEffects();
+    this.emitHud();
 
     this.clearKnightClouds();
     this.score += wasBoss ? SCORE.bossClear : SCORE.levelClear;
@@ -1627,10 +1849,15 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       coins: this.coinsTaken,
       held: this.hudHeld,
       charges: this.player.charges,
+      nextGalacticColour: this.hudHeld === 'galacticFireball' ? this.player.nextGalacticColour : null,
+      galacticForm: this.player.galacticForm,
+      galacticHp: this.galacticHp,
+      galacticHealthSeconds: Math.ceil(this.galacticHealthTimer?.getRemainingSeconds() ?? 0),
       deaths: this.deaths,
       lives: this.livesLeft,
       form: this.hudForm,
       formLabel:
+        (this.player.galacticForm ? 'Galactic ' : '') +
         (this.player.form === 'star' ? POWERUPS.star.label : POWERUPS.mushroom.label) +
         (this.player.formTotalMs === BOUGHT_FORM_MS ? ' — whole level' : ''),
       formMs: this.player.formRemainingMs,
@@ -1668,7 +1895,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     this.sampleSafeGround(time);
     // Keep the transformation timer on screen ticking down.
-    if (this.player.isTransformed || this.player.form !== this.hudForm || this.player.held !== this.hudHeld) this.emitHud();
+    if (this.player.isTransformed || this.player.form !== this.hudForm || this.player.held !== this.hudHeld ||
+        this.galacticHealthTimer || this.player.held === 'galacticCloud') this.emitHud();
 
     const k = this.keys;
     const left = k.left.isDown || k.a.isDown || touchInput.left;
@@ -1682,7 +1910,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     touchInput.jumpPressed = false;
 
     this.player.onIce = this.touchingIce;
-    const jumped = this.player.handleInput(left, right, jumpDown, jumpHeld, time);
+    const jumped = this.player.handleInput(left, right, jumpDown, jumpHeld, time, delta);
     if (jumped.didJump) play('jump');
     if (jumped.didDoubleJump) this.cloudPuff();
 
@@ -1699,6 +1927,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         const used = this.player.usePowerUp(time);
         if (used === 'fire') this.throwFireball();
         if (used === 'blueHeart') this.throwBlueHeart();
+        if (used === 'superSword') this.swingSuperSword();
+        if (used === 'purple' || used === 'yellow' || used === 'blue') this.throwFireball(used);
         if (used === 'hop') this.cloudPuff();
         if (!used) this.tryScratch(time);
       }

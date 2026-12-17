@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { GalacticColour } from '../config/powerups';
 import type { Player } from './Player';
 import type { Knight } from './enemies/Knight';
 
@@ -24,6 +25,7 @@ export interface ProjectileOptions {
   /** Hit rules can tell both the element and whether Primrose fired it. */
   element?: 'fire' | 'lightning' | 'blueHeart';
   primroseShot?: boolean;
+  galacticColour?: GalacticColour;
 }
 
 /**
@@ -36,6 +38,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   bossShot = false;
   element: 'fire' | 'lightning' | 'blueHeart' | null = null;
   primroseShot = false;
+  galacticColour?: GalacticColour;
   private dieAt = 0;
   motion?: ProjectileMotion;
   private turnAt?: number;
@@ -67,6 +70,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     body.setOffset(0, 0);
     body.setBounce(opts.bounce ?? 0);
 
+    this.galacticColour = opts.galacticColour;
     this.damage = opts.damage;
     this.bossShot = opts.bossShot ?? false;
     this.element = opts.element ?? null;

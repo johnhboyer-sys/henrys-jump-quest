@@ -263,6 +263,7 @@ export class BootScene extends Phaser.Scene {
   private drawGodShroom(
     g: Phaser.GameObjects.Graphics,
     legs: 'stand' | 'runA' | 'runB' | 'air',
+    galactic = false,
   ): void {
     // Legs
     g.fillStyle(0xf3e3c8, 1);
@@ -284,10 +285,10 @@ export class BootScene extends Phaser.Scene {
     g.fillStyle(0xfff4e0, 1);
     g.fillRoundedRect(14, 26, 24, 22, 7);
 
-    // Cap
-    g.fillStyle(0xd93b2b, 1);
+    // Cap and galactic palette (placeholder: not Henry's number).
+    g.fillStyle(galactic ? 0x9c51dc : 0xd93b2b, 1);
     g.fillEllipse(26, 20, 50, 30);
-    g.fillStyle(0xb82f22, 1);
+    g.fillStyle(galactic ? 0x6330a0 : 0xb82f22, 1);
     g.fillEllipse(26, 26, 50, 16);
     g.fillStyle(0xfff0dc, 1);
     g.fillCircle(13, 16, 5);
@@ -301,7 +302,7 @@ export class BootScene extends Phaser.Scene {
     g.fillStyle(0x1a1a1a, 1);
     g.fillCircle(21, 35, 2.6);
     g.fillCircle(32, 35, 2.6);
-    g.lineStyle(2.5, 0x8c2118, 1);
+    g.lineStyle(2.5, galactic ? 0x51307a : 0x8c2118, 1);
     g.lineBetween(15, 28, 25, 32);
     g.lineBetween(38, 28, 28, 32);
     g.lineBetween(20, 44, 32, 44);
@@ -362,7 +363,18 @@ export class BootScene extends Phaser.Scene {
     }
     for (const pose of poses) {
       this.tex(`godshroom-${pose}`, 48, 62, (g) => this.drawGodShroom(g, legsFor[pose]));
+      this.tex(`galactic-godshroom-${pose}`, 48, 62, (g) => this.drawGodShroom(g, legsFor[pose], true)); // placeholder: not Henry's number
     }
+
+    // placeholder: not Henry's number (galactic aura art).
+    this.tex('aura-galactic', 96, 96, (g) => {
+      g.fillStyle(0xbf79ff, 0.35);
+      g.fillCircle(48, 48, 46);
+      g.fillStyle(0xd8b3ff, 0.4);
+      g.fillCircle(48, 48, 30);
+      g.fillStyle(0xf1e6ff);
+      for (const [x, y] of [[18, 33], [44, 16], [67, 68], [79, 37]]) g.fillCircle(x, y, 2);
+    });
 
     // Glows that sit behind a transformed player.
     this.tex('aura-star', 96, 96, (g) => {
@@ -870,23 +882,25 @@ export class BootScene extends Phaser.Scene {
   // -- Power-ups ------------------------------------------------------------
 
   private makePowerUps(): void {
-    this.tex('pw-cloud', 60, 40, (g) => {
-      g.fillStyle(0xffffff, 1);
-      g.fillCircle(18, 24, 14);
-      g.fillCircle(34, 20, 17);
-      g.fillCircle(48, 26, 12);
-      g.fillRect(18, 24, 30, 13);
-      g.fillStyle(0xdbe9ff, 1);
-      g.fillRect(14, 32, 38, 6);
-      // Sleepy face, so it reads as a friend not a hazard
-      g.fillStyle(0x3a4a63, 1);
-      g.fillCircle(28, 22, 2.6);
-      g.fillCircle(40, 22, 2.6);
-      g.lineStyle(2, 0x3a4a63, 1);
-      g.beginPath();
-      g.arc(34, 26, 5, 0.25, Math.PI - 0.25);
-      g.strokePath();
-    });
+    for (const galactic of [false, true]) { // placeholder: not Henry's number (galactic palette)
+      this.tex(galactic ? 'pw-galactic-cloud' : 'pw-cloud', 60, 40, (g) => {
+        g.fillStyle(galactic ? 0xcda5ff : 0xffffff, 1);
+        g.fillCircle(18, 24, 14);
+        g.fillCircle(34, 20, 17);
+        g.fillCircle(48, 26, 12);
+        g.fillRect(18, 24, 30, 13);
+        g.fillStyle(galactic ? 0x9f68e4 : 0xdbe9ff, 1);
+        g.fillRect(14, 32, 38, 6);
+        // Sleepy face, so it reads as a friend not a hazard
+        g.fillStyle(0x3a4a63, 1);
+        g.fillCircle(28, 22, 2.6);
+        g.fillCircle(40, 22, 2.6);
+        g.lineStyle(2, 0x3a4a63, 1);
+        g.beginPath();
+        g.arc(34, 26, 5, 0.25, Math.PI - 0.25);
+        g.strokePath();
+      });
+    }
 
     this.tex('pw-fireball', 44, 44, (g) => {
       g.fillStyle(0xff9d2e, 0.4);
@@ -918,63 +932,69 @@ export class BootScene extends Phaser.Scene {
     });
 
     // Super Star
-    this.tex('pw-star', 46, 46, (g) => {
-      g.fillStyle(0xffe27a, 0.4);
-      g.fillCircle(23, 23, 22);
-      g.fillStyle(0xffd12b, 1);
-      const pts: number[] = [];
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 === 0 ? 20 : 8.5;
-        const a = -Math.PI / 2 + (i * Math.PI) / 5;
-        pts.push(23 + Math.cos(a) * r, 23 + Math.sin(a) * r);
-      }
-      g.fillPoints(
-        Array.from({ length: 10 }, (_, i) => new Phaser.Geom.Point(pts[i * 2], pts[i * 2 + 1])),
-        true,
-      );
-      g.fillStyle(0xffffff, 1);
-      g.fillCircle(18, 21, 3.4);
-      g.fillCircle(28, 21, 3.4);
-      g.fillStyle(0x8a5a00, 1);
-      g.fillCircle(18, 21, 1.8);
-      g.fillCircle(28, 21, 1.8);
-    });
+    for (const galactic of [false, true]) { // placeholder: not Henry's number (galactic palette)
+      this.tex(galactic ? 'pw-galactic-star' : 'pw-star', 46, 46, (g) => {
+        g.fillStyle(galactic ? 0xd4a5ff : 0xffe27a, 0.4);
+        g.fillCircle(23, 23, 22);
+        g.fillStyle(galactic ? 0xa961ee : 0xffd12b, 1);
+        const pts: number[] = [];
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 20 : 8.5;
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          pts.push(23 + Math.cos(a) * r, 23 + Math.sin(a) * r);
+        }
+        g.fillPoints(
+          Array.from({ length: 10 }, (_, i) => new Phaser.Geom.Point(pts[i * 2], pts[i * 2 + 1])),
+          true,
+        );
+        g.fillStyle(0xffffff, 1);
+        g.fillCircle(18, 21, 3.4);
+        g.fillCircle(28, 21, 3.4);
+        g.fillStyle(galactic ? 0x51277d : 0x8a5a00, 1);
+        g.fillCircle(18, 21, 1.8);
+        g.fillCircle(28, 21, 1.8);
+      });
+    }
 
     // God Mushroom
-    this.tex('pw-mushroom', 46, 42, (g) => {
-      g.fillStyle(0x8ef0a8, 0.35);
-      g.fillCircle(23, 21, 21);
-      g.fillStyle(0xfff4e0, 1);
-      g.fillRoundedRect(15, 20, 16, 20, 5);
-      g.fillStyle(0xd93b2b, 1);
-      g.fillEllipse(23, 17, 42, 24);
-      g.fillStyle(0xfff0dc, 1);
-      g.fillCircle(12, 15, 4);
-      g.fillCircle(25, 9, 5);
-      g.fillCircle(35, 16, 3.5);
-      g.fillStyle(0x1a1a1a, 1);
-      g.fillCircle(19, 29, 2.4);
-      g.fillCircle(28, 29, 2.4);
-    });
+    for (const galactic of [false, true]) { // placeholder: not Henry's number (galactic palette)
+      this.tex(galactic ? 'pw-galactic-mushroom' : 'pw-mushroom', 46, 42, (g) => {
+        g.fillStyle(galactic ? 0xc691ff : 0x8ef0a8, 0.35);
+        g.fillCircle(23, 21, 21);
+        g.fillStyle(0xfff4e0, 1);
+        g.fillRoundedRect(15, 20, 16, 20, 5);
+        g.fillStyle(galactic ? 0x9151d8 : 0xd93b2b, 1);
+        g.fillEllipse(23, 17, 42, 24);
+        g.fillStyle(0xfff0dc, 1);
+        g.fillCircle(12, 15, 4);
+        g.fillCircle(25, 9, 5);
+        g.fillCircle(35, 16, 3.5);
+        g.fillStyle(0x1a1a1a, 1);
+        g.fillCircle(19, 29, 2.4);
+        g.fillCircle(28, 29, 2.4);
+      });
+    }
 
     // 1-UP
-    this.tex('pw-oneup', 46, 34, (g) => {
-      g.fillStyle(0x2ecc71, 1);
-      g.fillRoundedRect(0, 0, 46, 34, 8);
-      g.fillStyle(0x27ae60, 1);
-      g.fillRoundedRect(3, 3, 40, 24, 6);
-      g.fillStyle(0xffffff, 1);
-      // "1UP", drawn as blocks
-      g.fillRect(9, 9, 3, 14);
-      g.fillRect(6, 12, 3, 3);
-      g.fillRect(16, 9, 3, 11);
-      g.fillRect(23, 9, 3, 11);
-      g.fillRect(16, 20, 10, 3);
-      g.fillRect(30, 9, 3, 14);
-      g.fillRect(33, 9, 6, 3);
-      g.fillRect(36, 12, 3, 4);
-      g.fillRect(33, 15, 6, 3);
-    });
+    for (const galactic of [false, true]) { // placeholder: not Henry's number (galactic palette)
+      this.tex(galactic ? 'pw-galactic-oneup' : 'pw-oneup', 46, 34, (g) => {
+        g.fillStyle(galactic ? 0xa56aec : 0x2ecc71, 1);
+        g.fillRoundedRect(0, 0, 46, 34, 8);
+        g.fillStyle(galactic ? 0x7542b9 : 0x27ae60, 1);
+        g.fillRoundedRect(3, 3, 40, 24, 6);
+        g.fillStyle(0xffffff, 1);
+        // "1UP", drawn as blocks
+        g.fillRect(9, 9, 3, 14);
+        g.fillRect(6, 12, 3, 3);
+        g.fillRect(16, 9, 3, 11);
+        g.fillRect(23, 9, 3, 11);
+        g.fillRect(16, 20, 10, 3);
+        g.fillRect(30, 9, 3, 14);
+        g.fillRect(33, 9, 6, 3);
+        g.fillRect(36, 12, 3, 4);
+        g.fillRect(33, 15, 6, 3);
+      });
+    }
 
     // Kitty suit: a little cat-ear hood.
     this.tex('pw-kittysuit', 44, 40, (g) => {
@@ -1036,6 +1056,28 @@ export class BootScene extends Phaser.Scene {
       g.fillRoundedRect(24, 31, 7, 6, 3);
       g.fillRoundedRect(24, 40, 7, 7, 3);
     });
+
+    // placeholder: not Henry's number (star field and block art).
+    for (const spent of [false, true]) {
+      this.tex(spent ? 'block-galactic-used' : 'block-galactic', 56, 56, (g) => {
+        g.fillStyle(0x4e3679);
+        g.fillRoundedRect(0, 0, 56, 56, 6);
+        g.fillStyle(spent ? 0x211831 : 0x191640);
+        g.fillRoundedRect(3, 3, 50, 50, 5);
+        g.fillStyle(spent ? 0x6a547f : 0xc4acff);
+        for (const [x, y] of [[8, 11], [16, 42], [47, 9], [43, 32], [48, 47], [11, 25], [30, 7]]) {
+          g.fillRect(x - 2, y, 5, 1);
+          g.fillRect(x, y - 2, 1, 5);
+        }
+        if (spent) return;
+        g.fillStyle(0xffe2ff);
+        g.fillRoundedRect(20, 13, 16, 7, 3);
+        g.fillRoundedRect(29, 17, 7, 12, 3);
+        g.fillRoundedRect(24, 26, 12, 7, 3);
+        g.fillRoundedRect(24, 31, 7, 6, 3);
+        g.fillCircle(27, 43, 4);
+      });
+    }
 
     this.tex('block-used', 56, 56, (g) => {
       g.fillStyle(0x8a6a4a, 1);

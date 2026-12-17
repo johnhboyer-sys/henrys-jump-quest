@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BLUE_HEART } from '../config/game';
 import { getMode } from '../systems/ModeSystem';
-import { powerUpAllowed, rollRandomPowerUp, type BlockContent, type PowerUpKind } from '../config/powerups';
+import { powerUpAllowed, rollGalacticPowerUp, rollRandomPowerUp, type BlockContent, type PowerUpKind } from '../config/powerups';
 
 /**
  * Hit it from below and something comes out. Solid from every side.
@@ -26,12 +26,12 @@ export class QuestionBlock extends Phaser.Physics.Arcade.Sprite {
     private readonly inBossArena: boolean,
     refillMs?: number,
   ) {
-    super(scene, x, y, 'block-question');
+    super(scene, x, y, contains === 'galactic' ? 'block-galactic' : 'block-question');
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
     this.contains = contains;
     this.homeY = y;
-    this.refillMs = contains === 'oneup' ? undefined : refillMs;
+    this.refillMs = contains === 'oneup' || contains === 'galactic' ? undefined : refillMs;
     this.setDepth(6);
   }
 
@@ -50,10 +50,12 @@ export class QuestionBlock extends Phaser.Physics.Arcade.Sprite {
     if (this.spent) return null;
     this.spent = true;
     this.bumps += 1;
-    this.setTexture('block-used');
+    this.setTexture(this.contains === 'galactic' ? 'block-galactic-used' : 'block-used');
     const mode = getMode();
     let resolved: PowerUpKind;
-    if (!this.inBossArena && this.contains !== 'coin' && this.contains !== 'oneup' &&
+    if (this.contains === 'galactic') {
+      resolved = rollGalacticPowerUp();
+    } else if (!this.inBossArena && this.contains !== 'coin' && this.contains !== 'oneup' &&
         this.contains !== 'kittySuit' && Math.random() < BLUE_HEART.blockChance) {
       resolved = 'blueHeart';
     } else if (this.contains === 'random' || !powerUpAllowed(this.contains, mode)) {

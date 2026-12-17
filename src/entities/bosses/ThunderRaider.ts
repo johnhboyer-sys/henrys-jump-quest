@@ -20,7 +20,7 @@ export class ThunderRaider extends BossBase {
   }
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    if (!this.active || this.isDead || this.scene.time.paused) return;
+    if (!this.active || this.isDead || this.galacticFrozen || this.scene.time.paused) return;
     (this.body as Phaser.Physics.Arcade.Body).setVelocityY((this.anchorY + Math.sin(time / 750) * 25 - this.y) * 3); // placeholder: not Henry's number
   }
   protected pickAttack(): string { return ['summon', 'cloud', 'lightning'][this.turn++ % 3]; } // placeholder: not Henry's number

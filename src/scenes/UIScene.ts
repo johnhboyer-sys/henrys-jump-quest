@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { VIEW } from '../config/game';
-import { POWERUPS, type PowerUpKind } from '../config/powerups';
+import { GALACTIC, GALACTIC_CHOICES, POWERUPS, type GalacticChoice, type GalacticColour, type PowerUpKind } from '../config/powerups';
 import { SKINS, SKINS_CONFIG, type SkinId } from '../config/skins';
 import { availableSkins, loadSave } from '../systems/SaveSystem';
 import { resetTouchInput, touchEnabled, touchInput } from '../systems/TouchInput';
@@ -10,6 +10,10 @@ interface HudData {
   coins: number;
   held: PowerUpKind | null;
   charges: number;
+  nextGalacticColour: GalacticColour | null;
+  galacticForm: boolean;
+  galacticHp: number;
+  galacticHealthSeconds: number;
   deaths: number;
   lives: number;
   form: 'none' | 'star' | 'mushroom';
@@ -57,6 +61,7 @@ interface CompleteData {
 /** The handful of GameScene methods this UI drives touch/tap input through —
  * always the same path a keyboard press would take. */
 type GameSceneLike = Phaser.Scene & {
+  chooseGalacticPower?: (kind: GalacticChoice) => void;
   requestPause?: () => void;
   requestResume?: () => void;
   restartLevel?: () => void;
@@ -93,6 +98,10 @@ export class UIScene extends Phaser.Scene {
   private skinInfoText!: Phaser.GameObjects.Text;
   private modeTagText!: Phaser.GameObjects.Text;
   private powerStackText!: Phaser.GameObjects.Text;
+  private galacticPicker: Phaser.GameObjects.GameObject[] = [];
+  private galacticKeyHandler?: (ev: KeyboardEvent) => void;
+  private galacticHealthBar!: Phaser.GameObjects.Graphics;
+  private galacticHealthText!: Phaser.GameObjects.Text;
   private pauseCard?: Phaser.GameObjects.Container;
   private pauseExtras: Phaser.GameObjects.GameObject[] = [];
   private pauseDigitHandler?: (ev: KeyboardEvent) => void;
@@ -102,6 +111,10 @@ export class UIScene extends Phaser.Scene {
     coins: 0,
     held: null,
     charges: 0,
+    nextGalacticColour: null,
+    galacticForm: false,
+    galacticHp: 0,
+    galacticHealthSeconds: 0,
     deaths: 0,
     lives: 5,
     form: 'none',
@@ -206,6 +219,12 @@ export class UIScene extends Phaser.Scene {
       })
       .setDepth(2);
 
+    // placeholder: not Henry's number (health HUD layout and colors).
+    this.galacticHealthBar = this.add.graphics().setDepth(1);
+    this.galacticHealthText = this.add.text(28, 69, '', {
+      fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#180d31', strokeThickness: 3,
+    }).setDepth(2).setVisible(false);
+
     // Nearly Impossible's tag, and God Tom's stack counter.
     this.modeTagText = this.add
       .text(VIEW.width / 2, 14, 'NEARLY IMPOSSIBLE', {
@@ -258,6 +277,8 @@ export class UIScene extends Phaser.Scene {
       this.showPause(d.levelName, d.levelId),
     );
     game.events.on('resume', () => this.hidePause());
+    game.events.on('galacticPicker', (form: 'star' | 'mushroom') => this.showGalacticPicker(form));
+    game.events.on('galacticPickerClose', () => this.hideGalacticPicker());
     game.events.on('holeWin', (d: HoleEndData) => this.showHoleEnd(true, d.originLevelId));
     game.events.on('holeLose', (d: HoleEndData) => this.showHoleEnd(false, d.originLevelId));
     // The hole's boss picker covers the screen like a card: no game buttons under it.
@@ -274,6 +295,9 @@ export class UIScene extends Phaser.Scene {
       game.events.off('gameover');
       game.events.off('pause');
       game.events.off('resume');
+      game.events.off('galacticPicker');
+      game.events.off('galacticPickerClose');
+      this.hideGalacticPicker(false);
       game.events.off('holeWin');
       game.events.off('holeLose');
     });
@@ -456,7 +480,8 @@ export class UIScene extends Phaser.Scene {
 
     this.scoreText.setText(`SCORE ${score}`);
     this.coinText.setText(`COINS ${coins}`);
-    this.livesText.setText(`LIVES ${'♥'.repeat(Math.max(0, Math.min(6, this.hud.lives)))}`);
+    const lives = this.hud.lives;
+    this.livesText.setText(`LIVES ${lives > 6 ? `♥ ×${lives}` : '♥'.repeat(Math.max(0, lives))}`);
 
     const bits = [`Skin: ${this.hud.skinLabel}`];
     if (this.hud.attackHint) bits.push(this.hud.attackHint);
@@ -468,13 +493,18 @@ export class UIScene extends Phaser.Scene {
 
     if (held) {
       const def = POWERUPS[held];
-      this.powerIcon.setTexture(def.texture).setVisible(true).setScale(0.85);
+      const colour = this.hud.nextGalacticColour;
+      this.powerIcon.setTexture(colour ? `proj-galactic-${colour}` : def.texture).setVisible(true).setScale(0.85);
+      this.powerText.setFontSize(held === 'superSword' || held === 'galacticCloud' ? 13 : 15); // placeholder: not Henry's number
       this.powerText.setText(
-        held === 'fireball' || held === 'blueHeart' ? `${def.label}  x${charges}\n${def.hint}` : `${def.label}\n${def.hint}`,
+        colour ? `Galactic Fireball\nx${charges} · ${colour} next\n${def.hint}` :
+          held === 'galacticCloud' ? `Galactic Cloud\n${Math.ceil(charges / 1000)}s float left\n${def.hint}` :
+          held === 'superSword' ? `Super Duper\nDuper Sword\n${def.hint}` :
+          held === 'fireball' || held === 'blueHeart' ? `${def.label}  x${charges}\n${def.hint}` : `${def.label}\n${def.hint}`,
       );
     } else {
       this.powerIcon.setVisible(false);
-      this.powerText.setText('No power-up\nfind a ? block');
+      this.powerText.setFontSize(15).setText('No power-up\nfind a ? block');
     }
 
     // Transformation countdown.
@@ -484,11 +514,21 @@ export class UIScene extends Phaser.Scene {
       const frac = Phaser.Math.Clamp(this.hud.formMs / total, 0, 1);
       this.formBar.fillStyle(0x000000, 0.4);
       this.formBar.fillRoundedRect(456, 92, 198, 24, 6);
-      this.formBar.fillStyle(this.hud.form === 'star' ? 0xffd12b : 0x8ef0a8, 1);
+      this.formBar.fillStyle(this.hud.galacticForm ? 0x9b62de : this.hud.form === 'star' ? 0xffd12b : 0x8ef0a8, 1);
       this.formBar.fillRect(460, 96, 190 * frac, 16);
       this.formText.setText(this.hud.formLabel).setVisible(true);
     } else {
       this.formText.setVisible(false);
+    }
+
+    const { galacticHp, galacticHealthSeconds } = this.hud;
+    this.galacticHealthBar.clear();
+    this.galacticHealthText.setVisible(galacticHp > 0);
+    if (galacticHp > 0) {
+      // placeholder: not Henry's number (bar layout and colors).
+      this.galacticHealthBar.fillStyle(0x201538, 0.9).fillRoundedRect(20, 66, 275, 24, 6);
+      this.galacticHealthBar.fillStyle(0x8c48d5).fillRoundedRect(20, 66, 275 * galacticHp / GALACTIC.hp, 24, 6);
+      this.galacticHealthText.setText(`Galactic HP ${galacticHp}/${GALACTIC.hp} · ${galacticHealthSeconds}s`);
     }
 
     this.bossBar.clear();
@@ -509,6 +549,42 @@ export class UIScene extends Phaser.Scene {
 
     // The Attack button depends on the skin, which can change mid-level.
     this.refreshTouchControlVisibility();
+  }
+
+  private showGalacticPicker(form: 'star' | 'mushroom'): void {
+    this.setTouchControlsVisible(false);
+    const game = this.scene.get('Game') as GameSceneLike;
+    const title = POWERUPS[form === 'star' ? 'galacticStar' : 'galacticMushroom'].label;
+    const choose = (kind: GalacticChoice) => game.chooseGalacticPower?.(kind);
+    // placeholder: not Henry's number (picker layout, depth and colors).
+    this.galacticPicker = [
+      this.add.rectangle(0, 0, VIEW.width, VIEW.height, 0x130c2a, 0.88).setOrigin(0).setDepth(55),
+      this.add.text(VIEW.width / 2, 180, title, {
+        fontFamily: FONT, fontSize: '34px', color: '#d7b1ff',
+      }).setOrigin(0.5).setDepth(56),
+      this.add.text(VIEW.width / 2, 232, 'Choose a power-up', {
+        fontFamily: FONT, fontSize: '22px', color: '#ffffff',
+      }).setOrigin(0.5).setDepth(56),
+      ...GALACTIC_CHOICES.flatMap((kind, i) => this.addTapButton(
+        VIEW.width / 2, 310 + i * 76, 390, 58, `${i + 1}  ${POWERUPS[kind].label}`, () => choose(kind),
+      )),
+    ];
+    this.galacticKeyHandler = (event) => {
+      if (event.repeat) return;
+      const kind = GALACTIC_CHOICES[Number(event.key) - 1];
+      if (kind) choose(kind);
+    };
+    this.input.keyboard?.on('keydown', this.galacticKeyHandler);
+  }
+
+  private hideGalacticPicker(restoreTouch = true): void {
+    if (this.galacticKeyHandler) this.input.keyboard?.off('keydown', this.galacticKeyHandler);
+    this.galacticKeyHandler = undefined;
+    for (const obj of this.galacticPicker) {
+      if (obj.scene) obj.destroy();
+    }
+    this.galacticPicker = [];
+    if (restoreTouch) this.setTouchControlsVisible(true);
   }
 
   /** The pause card. ESC closes it; Q leaves the level. Tapping RESUME,
