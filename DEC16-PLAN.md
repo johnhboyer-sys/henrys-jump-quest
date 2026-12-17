@@ -81,10 +81,10 @@ Placement: Skeleton, Spider and Black Widow go in every level, 1–2 of each in 
 - After the cake: a shop selling every skin with a birthday hat on, 200 coins each (placeholder). Coins are the real shop money already.
 - Finishing returns you to the level you found the cake in, at the spot where you found the cake.
 
-## Phase 6 — Art
+## Phase 6 — Art (narrowed by Henry, 2026-12-16 evening)
 
-- Tom skin: super buff, giant jaw (Giga Chad). Look only; stats unchanged. Tom asked for this himself.
-- Make everything look like good pixel art. Sprites are drawn in code in `src/scenes/BootScene.ts` and `src/scenes/ExpansionArt.ts`; redraw them on a pixel grid.
+- Redraw the **bosses only** so they look good, as pixel art: Shellcracker, Galactic Raider, Shellcracker's Mom, Kitty Raider, Shellcracker's Dad, Gardener Shellcracker, Thunder Raider, Gigalith, Birthday Cake. Enemies, players, items and backgrounds keep their current art (Henry).
+- Tom skin: super buff, giant jaw (Giga Chad). Look only; stats unchanged. Tom asked for this himself; John kept it.
 
 ## Still for Henry (placeholders above stand until he answers)
 
