@@ -52,6 +52,12 @@ export class Spider extends Enemy {
     (this.body as Phaser.Physics.Arcade.Body).setAllowGravity(true);
   }
 
+  override preUpdate(time: number, delta: number): void {
+    super.preUpdate(time, delta);
+    // Picked up by God Tom: let go of the string.
+    if (this.hanging && this.held) this.drop();
+  }
+
   override die(): void {
     this.thread?.destroy();
     this.thread = undefined;

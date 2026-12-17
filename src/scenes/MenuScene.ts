@@ -49,9 +49,9 @@ export class MenuScene extends Phaser.Scene {
     // Dark glass behind the mode switch and level list, so they stay easy to read.
     const glass = this.add.graphics().setDepth(-5);
     glass.fillStyle(0x0b1020, 0.55);
-    glass.fillRoundedRect(cx - 430, 108, 860, 356, 16); // covers the 3-column, 7-row list
+    glass.fillRoundedRect(cx - 620, 108, 1240, 356, 16); // covers the 3-column, 7-row list
     glass.lineStyle(2, 0xffffff, 0.16);
-    glass.strokeRoundedRect(cx - 429, 109, 858, 354, 15);
+    glass.strokeRoundedRect(cx - 619, 109, 1238, 354, 15);
 
     // Cast members, standing about on the title screen.
     this.add.image(150, 640, 'enemy-mushroom').setOrigin(0.5, 1);

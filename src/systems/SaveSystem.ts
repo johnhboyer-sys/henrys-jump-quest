@@ -127,8 +127,12 @@ export function recordLevelClear(levelId: number, score: number, coins: number):
   save.totalCoins += coins;
   // Shop buys are used up by finishing a level, never by quitting one.
   save.nextHeld = null;
-  save.starLevels = Math.max(0, save.starLevels - 1);
-  save.mushroomLevels = Math.max(0, save.mushroomLevels - 1);
+  // Nearly Impossible never applies a bought Star or Mushroom, so an old
+  // save's leftover credits are not spent there.
+  if (getMode() === 'normal') {
+    save.starLevels = Math.max(0, save.starLevels - 1);
+    save.mushroomLevels = Math.max(0, save.mushroomLevels - 1);
+  }
   // Every active rental counts down by one, regardless of which skin was
   // actually worn this level — tracking per-skin play-time is more machinery
   // than a kid's shop needs.

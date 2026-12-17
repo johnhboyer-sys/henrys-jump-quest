@@ -8,6 +8,7 @@
 import { FLOOR_Y, type LevelDef } from './levels';
 import { MOO_MOO, type GameMode } from './game';
 import type { BossDef } from './bosses';
+import { hasFixedHardModeHits, nearlyImpossibleBoss } from './hardMode';
 
 /**
  * Flat arena, a little dodge furniture, four refilling power-up blocks and
@@ -35,7 +36,8 @@ export function mooMooArena(bossId: string): LevelDef {
       // All within 900px of the boss, so GameScene's existing arena-refill
       // rule (`buildTerrain`) makes every one of these refill on its own.
       { x: 1500, y: 340, contains: 'fireball' },
-      { x: 2000, y: bossId === 'gigalith' ? 500 : 340, contains: 'fireball' }, // placeholder: not Henry's number (Gigalith refill height)
+      // Low enough to bump from the floor, so a kid without a Cloud can always restock.
+      { x: 2000, y: 500, contains: 'fireball' }, // placeholder: not Henry's number
       { x: 1100, y: 200, contains: 'star' },
       { x: 1750, y: 200, contains: 'fireball' },
       ...(bossId === 'gigalith' ? [{ x: 1660, y: 500, contains: 'blueHeart' as const }] : []), // placeholder: not Henry's number
@@ -53,7 +55,8 @@ export function mooMooArena(bossId: string): LevelDef {
  * kill). In Nearly Impossible the boss keeps its base stats.
  */
 export function weakenHoleBoss(def: BossDef, mode: GameMode): BossDef {
-  if (mode === 'nearlyImpossible') return def;
+  // Henry's 39 hits for Shellcracker and Galactic Raider hold in the hole too.
+  if (mode === 'nearlyImpossible') return hasFixedHardModeHits(def) ? nearlyImpossibleBoss(def) : def;
   const hp = MOO_MOO.normalHoleBossHp;
   const hitsToKill = Math.max(MOO_MOO.minHitsToKill, Math.round(def.hitsToKill * (hp / def.hp)));
   return { ...def, hp, hitsToKill };

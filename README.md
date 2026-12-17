@@ -215,7 +215,9 @@ purely decoration and a trigger). Stand on it and press ↓ to drop in. Pick
 any boss you have already beaten in the current mode with ↑ ↓ and ENTER (or a
 click); ESC climbs back out. In Normal mode, the rematch boss has 1000 HP
 and a reduced hit count (minimum 6 hits). In Nearly Impossible, it uses
-the HP and hit count of the original Normal-mode boss fight.
+the HP and hit count of the original Normal-mode boss fight, except
+Shellcracker and Galactic Raider, which take 39 hits. A fireball block near
+the boss sits low enough to bump from the floor.
 Winning drops you back into the level you came from, 200px before its goal
 flag, so touching the flag clears the level the normal way — the hole can
 never be used to skip a boss level, because it only ever exists on normal

@@ -56,7 +56,7 @@ Placement: Skeleton, Spider and Black Widow go in every level, 1–2 of each in 
 
 ## Phase 3 — Galactic question blocks and power-ups (both modes)
 
-- Starry-night question block, one per boss level, inside the arena. Refills like arena blocks do (placeholder).
+- Starry-night question block, one per boss level, inside the arena. Pays once per attempt and does not refill (changed after review: refilling let a kid farm it).
 - Roll: 1% Super Duper Duper Sword, 1% galactic health bar, 98% split evenly over the five galactic power-ups.
 - **Super Duper Duper Sword**: one hit beats a boss (Henry). Held power-up, ↓ swings, lasts until the level ends or you die (placeholder). Art: purple blade with a diagonal orange-and-blue swirl, purple guard, brown and orange striped handle with a thin purple band (Henry picked his drawing's handle), purple knob.
 - **Galactic health bar**: 100 HP for 60 seconds. While it is up, hits take their old HP damage instead of a life. If it empties, you lose one life and it ends (placeholder).

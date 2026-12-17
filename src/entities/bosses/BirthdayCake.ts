@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { BossBase, type TelegraphSpec } from './BossBase';
 import { ENEMY_PROJECTILE } from '../../config/enemies';
 
