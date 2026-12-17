@@ -185,6 +185,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return this.hp <= 0;
   }
 
+  despawn(): void {
+    this.starFlash?.stop();
+    this.powerIcon?.destroy();
+    this.destroy();
+  }
+
   /** Squash-and-vanish death. */
   die(): void {
     this.starFlash?.stop();

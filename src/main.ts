@@ -5,6 +5,7 @@ import { MenuScene } from './scenes/MenuScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { ShopScene } from './scenes/ShopScene';
+import { BirthdayScene } from './scenes/BirthdayScene';
 import { HoleScene } from './scenes/HoleScene';
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -34,7 +35,7 @@ const config: Phaser.Types.Core.GameConfig = {
   input: {
     activePointers: 4,
   },
-  scene: [BootScene, MenuScene, GameScene, UIScene, ShopScene, HoleScene],
+  scene: [BootScene, MenuScene, GameScene, UIScene, ShopScene, HoleScene, BirthdayScene],
 };
 
 const game = new Phaser.Game(config);

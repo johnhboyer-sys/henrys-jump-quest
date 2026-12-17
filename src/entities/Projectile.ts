@@ -13,6 +13,8 @@ export interface ProjectileOptions {
   vy: number;
   /** Arc under gravity, or fly straight. */
   gravity?: number;
+  /** Use gravity as the total acceleration instead of adding world gravity. */
+  localGravityOnly?: boolean;
   /** Bounce off floors instead of dying on them. 0 = no bounce. */
   bounce?: number;
   lifetimeMs?: number;
@@ -63,7 +65,8 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     body.enable = true;
     body.reset(x, y);
     body.setAllowGravity((opts.gravity ?? 0) > 0);
-    body.setGravityY(opts.gravity ?? 0);
+    const worldGravity = opts.localGravityOnly ? body.world.gravity.y : 0;
+    body.setGravityY((opts.gravity ?? 0) - worldGravity);
     body.setVelocity(opts.vx, opts.vy);
     body.setCircle(Math.max(6, (this.width * (opts.scale ?? 1)) / 2 - 2));
     body.setOffset(0, 0);

@@ -15,6 +15,57 @@ export function makeExpansionArt(scene: Phaser.Scene): void {
     g.destroy();
   }
 
+  // placeholder: not Henry's number (cake, hat and candy geometry)
+  const drawCake = (g: Phaser.GameObjects.Graphics) => {
+    g.fillStyle(0x792855).fillRoundedRect(2, 90, 180, 66, 14);
+    g.fillStyle(0xeb7b95).fillRoundedRect(7, 87, 170, 60, 11);
+    g.fillStyle(0xfcba83).fillRect(7, 117, 170, 10);
+    g.fillStyle(0xa23973).fillRoundedRect(22, 47, 140, 56, 12);
+    g.fillStyle(0xffd3df).fillRoundedRect(21, 47, 142, 28, 10);
+    g.fillStyle(0xffedf1).fillRoundedRect(6, 85, 172, 19, 9);
+    for (let x = 18; x < 172; x += 22) {
+      g.fillCircle(x, 103, 7);
+      g.fillStyle(0xffedf1);
+    }
+    const colours = [0xff597b, 0x53d8e0, 0x9e6afa, 0xff8c45, 0x6bdd73];
+    for (const [i, colour] of colours.entries()) {
+      const x = 41 + i * 25;
+      g.fillStyle(colour).fillRoundedRect(x, 22, 9, 34, 3);
+      g.fillStyle(0xfff0bf).fillRect(x, 35, 9, 5);
+      g.fillStyle(0xff9838).fillEllipse(x + 4, 15, 10, 19);
+      g.fillStyle(0xffe969).fillEllipse(x + 4, 17, 5, 10);
+    }
+    g.fillStyle(0x472542).fillCircle(70, 72, 6).fillCircle(115, 72, 6);
+    g.fillRoundedRect(82, 76, 20, 10, 5);
+    g.fillStyle(0xff738a).fillEllipse(92, 84, 13, 5);
+  };
+  tex('boss-birthdayCake', 184, 156, drawCake);
+  tex('birthday-cake', 44, 38, (g) => {
+    g.fillStyle(0x792855).fillRoundedRect(1, 20, 42, 17, 5);
+    g.fillStyle(0xeb7b95).fillRoundedRect(3, 18, 38, 16, 4);
+    g.fillStyle(0xffe1ed).fillRoundedRect(3, 16, 38, 9, 4);
+    g.fillStyle(0xfcba83).fillRect(3, 29, 38, 3);
+    for (let x = 10; x <= 34; x += 8) {
+      g.fillStyle(0x6852c8).fillRect(x - 1, 8, 3, 10);
+      g.fillStyle(0xffac3e).fillEllipse(x, 5, 5, 8);
+    }
+  });
+  tex('birthday-hat', 28, 28, (g) => {
+    g.fillStyle(0x682455).fillTriangle(2, 25, 12, 3, 27, 25);
+    g.fillStyle(0xfc537e).fillTriangle(4, 24, 12, 5, 25, 24);
+    g.fillStyle(0xffd75a).fillTriangle(8, 15, 15, 11, 19, 17);
+    g.fillStyle(0x72e6e9).fillTriangle(5, 23, 20, 17, 24, 23);
+    g.fillStyle(0xfff3b0).fillCircle(12, 4, 4);
+    g.fillRoundedRect(3, 23, 23, 4, 2);
+  });
+  [0xff4f64, 0xff9c42, 0xffda43, 0x54cf67, 0xa382ff].forEach((colour, i) => {
+    tex(`proj-skittle-${i}`, 16, 16, (g) => {
+      g.fillStyle(0x532b5b).fillCircle(8, 8, 8);
+      g.fillStyle(colour).fillCircle(8, 8, 6);
+      g.fillStyle(0xffffff, 0.8).fillEllipse(6, 5, 5, 3);
+    });
+  });
+
   // placeholder: not Henry's number (knight, sword and stone tile geometry)
   tex('boss-gigalith', 174, 154, (g) => {
     g.fillStyle(0x363342).fillTriangle(21, 133, 42, 55, 79, 143);
@@ -495,5 +546,31 @@ export function makeExpansionArt(scene: Phaser.Scene): void {
     g.fillRoundedRect(5, 5, 34, 16, 2);
     g.fillStyle(0x2a2a33, 1);
     g.fillRoundedRect(0, 24, 44, 6, 2);
+  });
+}
+
+
+/** Keep the hat on the head through bobbing, flips, jumps and spins. */
+export function addBirthdayHat(
+  source: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image,
+  wearing: () => boolean = () => true,
+): void {
+  const scene = source.scene;
+  const hat = scene.add.image(source.x, source.y, 'birthday-hat').setOrigin(0.5, 1).setDepth(source.depth + 1); // placeholder: not Henry's number (hat anchor)
+  const sync = () => {
+    if (hat.depth !== source.depth + 1) hat.setDepth(source.depth + 1);
+    const offset = (5 - source.displayOriginY) * source.scaleY; // placeholder: not Henry's number (brim overlaps the head)
+    hat.setPosition(source.x - Math.sin(source.rotation) * offset, source.y + Math.cos(source.rotation) * offset)
+      .setRotation(source.rotation)
+      .setScale(source.scaleX, source.scaleY)
+      .setFlipX(source.flipX)
+      .setAlpha(source.alpha)
+      .setVisible(source.visible && wearing());
+  };
+  sync();
+  scene.events.on(Phaser.Scenes.Events.POST_UPDATE, sync);
+  source.once(Phaser.GameObjects.Events.DESTROY, () => {
+    scene.events.off(Phaser.Scenes.Events.POST_UPDATE, sync);
+    hat.destroy();
   });
 }

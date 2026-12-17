@@ -483,11 +483,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     body.setAcceleration(0, 0);
     body.enable = true;
     this.frozenUntil = -Infinity;
-    this.respawnGraceUntil = this.scene.time.now + PLAYER.respawnInvulnMs;
-    this.invulnUntil = this.respawnGraceUntil;
+    this.grantRespawnGrace();
     this.airJumpsLeft = this.airJumpAllowance;
     this.jumpCutUsed = true;
     if (this.boughtForm) this.transform(this.boughtForm, BOUGHT_FORM_MS);
+  }
+
+  grantRespawnGrace(): void {
+    const { now, startTime } = this.scene.time;
+    this.respawnGraceUntil = Math.max(now, startTime) + PLAYER.respawnInvulnMs;
+    this.invulnUntil = this.respawnGraceUntil;
   }
 
   /**

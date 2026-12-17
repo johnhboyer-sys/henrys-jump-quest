@@ -21,6 +21,9 @@ export function buildBackdrop(scene: Phaser.Scene, level: LevelDef): void {
     case 'storm':
       stormBackdrop(scene, w);
       break;
+    case 'party':
+      partyBackdrop(scene, w);
+      break;
     case 'castle':
       castleBackdrop(scene, w);
       break;
@@ -280,5 +283,27 @@ function castleBackdrop(scene: Phaser.Scene, w: number): void {
     hall.fillStyle(0xffd477).fillTriangle(x + 1, 365, x + 16, 365, x + 9, 346);
     hall.fillStyle(0x27262c).fillRect(x + 3, 370, 10, 25);
     hall.fillStyle(0x8d7c66).fillRect(x - 7, 366, 30, 6);
+  }
+}
+
+
+// placeholder: not Henry's number (party backdrop palette, spacing and shapes)
+function partyBackdrop(scene: Phaser.Scene, w: number): void {
+  sky(scene, [[0x693ea8, 0], [0x9a50b0, 0], [0xba60bd, 0], [0xdb83cc, 0]]);
+  humps(scene, w, 0x944ca4, 650, 155, 220, 0.27, -92);
+  const g = scene.add.graphics().setScrollFactor(0.48).setDepth(-85);
+  const colours = [0xffc959, 0x59e0d9, 0xff93be, 0xacf181];
+  const span = w * 0.48 + VIEW.width;
+  for (let x = 0, i = 0; x < span; x += 92, i++) {
+    const y = 62 + Math.sin(i * 0.55) * 33;
+    g.lineStyle(3, 0xffebdf, 0.8).lineBetween(x, y, x + 92, 62 + Math.sin((i + 1) * 0.55) * 33);
+    g.fillStyle(colours[i % colours.length]).fillTriangle(x, y, x + 31, y + 7, x + 10, y + 34);
+    if (i % 2 === 0) {
+      const balloonY = 260 + (i * 53) % 190;
+      g.lineStyle(2, 0xffebdf, 0.85).lineBetween(x + 25, balloonY + 23, x + 34, balloonY + 84);
+      g.fillEllipse(x + 25, balloonY, 41, 53);
+      g.fillTriangle(x + 25, balloonY + 23, x + 20, balloonY + 31, x + 30, balloonY + 31);
+      g.fillStyle(0xffffff, 0.62).fillEllipse(x + 16, balloonY - 10, 10, 17);
+    }
   }
 }

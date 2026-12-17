@@ -79,7 +79,7 @@ Placement: Skeleton, Spider and Black Widow go in every level, 1–2 of each in 
 - Only while wearing the Tom skin. On a normal level, 1 in 20 (placeholder) a birthday cake is hidden somewhere off the main path. Touch it → bonus world.
 - Two bonus levels (placeholder) where every enemy wears a party hat and coins are three times as thick (placeholder), then the boss: a giant birthday cake that throws Skittles, 30 hits (Henry).
 - After the cake: a shop selling every skin with a birthday hat on, 200 coins each (placeholder). Coins are the real shop money already.
-- Finishing returns you to the level you found the cake in, at its goal.
+- Finishing returns you to the level you found the cake in, at the spot where you found the cake.
 
 ## Phase 6 — Art
 

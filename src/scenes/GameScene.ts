@@ -14,13 +14,15 @@ import {
   GOD_TOM,
   MOO_MOO,
 } from '../config/game';
-import { DEATH_Y, FLOOR_Y, getLevel, LEVELS, type EnemySpawn, type LevelDef, type PlatformDef } from '../config/levels';
+import { DEATH_Y, FLOOR_Y, getLevel, LEVELS, type CoinDef, type EnemySpawn, type LevelDef, type PlatformDef } from '../config/levels';
 import {
   GALACTIC, GALACTIC_CHOICES, powerUpAllowed, POWERUPS, type GalacticChoice, type GalacticColour, type PowerUpKind,
 } from '../config/powerups';
 import { BOUGHT_FORM_MS } from '../config/shop';
 import { BOSSES, GIGALITH_ATTACKS, type BossDef } from '../config/bosses';
 import { nearlyImpossible, nearlyImpossibleBoss } from '../config/hardMode';
+import { BIRTHDAY, birthdayLevel, cakeCoin, cakeReturnSpot, type BirthdayRun } from '../config/birthday';
+import { addBirthdayHat } from './ExpansionArt';
 import { mooMooArena, weakenHoleBoss } from '../config/mooMoo';
 import { getMode } from '../systems/ModeSystem';
 import { clearTouchTaps, resetTouchInput, touchInput } from '../systems/TouchInput';
@@ -42,6 +44,8 @@ import {
   recordLevelClear,
   loadSave,
   bankOneUp,
+  bankBirthdayCoins,
+  wearsBirthdayHat,
   penaliseRunOut,
   spendOneUp,
   availableSkins,
@@ -57,6 +61,11 @@ interface GameSceneData {
   /** Set when returning from a WON hole fight: spawn 200px before the goal
    * instead of at the level's own start, so touching it clears the level. */
   spawnNearGoal?: boolean;
+  returningFromHole?: boolean;
+  /** Undefined on fresh entry, null after a roll with no cake. */
+  cakeSpot?: CoinDef | null;
+  birthday?: BirthdayRun;
+  returningFromBirthday?: boolean;
 }
 
 /** No more than this many ordinary enemies (minions included) alive at once. */
@@ -89,6 +98,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   /** Set when this run is a Moo Moo Hole rematch rather than a real level. */
   private isHoleFight = false;
+  private birthday?: BirthdayRun;
+  private returningFromBirthday = false;
+  private returningFromHole = false;
+  private cakeSpot: CoinDef | null | undefined;
+  private birthdayCake?: Phaser.Physics.Arcade.Image;
   /** The normal level to return to once a hole fight ends, win or lose. */
   private originLevelId = 1;
   /** True while the hole's boss picker is open, so ESC does not also toggle pause. */
@@ -142,15 +156,23 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   init(data: GameSceneData): void {
     this.originLevelId = data.levelId ?? 1;
     this.isHoleFight = !!data.holeBossId;
+    this.birthday = data.birthday;
+    this.returningFromBirthday = !!data.returningFromBirthday;
+    this.returningFromHole = !!data.returningFromHole;
+    this.cakeSpot = data.cakeSpot;
+    this.birthdayCake = undefined;
 
-    let level = this.isHoleFight ? mooMooArena(data.holeBossId!) : getLevel(this.originLevelId);
+    let level = this.birthday ? birthdayLevel(this.birthday.stage)
+      : this.isHoleFight ? mooMooArena(data.holeBossId!) : getLevel(this.originLevelId);
     // Nearly Impossible's level changes never touch the hole's own arena —
     // section C spells out its own (weaker) boss-HP rule instead.
-    if (!this.isHoleFight && getMode() === 'nearlyImpossible') level = nearlyImpossible(level);
+    if (!this.birthday && !this.isHoleFight && getMode() === 'nearlyImpossible') level = nearlyImpossible(level);
     // Always work from a copy — LEVELS' entries are shared, mutable-in-place
     // config, and spawnNearGoal below needs to move the start point.
     level = { ...level, playerStart: { ...level.playerStart } };
-    if (!this.isHoleFight && data.spawnNearGoal && level.goal) {
+    if (this.returningFromBirthday && this.cakeSpot) {
+      level.playerStart = cakeReturnSpot(level, this.cakeSpot) ?? level.playerStart;
+    } else if (!this.isHoleFight && data.spawnNearGoal && level.goal) {
       level.playerStart = { x: level.goal.x - MOO_MOO.returnBeforeGoalPx, y: level.goal.y };
     }
     this.level = level;
@@ -187,7 +209,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     const save = loadSave();
     // A fresh stock of lives per attempt, plus anything banked from a boss.
-    this.livesLeft = LIVES.perAttempt + save.oneUps;
+    this.livesLeft = this.birthday?.lives ?? LIVES.perAttempt + save.oneUps;
     this.bankedOneUps = save.oneUps;
   }
 
@@ -214,7 +236,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.enemyShots = this.physics.add.group({ classType: Projectile, runChildUpdate: false });
     this.backfireShots = this.physics.add.group({ classType: Projectile, runChildUpdate: false });
 
-    for (const c of level.coins) this.coins.add(new Coin(this, c.x, c.y));
     for (const t of level.icicles) this.traps.push(new IcicleTrap(this, t, this.spikes));
 
     for (const spawn of level.enemies) {
@@ -225,9 +246,32 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.respawnPoint = { ...level.playerStart };
     this.safeGround = { ...level.playerStart };
     const save = loadSave();
-    const avail = availableSkins(save, level.id);
+    const avail = availableSkins(save, this.birthday ? this.originLevelId : level.id);
     const startSkin: SkinId = avail.includes(save.skin) ? save.skin : 'tom';
     this.player = new Player(this, level.playerStart.x, level.playerStart.y, startSkin);
+    if (this.returningFromBirthday || this.returningFromHole) {
+      this.player.grantRespawnGrace();
+      this.clearReturnEnemies(level.playerStart);
+    }
+    if (save.partyHats.length) addBirthdayHat(this.player, () => wearsBirthdayHat(save, this.player.skin));
+
+    let cakeSpot: CoinDef | undefined;
+    if (!this.isHoleFight && !this.birthday && !this.returningFromBirthday) {
+      if (this.cakeSpot === undefined) {
+        const forceCake = new URLSearchParams(window.location.search).get('cake') === '1';
+        this.cakeSpot = cakeCoin(level, startSkin, forceCake) ?? null;
+      }
+      cakeSpot = level.coins.find((coin) => coin.x === this.cakeSpot?.x && coin.y === this.cakeSpot.y);
+    }
+    for (const coin of level.coins) {
+      if (coin !== cakeSpot) this.coins.add(new Coin(this, coin.x, coin.y));
+    }
+    if (cakeSpot) {
+      // placeholder: not Henry's number (use the coin's draw depth)
+      this.birthdayCake = this.physics.add.staticImage(cakeSpot.x, cakeSpot.y, 'birthday-cake')
+        .setDepth(8).setVisible(startSkin === 'tom');
+      this.physics.add.overlap(this.player, this.birthdayCake, () => this.enterBirthday());
+    }
     if (this.isHoleFight && level.boss && BOSSES[level.boss.id]?.primroseOnly && avail.includes('primrose')) {
       this.player.setSkin('primrose');
     }
@@ -238,7 +282,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // in is the level's starting power-up (or one bought in the shop, which
     // takes its place) and any Star or Mushroom bought to last whole levels.
     this.player.clearForm();
-    const held = save.nextHeld ?? level.startingPowerUp;
+    const held = this.birthday ? level.startingPowerUp : save.nextHeld ?? level.startingPowerUp;
     if (held && powerUpAllowed(held, getMode())) this.player.give(held);
     if (getMode() === 'normal') {
       this.player.boughtForm = save.mushroomLevels > 0 ? 'mushroom' : save.starLevels > 0 ? 'star' : null;
@@ -251,8 +295,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // Moo Moo Hole: at the start of a normal level you have already beaten (in
     // this mode's save), never in a boss one. John: it is a shortcut through a
     // level you have done before, not a way past a new one.
-    if (!this.isHoleFight && !level.boss && save.clearedLevel >= level.id) {
-      this.hole = new MooMooHole(this, level.playerStart.x + MOO_MOO.holeOffsetX, FLOOR_Y);
+    if (!this.birthday && !this.isHoleFight && !level.boss && save.clearedLevel >= level.id) {
+      const startX = this.returningFromBirthday ? getLevel(this.originLevelId).playerStart.x : level.playerStart.x;
+      this.hole = new MooMooHole(this, startX + MOO_MOO.holeOffsetX, FLOOR_Y);
     }
 
     if (level.boss) {
@@ -272,8 +317,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     // The UI scene boots a frame later, so it asks for the HUD once it is
     // listening rather than relying on an emit that would arrive too early.
-    this.events.on('ui-ready', () => this.emitHud());
-    this.scene.launch('UI', { levelName: `${level.id}. ${level.name}`, levelId: level.id });
+    this.events.once('ui-ready', () => this.emitHud());
+    this.scene.launch('UI', {
+      levelName: this.birthday ? level.name : `${level.id}. ${level.name}`,
+    });
     this.emitHud();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -281,6 +328,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       this.galacticPicker = null;
       this.galacticFreezes.clear();
       this.galacticHealthTimer = undefined;
+      this.events.off('ui-ready');
       this.scene.stop('UI');
       // Never leave the hole picker running over a level that has gone.
       this.scene.stop('Hole');
@@ -496,7 +544,16 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // Not while the hole picker is open: it is a separate scene on top, and a
     // restart underneath it would leave the picker running.
     if (this.holeOpen) return;
-    this.scene.restart({ levelId: this.level.id });
+    if (this.birthday && this.finished) return;
+    if (this.isHoleFight) {
+      this.returnFromHole(false);
+      return;
+    }
+    this.scene.restart({
+      levelId: this.originLevelId,
+      birthday: this.birthday,
+      cakeSpot: this.returningFromBirthday ? null : this.cakeSpot,
+    });
   }
 
   /**
@@ -528,7 +585,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       // Tweens too: an enemy's attack can hang off a tween's onComplete (the
       // mushroom's squash tell fires its spore), and tweens ignore the clock.
       this.tweens.pauseAll();
-      this.events.emit('pause', { levelName: this.level.name, levelId: this.level.id });
+      this.events.emit('pause', { levelName: this.level.name, levelId: this.birthday ? this.originLevelId : this.level.id });
     } else {
       const pausedMs = Math.max(0, this.time.now - this.pausedAt);
       this.time.paused = false;
@@ -568,9 +625,24 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private addGalacticLives(): void {
     this.livesLeft += GALACTIC.oneUpLives;
-    this.bankedOneUps = bankOneUp(GALACTIC.oneUpLives).oneUps;
+    if (!this.birthday) this.bankedOneUps = bankOneUp(GALACTIC.oneUpLives).oneUps;
     this.score += SCORE.oneUp;
     this.flashBanner('GALACTIC 1-UP!');
+  }
+
+  private enterBirthday(): void {
+    if (!this.cakeSpot || this.finished || this.paused || !this.player.isAlive || this.player.skin !== 'tom') return;
+    this.finished = true;
+    play('power');
+    this.scene.start('Birthday', {
+      card: 'greeting', levelId: this.originLevelId, lives: this.livesLeft, cakeSpot: this.cakeSpot,
+    });
+  }
+
+  private bankBirthdayRun(): void {
+    if (!this.birthday) return;
+    bankBirthdayCoins(this.birthday.coins + this.coinsTaken);
+    this.birthday = undefined;
   }
 
   // -- Moo Moo Cow Mom Hole ---------------------------------------------------
@@ -609,7 +681,31 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   startHoleFight(bossId: string): void {
     this.time.paused = false;
     this.scene.stop('Hole');
-    this.scene.start('Game', { levelId: this.originLevelId, holeBossId: bossId });
+    this.scene.start('Game', {
+      levelId: this.originLevelId,
+      holeBossId: bossId,
+      cakeSpot: this.returningFromBirthday ? null : this.cakeSpot,
+    });
+  }
+
+  returnFromHole(won: boolean): void {
+    this.scene.start('Game', {
+      levelId: this.originLevelId,
+      returningFromHole: true,
+      spawnNearGoal: won,
+      cakeSpot: this.returningFromBirthday ? null : this.cakeSpot,
+    });
+  }
+
+  private clearReturnEnemies(spot: CoinDef): void {
+    const radius = 150; // placeholder: not Henry's number
+    for (const enemy of [...this.enemies.getChildren()] as Enemy[]) {
+      const body = enemy.body as Phaser.Physics.Arcade.Body;
+      body.updateFromGameObject();
+      const x = Phaser.Math.Clamp(spot.x, body.left, body.right);
+      const y = Phaser.Math.Clamp(spot.y, body.top, body.bottom);
+      if (Phaser.Math.Distance.Between(spot.x, spot.y, x, y) <= radius) enemy.despawn();
+    }
   }
 
   /** Pushes every absolute timestamp still ticking against the scene clock
@@ -630,6 +726,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   /** Called by the pause card when the player chooses to leave. */
   quitToMenu(): void {
+    this.bankBirthdayRun();
     this.time.paused = false;
     this.physics.world.resume();
     this.scene.stop('UI');
@@ -643,7 +740,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
    */
   trySwitchSkin(skinId: SkinId): { ok: boolean; reason?: string } {
     const save = loadSave();
-    if (!availableSkins(save, this.level.id).includes(skinId)) {
+    if (!availableSkins(save, this.birthday ? this.originLevelId : this.level.id).includes(skinId)) {
       return { ok: false, reason: "You don't have that skin." };
     }
     // Picking the skin you already wear changes nothing — and must not make
@@ -655,6 +752,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // Only God Tom can hold or throw an enemy, so a switch puts it down.
     this.dropCarriedEnemy();
     this.player.setSkin(skinId);
+    this.birthdayCake?.setVisible(skinId === 'tom');
     setSkin(skinId);
     this.emitHud();
     return { ok: true };
@@ -809,6 +907,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       enemy.attach(this);
       enemy.owner = owner;
       this.enemies.add(enemy);
+      if (this.birthday) addBirthdayHat(enemy);
     }
   }
 
@@ -934,7 +1033,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         break;
       case 'oneup':
         this.livesLeft += LIVES.oneUpValue;
-        this.bankedOneUps = bankOneUp().oneUps;
+        if (!this.birthday) this.bankedOneUps = bankOneUp().oneUps;
         this.score += SCORE.oneUp;
         this.flashBanner('1-UP!');
         break;
@@ -1725,11 +1824,17 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (this.finished) return;
     this.finished = true;
 
+    if (this.birthday) {
+      this.bankBirthdayRun();
+      this.scene.start('Birthday', { card: 'loss', levelId: this.originLevelId });
+      return;
+    }
+
     // The hole fight never re-locks anything — win or lose, it is just a
     // rematch. Losing sends the player back to the origin level's start.
     if (this.isHoleFight) {
       play('die');
-      this.events.emit('holeLose', { originLevelId: this.originLevelId });
+      this.events.emit('holeLose');
       return;
     }
 
@@ -1861,7 +1966,22 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // A hole fight never runs completeLevel: no coins, no best score, no
     // recordLevelClear — see completeHoleFight().
     this.clearPlantWalls();
-    this.boss.defeat(() => (this.isHoleFight ? this.completeHoleFight() : this.completeLevel(true)));
+    if (this.birthday) {
+      for (const shot of this.enemyShots.getChildren() as Projectile[]) shot.disable();
+    }
+    this.boss.defeat(() => {
+      if (this.birthday) {
+        this.coinsTaken += COIN_REWARD.boss;
+        this.bankBirthdayRun();
+        play('win');
+        this.scene.stop('UI');
+        this.scene.start('Birthday', { card: 'shop', levelId: this.originLevelId, cakeSpot: this.cakeSpot });
+      } else if (this.isHoleFight) {
+        this.completeHoleFight();
+      } else {
+        this.completeLevel(true);
+      }
+    });
   }
 
   /** Winning the hole fight: no rewards, just a small card, then back to the level. */
@@ -1869,7 +1989,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.player.setVelocity(0, 0);
     (this.player.body as Phaser.Physics.Arcade.Body).enable = false;
     play('win');
-    this.events.emit('holeWin', { originLevelId: this.originLevelId });
+    this.events.emit('holeWin');
   }
 
   /** Pops every live minion this boss spawned, each with a small puff. */
@@ -1894,6 +2014,21 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private completeLevel(wasBoss = false): void {
     if (!wasBoss && (this.paused || this.finished)) return;
+    if (this.birthday && this.birthday.stage < BIRTHDAY.bossStage) {
+      if (!this.player.isAlive) return;
+      this.finished = true;
+      play('win');
+      this.scene.restart({
+        levelId: this.originLevelId,
+        birthday: {
+          stage: this.birthday.stage + 1,
+          lives: this.livesLeft,
+          coins: this.birthday.coins + this.coinsTaken,
+        },
+        cakeSpot: this.cakeSpot,
+      });
+      return;
+    }
     this.finished = true;
     this.clearGalacticEffects();
     this.emitHud();
@@ -1959,7 +2094,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const attack = this.player.attackDef;
     this.events.emit('hud', {
       score: this.score,
-      coins: this.coinsTaken,
+      coins: (this.birthday?.coins ?? 0) + this.coinsTaken,
       held: this.hudHeld,
       charges: this.player.charges,
       nextGalacticColour: this.hudHeld === 'galacticFireball' ? this.player.nextGalacticColour : null,

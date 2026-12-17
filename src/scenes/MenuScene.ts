@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import { addBirthdayHat } from './ExpansionArt';
 import { VIEW } from '../config/game';
 import { LEVELS } from '../config/levels';
-import { loadSave, setSkin, availableSkins, type SaveData } from '../systems/SaveSystem';
+import { loadSave, setSkin, availableSkins, toggleBirthdayHat, wearsBirthdayHat, type SaveData } from '../systems/SaveSystem';
 import { toggleMute, isMuted, play } from '../systems/SoundSystem';
 import { SKINS, isGodSkin, type SkinId } from '../config/skins';
 import { getMode, setMode, type GameMode } from '../systems/ModeSystem';
@@ -17,6 +18,8 @@ export class MenuScene extends Phaser.Scene {
   private save!: SaveData;
   private skin: SkinId = 'tom';
   private hero!: Phaser.GameObjects.Image;
+  private hatButton!: Phaser.GameObjects.Rectangle;
+  private hatLabel!: Phaser.GameObjects.Text;
   private skinText!: Phaser.GameObjects.Text;
   private oneUpText!: Phaser.GameObjects.Text;
   private mode: GameMode = 'normal';
@@ -62,6 +65,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setScale(1.7)
       .setInteractive({ useHandCursor: true });
+    addBirthdayHat(this.hero, () => wearsBirthdayHat(this.save, this.skin));
     this.hero.on('pointerdown', () => this.swapSkin());
     this.tweens.add({
       targets: this.hero,
@@ -165,8 +169,16 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
     playBg.on('pointerdown', () => this.start());
 
+    // placeholder: not Henry's number (menu hat button size and position)
+    this.hatButton = this.add.rectangle(cx - 230, playY + 8, 214, 44, 0xffe27a, 0.18)
+      .setStrokeStyle(2, 0xffe27a, 0.6).setInteractive({ useHandCursor: true });
+    this.hatLabel = this.add.text(cx - 230, playY + 8, '', {
+      fontFamily: FONT, fontSize: '18px', color: '#ffe27a',
+    }).setOrigin(0.5);
+    this.hatButton.on('pointerdown', () => this.toggleHat());
+
     this.add
-      .text(cx, gridBottom + 104, '↑ ↓ choose level   ← → mode   ENTER start   S skin   M mute', {
+      .text(cx, gridBottom + 104, '↑ ↓ choose level   ← → mode   ENTER start   S skin   H hat   M mute', {
         fontFamily: FONT,
         fontSize: '16px',
         color: '#cfd9e8',
@@ -214,6 +226,7 @@ export class MenuScene extends Phaser.Scene {
     kb.on('keydown-ENTER', () => this.start());
     kb.on('keydown-SPACE', () => this.start());
     kb.on('keydown-S', () => this.swapSkin());
+    kb.on('keydown-H', () => this.toggleHat());
     kb.on('keydown-M', () => {
       toggleMute();
       this.refreshMute();
@@ -252,7 +265,17 @@ export class MenuScene extends Phaser.Scene {
     play('power');
   }
 
+  private toggleHat(): void {
+    if (!this.save.partyHats.includes(this.skin)) return;
+    this.save = toggleBirthdayHat(this.skin);
+    this.refreshSkin();
+    play('block');
+  }
+
   private refreshSkin(): void {
+    const ownedHat = this.save.partyHats.includes(this.skin);
+    this.hatButton.setVisible(ownedHat);
+    this.hatLabel.setVisible(ownedHat).setText(wearsBirthdayHat(this.save, this.skin) ? 'TAKE HAT OFF (H)' : 'PUT HAT ON (H)');
     const lost = isGodSkin(this.save.skin) && !this.availableForSelection().includes(this.save.skin);
     const lastId = LEVELS[LEVELS.length - 1].id;
     this.skinText.setText(

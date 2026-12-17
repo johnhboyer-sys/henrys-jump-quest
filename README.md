@@ -1,8 +1,8 @@
 # Jump Quest
 
 A 2D side-scrolling platformer built from Henry and Tom's brainstorm.
-Twenty-one levels, thirteen enemies, eight bosses, twelve playable
-skins, two difficulty modes and a bonus rematch hole.
+Twenty-one main levels, thirteen enemies, nine bosses, twelve playable
+skins, two difficulty modes, the Moo Moo rematch hole and a birthday bonus world.
 
 ## Run it
 
@@ -30,6 +30,7 @@ and open the "Network" URL it prints on the device instead of `localhost`.
 | ← → | Normal / Nearly Impossible (menu screen) |
 | S | Cycle skins (menu screen) |
 | M | Mute (menu screen) |
+| H | Put on or take off the selected skin’s birthday hat (menu screen) |
 
 ## Touch controls
 
@@ -219,6 +220,42 @@ ones. **Nothing about the hole touches the bank**: no coins, no best score,
 no `recordLevelClear`, just a small "YOU BEAT IT!" card before you return.
 Losing all your lives in the hole sends you back to the level's own start,
 no re-lock penalty.
+
+**Tom’s birthday bonus world** — when you start a normal level as plain Tom,
+both modes give one chance in 20 for a cake to replace a coin above a platform.
+Touch the cake, then choose **Continue** on the birthday card to enter Balloon
+Lane and Streamer Run. The courses have party hats on every enemy and three
+times the main levels’ average coin density. For testing, add `?cake=1` to
+force the cake on eligible level loads. If the URL has another flag already,
+add `&cake=1`.
+
+You carry your current lives through the courses and into the cake arena.
+Extra lives picked up there last for the bonus visit. The cake throws Skittles
+in arcs and spreads. Each hit normally costs one life. The cake has 3,000 HP
+and takes 30 ordinary hits in Normal, or 4,000 HP and 40 hits in Nearly
+Impossible. Fireballs, Primrose’s shots, yellow Galactic shots and star
+contact work as they do against other fireball-vulnerable bosses. The Super
+Duper Duper Sword beats it in one hit. The arena supplies refilling Fireball
+blocks and a Galactic block.
+
+After the fight, the birthday shop sells every skin with its hat for 200
+coins apiece. Each purchase permanently unlocks that skin and hat in the
+current mode and puts them on. Tap a skin’s card twice within three seconds
+to buy it, or select it with the arrows and press Space twice. The menu’s **Hat** button or **H** toggles the selected
+skin’s hat and saves the choice. The regular god-skin shop still sells the
+pair together.
+
+Bonus coins go to the bank when you reach the shop, run out of lives or quit.
+The cake pays the usual boss coin reward. Select **Done** or press Enter in
+the shop to return to the origin level at the spot where you found the cake.
+Running out of lives returns you to the origin level’s start with fresh lives
+and leaves the level unlocked. The return rebuilds the origin level, as the
+Moo Moo Hole does. The bonus world adds no level clears or best scores.
+
+Pause and touch controls work on the courses and in the arena. Shift+R
+restarts the current bonus stage with its entry lives and coins. The shop
+has a **Pause** button and supports Escape, Shift+R to restart the origin
+level, and Q from the pause card to quit to the menu.
 
 **God Tom and God Henry** — sold together by Boo Mommy Bag from the start,
 1000 coins, so it is a visible goal from the first time you open the shop.

@@ -62,7 +62,7 @@ export interface IcicleDef {
 export interface LevelDef {
   id: number;
   name: string;
-  theme: 'grass' | 'ice' | 'shore' | 'galactic' | 'storm' | 'castle';
+  theme: 'grass' | 'ice' | 'shore' | 'galactic' | 'storm' | 'castle' | 'party';
   worldWidth: number;
   /** Feet position. */
   playerStart: { x: number; y: number };

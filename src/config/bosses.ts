@@ -14,7 +14,8 @@ export type BossKind =
   | 'shellcrackerDad'
   | 'gardenerShellcracker'
   | 'thunderRaider'
-  | 'gigalith';
+  | 'gigalith'
+  | 'birthdayCake';
 
 export interface BossDef {
   id: string;
@@ -174,7 +175,27 @@ export const GIGALITH_ATTACKS = {
   rainGraceMs: 1000, // placeholder: not Henry's number
 };
 
+// placeholder: not Henry's number (all numeric stats here except the 30 hits)
+export const BIRTHDAY_CAKE: BossDef = {
+  id: 'birthdayCake',
+  kind: 'birthdayCake',
+  name: 'Birthday Cake',
+  title: 'Skittle Slinger',
+  texture: 'boss-birthdayCake',
+  hp: 3000,
+  hitsToKill: 30, // Henry's number
+  bodyWidth: 172,
+  bodyHeight: 146,
+  touchDamage: 15,
+  attackIntervalMs: 2200,
+  telegraphMs: 850,
+  walkSpeed: 72,
+  powerUpOnly: false,
+  enrageAt: 0.5,
+};
+
 export const BOSSES: Record<string, BossDef> = {
+  birthdayCake: BIRTHDAY_CAKE,
   shellcracker: SHELLCRACKER,
   galacticRaider: GALACTIC_RAIDER,
   shellcrackerMom: SHELLCRACKER_MOM,

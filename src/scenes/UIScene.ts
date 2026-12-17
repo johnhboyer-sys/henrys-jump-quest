@@ -26,10 +26,6 @@ interface HudData {
   godTomStacks: number;
 }
 
-interface HoleEndData {
-  originLevelId: number;
-}
-
 interface BossData {
   hp: number;
   maxHp: number;
@@ -65,6 +61,7 @@ type GameSceneLike = Phaser.Scene & {
   requestPause?: () => void;
   requestResume?: () => void;
   restartLevel?: () => void;
+  returnFromHole?: (won: boolean) => void;
   quitToMenu?: () => void;
   trySwitchSkin?: (id: SkinId) => { ok: boolean; reason?: string };
 };
@@ -105,7 +102,6 @@ export class UIScene extends Phaser.Scene {
   private pauseCard?: Phaser.GameObjects.Container;
   private pauseExtras: Phaser.GameObjects.GameObject[] = [];
   private pauseDigitHandler?: (ev: KeyboardEvent) => void;
-  private levelId = 1;
   private hud: HudData = {
     score: 0,
     coins: 0,
@@ -137,8 +133,7 @@ export class UIScene extends Phaser.Scene {
     super('UI');
   }
 
-  create(data: { levelName: string; levelId?: number }): void {
-    this.levelId = data.levelId ?? 1;
+  create(data: { levelName: string }): void {
     // The scene object is reused between levels, so a beaten boss's bar would
     // otherwise follow you into the next level.
     this.boss = null;
@@ -279,8 +274,8 @@ export class UIScene extends Phaser.Scene {
     game.events.on('resume', () => this.hidePause());
     game.events.on('galacticPicker', (form: 'star' | 'mushroom') => this.showGalacticPicker(form));
     game.events.on('galacticPickerClose', () => this.hideGalacticPicker());
-    game.events.on('holeWin', (d: HoleEndData) => this.showHoleEnd(true, d.originLevelId));
-    game.events.on('holeLose', (d: HoleEndData) => this.showHoleEnd(false, d.originLevelId));
+    game.events.on('holeWin', () => this.showHoleEnd(true));
+    game.events.on('holeLose', () => this.showHoleEnd(false));
     // The hole's boss picker covers the screen like a card: no game buttons under it.
     game.events.on('holeOpen', () => this.setTouchControlsVisible(false));
     game.events.on('holeClose', () => this.setTouchControlsVisible(true));
@@ -798,7 +793,7 @@ export class UIScene extends Phaser.Scene {
       if (leaving) return;
       leaving = true;
       this.scene.stop();
-      game.scene.start('Game', { levelId: this.levelId });
+      (game as GameSceneLike).restartLevel?.();
     };
     const toMenu = () => {
       if (leaving) return;
@@ -818,7 +813,7 @@ export class UIScene extends Phaser.Scene {
    * merchant — just a small card, then straight back to the level. A tap on
    * CONTINUE does the same thing as waiting the card out.
    */
-  private showHoleEnd(won: boolean, originLevelId: number): void {
+  private showHoleEnd(won: boolean): void {
     this.setTouchControlsVisible(false);
     const cx = VIEW.width / 2;
     const veil = this.add.graphics().setDepth(50);
@@ -851,7 +846,7 @@ export class UIScene extends Phaser.Scene {
       if (left) return;
       left = true;
       this.scene.stop();
-      game.scene.start('Game', won ? { levelId: originLevelId, spawnNearGoal: true } : { levelId: originLevelId });
+      (game as GameSceneLike).returnFromHole?.(won);
     };
     this.time.delayedCall(1600, goOn);
     this.addTapButton(cx, 460, 240, 64, 'CONTINUE', goOn);

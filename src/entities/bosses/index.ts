@@ -8,6 +8,7 @@ import { KittyRaider } from './KittyRaider';
 import { ShellcrackerDad } from './ShellcrackerDad';
 import { GardenerShellcracker } from './GardenerShellcracker';
 import { ThunderRaider } from './ThunderRaider';
+import { BirthdayCake } from './BirthdayCake';
 import { Gigalith } from './Gigalith';
 
 export { BossBase, Shellcracker, GalacticRaider, ShellcrackerMom, KittyRaider, ShellcrackerDad, Gigalith };
@@ -42,6 +43,8 @@ export function createBoss(
       return new Gigalith(scene, def, x, feetY);
     case 'thunderRaider':
       return new ThunderRaider(scene, def, x, feetY);
+    case 'birthdayCake':
+      return new BirthdayCake(scene, def, x, feetY);
     case 'shellcracker':
     default:
       return new Shellcracker(scene, def, x, feetY);

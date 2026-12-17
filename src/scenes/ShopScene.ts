@@ -191,7 +191,9 @@ export class ShopScene extends Phaser.Scene {
   /** What you already have waiting, so a kid can see the buy went through. */
   private suffix(save: SaveData, item: ShopItem): string {
     if (item.kind === 'skin') {
-      if (save.ownedSkins.includes(item.skin) || (item.skin === 'godTom' && save.ownedSkins.includes('godHenry'))) return '  (owned)';
+      const owned = save.ownedSkins.includes(item.skin) &&
+        (item.skin !== 'godTom' || save.ownedSkins.includes('godHenry'));
+      if (owned) return '  (owned)';
       if (item.skin === 'primrose' && save.clearedLevel >= 11) return '  (free)';
       if (item.skin === 'godTom' && hasBeatenGame(save)) return '  (free)';
       const left = save.skinRentals[item.skin] ?? 0;

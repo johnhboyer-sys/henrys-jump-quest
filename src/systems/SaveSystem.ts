@@ -1,4 +1,5 @@
 import { SAVE_KEY, SAVE_KEY_NI, LIVES } from '../config/game';
+import { BIRTHDAY } from '../config/birthday';
 import { LEVELS } from '../config/levels';
 import { BOUGHT_FORM_LEVELS, type ShopItem } from '../config/shop';
 import { SKINS, type SkinId } from '../config/skins';
@@ -29,6 +30,8 @@ export interface SaveData {
   mushroomLevels: number;
   /** Skins bought forever. */
   ownedSkins: SkinId[];
+  partyHats: SkinId[];
+  hiddenPartyHats: SkinId[];
   /** Skins currently rented, levels left. Deleted from here at 0. */
   skinRentals: Partial<Record<SkinId, number>>;
 }
@@ -45,15 +48,17 @@ const EMPTY: SaveData = {
   starLevels: 0,
   mushroomLevels: 0,
   ownedSkins: [],
+  partyHats: [],
+  hiddenPartyHats: [],
   skinRentals: {},
 };
 
 function blank(): SaveData {
-  return { ...EMPTY, bestScores: {}, ownedSkins: [], skinRentals: {} };
+  return { ...EMPTY, bestScores: {}, ownedSkins: [], partyHats: [], hiddenPartyHats: [], skinRentals: {} };
 }
 
 function isSkinId(id: unknown): id is SkinId {
-  return typeof id === 'string' && id in SKINS;
+  return typeof id === 'string' && Object.hasOwn(SKINS, id);
 }
 
 export function loadSave(): SaveData {
@@ -65,6 +70,12 @@ export function loadSave(): SaveData {
     const ownedSkins = Array.isArray(p.ownedSkins) ? p.ownedSkins.filter(isSkinId) : [];
     const needsMigration = p.migratedLevel16GodSkins === undefined;
     if (needsMigration && cleared >= 16) {
+      for (const skin of ['godTom', 'godHenry'] as const) {
+        if (!ownedSkins.includes(skin)) ownedSkins.push(skin);
+      }
+    }
+    // Older saves could store one god skin to mean ownership of the pair.
+    if (!Array.isArray(p.partyHats) && (ownedSkins.includes('godTom') || ownedSkins.includes('godHenry'))) {
       for (const skin of ['godTom', 'godHenry'] as const) {
         if (!ownedSkins.includes(skin)) ownedSkins.push(skin);
       }
@@ -88,6 +99,8 @@ export function loadSave(): SaveData {
       starLevels: Math.max(0, p.starLevels ?? 0),
       mushroomLevels: Math.max(0, p.mushroomLevels ?? 0),
       ownedSkins,
+      partyHats: Array.isArray(p.partyHats) ? p.partyHats.filter(isSkinId) : [],
+      hiddenPartyHats: Array.isArray(p.hiddenPartyHats) ? p.hiddenPartyHats.filter(isSkinId) : [],
       skinRentals,
     };
     if (needsMigration) writeSave(save);
@@ -141,7 +154,7 @@ export function availableSkins(save: SaveData, levelId?: number): SkinId[] {
   const list: SkinId[] = ['tom', 'henry'];
   if (save.ownedSkins.includes('james') || (save.skinRentals.james ?? 0) > 0) list.push('james');
   if (save.ownedSkins.includes('nurse') || (save.skinRentals.nurse ?? 0) > 0) list.push('nurse');
-  if (save.clearedLevel >= 5) list.push('tinyGuy');
+  if (save.ownedSkins.includes('tinyGuy') || save.clearedLevel >= 5) list.push('tinyGuy');
   if (save.ownedSkins.includes('shellcracker') || (levelId === 3 && save.clearedLevel >= 3)) {
     list.push('shellcracker');
   }
@@ -152,7 +165,8 @@ export function availableSkins(save: SaveData, levelId?: number): SkinId[] {
   }
   // Henry: God Tom is free once you beat the game, so he unlocks by himself
   // then (like Tiny Guy after level 5) instead of waiting in the shop.
-  if (save.ownedSkins.includes('godTom') || save.ownedSkins.includes('godHenry') || hasBeatenGame(save)) list.push('godTom', 'godHenry');
+  if (save.ownedSkins.includes('godTom') || hasBeatenGame(save)) list.push('godTom');
+  if (save.ownedSkins.includes('godHenry') || hasBeatenGame(save)) list.push('godHenry');
   if (save.ownedSkins.includes('primrose') || save.clearedLevel >= 11) list.push('primrose');
   return list;
 }
@@ -170,7 +184,9 @@ export function hasBeatenGame(save: SaveData): boolean {
 /** Why an item cannot be bought right now, or null if it can. */
 export function blockedReason(save: SaveData, item: ShopItem): string | null {
   if (item.kind === 'skin') {
-    const owned = save.ownedSkins.includes(item.skin) || (item.skin === 'godTom' && save.ownedSkins.includes('godHenry'));
+    const owned = item.skin === 'godTom'
+      ? save.ownedSkins.includes('godTom') && save.ownedSkins.includes('godHenry')
+      : save.ownedSkins.includes(item.skin);
     const rented = (save.skinRentals[item.skin] ?? 0) > 0;
     const req = BOSS_UNLOCK[item.skin];
     if (req && save.clearedLevel < req.level && !owned) return `Beat ${req.name} first!`;
@@ -268,6 +284,39 @@ export function bankOneUp(lives: number = LIVES.oneUpValue): SaveData {
 export function setSkin(skin: SkinId): SaveData {
   const save = loadSave();
   save.skin = skin;
+  writeSave(save);
+  return save;
+}
+
+
+export function bankBirthdayCoins(coins: number): void {
+  if (coins <= 0) return;
+  const save = loadSave();
+  save.totalCoins += coins;
+  writeSave(save);
+}
+
+export function buyBirthdayHat(skin: SkinId): SaveData | null {
+  const save = loadSave();
+  if (!isSkinId(skin) || save.partyHats.includes(skin) || save.totalCoins < BIRTHDAY.price) return null;
+  save.totalCoins -= BIRTHDAY.price;
+  if (!save.ownedSkins.includes(skin)) save.ownedSkins.push(skin);
+  delete save.skinRentals[skin];
+  save.partyHats.push(skin);
+  save.skin = skin;
+  writeSave(save);
+  return save;
+}
+
+export function wearsBirthdayHat(save: SaveData, skin: SkinId): boolean {
+  return save.partyHats.includes(skin) && !save.hiddenPartyHats.includes(skin);
+}
+
+export function toggleBirthdayHat(skin: SkinId): SaveData {
+  const save = loadSave();
+  if (!save.partyHats.includes(skin)) return save;
+  if (wearsBirthdayHat(save, skin)) save.hiddenPartyHats.push(skin);
+  else save.hiddenPartyHats = save.hiddenPartyHats.filter((hidden) => hidden !== skin);
   writeSave(save);
   return save;
 }
