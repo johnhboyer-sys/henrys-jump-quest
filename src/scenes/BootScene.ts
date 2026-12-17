@@ -1,5 +1,75 @@
 import Phaser from 'phaser';
-import { makeExpansionArt } from './ExpansionArt';
+import { bossEye, drawPixelArt, makeExpansionArt, type BossPen, type Pal } from './ExpansionArt';
+
+/**
+ * Every texture in the game is drawn here in code — no image files, no asset
+ * pipeline. Each maker is one small function that bakes a Graphics into a
+ * texture, so any single sprite can be redrawn without touching the rest.
+ */
+
+function paintShellcracker(a: BossPen): void {
+  const shell: Pal = { o: 0x0c2816, d: 0x14502c, m: 0x1f6b3a, l: 0x46b85c };
+  const scute: Pal = { o: 0x0c2816, d: 0x186034, m: 0x2c8a48, l: 0x62cc70 };
+  const spike: Pal = { o: 0x5a4820, d: 0xc4ae78, m: 0xf1e4b8, l: 0xfff6dc };
+  const head: Pal = { o: 0x164010, d: 0x4a9a32, m: 0x76c552, l: 0xb0e880 };
+  const jaw: Pal = { o: 0x6a5410, d: 0xc49a22, m: 0xf5d94a, l: 0xfff4a8 };
+  const foot: Pal = { o: 0x1a4014, d: 0x3d7a28, m: 0x5aa63d, l: 0x86cc62 };
+  const red: Pal = { o: 0x6a0808, d: 0xa01010, m: 0xd11a1a, l: 0xff4444 };
+  a.ell(105, 78, 150, 110, shell);
+  a.groove(105, 82, 128, 88, 0x0c2816);
+  a.ell(90, 58, 40, 26, scute);
+  a.ell(126, 64, 38, 26, scute);
+  a.ell(108, 90, 46, 28, scute);
+  for (const [sx, sy] of [[70, 34], [105, 24], [140, 34], [55, 60], [155, 60]] as const) {
+    a.tri(sx, sy - 12, sx - 12, sy + 16, sx + 12, sy + 16, spike);
+  }
+  a.box(52, 122, 40, 26, 10, foot);
+  a.box(122, 122, 40, 26, 10, foot);
+  for (const cx of [56, 66, 76, 126, 136, 146]) a.tri(cx, 146, cx + 8, 146, cx + 4, 134, 0xf1e4b8);
+  a.line(18, 46, 42, 54, 0x143010);
+  a.line(74, 44, 54, 54, 0x143010);
+  a.ell(38, 74, 66, 58, head);
+  a.tri(4, 70, 40, 60, 40, 80, jaw);
+  a.tri(12, 74, 22, 74, 17, 92, 0xfff8ee);
+  a.tri(26, 76, 36, 76, 31, 94, 0xfff8ee);
+  bossEye(a, 34, 64, 10, red, 0x3a0606);
+  bossEye(a, 54, 62, 10, red, 0x3a0606);
+}
+
+function paintRaider(a: BossPen): void {
+  const cloak: Pal = { o: 0x100818, d: 0x1c1438, m: 0x2a1d54, l: 0x463888 };
+  const cloak2: Pal = { o: 0x181038, d: 0x282058, m: 0x372a6e, l: 0x5a48a4 };
+  const plate: Pal = { o: 0x241848, d: 0x4a3c90, m: 0x6b5bb0, l: 0x9a88e0 };
+  const chest: Pal = { o: 0x1c1440, d: 0x342868, m: 0x4a3a8f, l: 0x6e58b8 };
+  const breast: Pal = { o: 0x342868, d: 0x5848a0, m: 0x7a68c4, l: 0xb0a0ea };
+  const helm: Pal = { o: 0x1c1448, d: 0x3c3080, m: 0x5b4aa3, l: 0x8c78d4 };
+  const visor: Pal = { o: 0x100818, d: 0x221848, m: 0x33265f, l: 0x443878 };
+  const gold: Pal = { o: 0x6a5010, d: 0xc49830, m: 0xffe27a, l: 0xfff6c0 };
+  const blade: Pal = { o: 0x0c5060, d: 0x38b8c8, m: 0x9ff0ff, l: 0xf0ffff };
+  a.tri(85, 40, 168, 208, 2, 208, cloak);
+  a.tri(85, 56, 148, 204, 22, 204, cloak2);
+  for (const [sx, sy] of [[52, 130], [110, 112], [78, 168], [126, 168], [40, 182], [96, 146], [136, 140], [64, 106]] as const) {
+    a.dot(sx, sy, 0xfff0a8);
+    a.dot(sx - 5, sy, 0xfff0a8);
+    a.dot(sx + 5, sy, 0xfff0a8);
+    a.dot(sx, sy - 5, 0xfff0a8);
+    a.dot(sx, sy + 5, 0xfff0a8);
+  }
+  a.tri(6, 96, 22, 92, 16, 176, blade);
+  a.tri(11, 100, 17, 99, 15, 168, 0xf4ffff);
+  a.box(4, 88, 22, 8, 3, gold);
+  a.box(18, 62, 42, 28, 10, plate);
+  a.box(110, 62, 42, 28, 10, plate);
+  a.box(52, 66, 66, 62, 12, chest);
+  a.box(60, 74, 50, 22, 8, breast);
+  a.box(50, 12, 70, 56, 16, helm);
+  a.box(56, 32, 58, 22, 8, visor);
+  a.box(64, 38, 16, 10, 4, blade);
+  a.box(92, 38, 16, 10, 4, blade);
+  a.block(68, 40, 8, 4, 0xf4ffff);
+  a.block(96, 40, 8, 4, 0xf4ffff);
+  a.tri(85, 0, 100, 22, 70, 22, gold);
+}
 
 /**
  * Every texture in the game is drawn here in code — no image files, no asset
@@ -36,11 +106,12 @@ export class BootScene extends Phaser.Scene {
   }
 
   /** Draw into a throwaway Graphics and bake it into a texture. */
-  private tex(key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void): void {
+  private tex(key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void, crisp = false): void {
     const g = this.add.graphics();
     draw(g);
     g.generateTexture(key, w, h);
     g.destroy();
+    if (crisp) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 
   // -- Player ---------------------------------------------------------------
@@ -326,13 +397,109 @@ export class BootScene extends Phaser.Scene {
     g.fillCircle(36, -2, 2);
   }
 
+  /**
+   * Plain Tom only. Costumes still call drawKid(..., 'tom') so they keep the
+   * original body. Same colours and red cap, with a square jaw and thick arms.
+   * Feet and the 48×62 frame match the other kids.
+   */
+  private drawGigaTom(g: Phaser.GameObjects.Graphics, legs: 'stand' | 'runA' | 'runB' | 'air'): void {
+    g.fillStyle(0xf2b134, 1);
+    g.fillTriangle(6, 18, 12, 32, 0, 24);
+
+    g.fillStyle(0x2b4c8c, 1);
+    if (legs === 'stand') {
+      g.fillRect(16, 44, 10, 14);
+      g.fillRect(28, 44, 10, 14);
+    } else if (legs === 'runA') {
+      g.fillRect(12, 44, 11, 13);
+      g.fillRect(30, 46, 11, 11);
+    } else if (legs === 'runB') {
+      g.fillRect(14, 46, 11, 11);
+      g.fillRect(28, 44, 11, 13);
+    } else {
+      g.fillRect(13, 43, 10, 11);
+      g.fillRect(29, 46, 10, 12);
+    }
+
+    g.fillStyle(0x8b3a1f, 1);
+    if (legs === 'air') {
+      g.fillRect(11, 52, 13, 6);
+      g.fillRect(28, 55, 13, 5);
+    } else {
+      g.fillRect(14, 55, 13, 5);
+      g.fillRect(27, 55, 13, 5);
+    }
+
+    g.fillStyle(0x3563c9, 1);
+    g.fillCircle(9, 36, 9);
+    g.fillCircle(39, 36, 9);
+    g.beginPath();
+    g.moveTo(2, 30);
+    g.lineTo(46, 30);
+    g.lineTo(34, 46);
+    g.lineTo(14, 46);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(0x2a4f9e, 1);
+    g.fillTriangle(32, 31, 45, 31, 33, 45);
+    g.fillStyle(0x5d8ae0, 1);
+    g.fillTriangle(6, 31, 22, 31, 15, 42);
+
+    g.fillStyle(0xf6c9a0, 1);
+    if (legs === 'air') {
+      g.fillRoundedRect(0, 8, 10, 20, 5);
+      g.fillRoundedRect(38, 8, 10, 20, 5);
+      g.fillCircle(5, 10, 5);
+      g.fillCircle(43, 10, 5);
+    } else {
+      g.fillCircle(7, 40, 7);
+      g.fillCircle(41, 40, 7);
+      g.fillRoundedRect(0, 36, 14, 12, 5);
+      g.fillRoundedRect(34, 36, 14, 12, 5);
+      g.fillCircle(7, 48, 6);
+      g.fillCircle(41, 48, 6);
+    }
+
+    g.fillRoundedRect(15, 6, 20, 14, 7);
+    g.fillRect(9, 18, 32, 12);
+    g.fillStyle(0xe0b08a, 1);
+    g.fillRect(20, 26, 16, 4);
+    g.fillStyle(0xe8f1ff, 1);
+    g.fillRect(16, 31, 16, 4);
+
+    g.fillStyle(0xd7263d, 1);
+    g.fillRoundedRect(12, 1, 28, 11, 5);
+    g.fillRect(12, 8, 28, 5);
+    g.fillStyle(0xb01c30, 1);
+    g.fillRect(35, 10, 12, 5);
+
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(20, 16, 3.5);
+    g.fillCircle(31, 16, 3.5);
+    g.fillStyle(0x18202e, 1);
+    g.fillCircle(21, 16.2, 1.8);
+    g.fillCircle(32, 16.2, 1.8);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(19.4, 15.2, 0.7);
+    g.fillCircle(30.4, 15.2, 0.7);
+
+    g.lineStyle(2, 0xb5714b, 1);
+    g.beginPath();
+    g.arc(26, 23, 5, 0.2, Math.PI - 0.2);
+    g.strokePath();
+  }
+
   private makePlayer(): void {
     const poses = ['idle', 'run1', 'run2', 'jump'] as const;
     const legsFor = { idle: 'stand', run1: 'runA', run2: 'runB', jump: 'air' } as const;
 
     for (const skin of ['tom', 'henry', 'james', 'nurse'] as const) {
       for (const pose of poses) {
-        this.tex(`${skin}-${pose}`, 48, 62, (g) => this.drawKid(g, legsFor[pose], skin));
+        if (skin === 'tom') {
+          this.tex(`${skin}-${pose}`, 48, 62, (g) => this.drawGigaTom(g, legsFor[pose]));
+        } else {
+          this.tex(`${skin}-${pose}`, 48, 62, (g) => this.drawKid(g, legsFor[pose], skin));
+        }
       }
     }
     for (const pose of poses) {
@@ -512,106 +679,11 @@ export class BootScene extends Phaser.Scene {
   }
 
   private makeBoss(): void {
-    this.tex('boss-shellcracker', 190, 150, (g) => {
-      // Spiked shell
-      g.fillStyle(0x1f6b3a, 1);
-      g.fillEllipse(105, 78, 150, 110);
-      g.fillStyle(0x17542e, 1);
-      g.fillEllipse(105, 92, 150, 74);
-      g.fillStyle(0xf1e4b8, 1);
-      for (const [sx, sy] of [
-        [70, 34],
-        [105, 24],
-        [140, 34],
-        [55, 60],
-        [155, 60],
-      ] as const) {
-        g.fillTriangle(sx - 12, sy + 16, sx + 12, sy + 16, sx, sy - 12);
-      }
-      // Shell rim
-      g.lineStyle(4, 0x0f3d20, 1);
-      g.strokeEllipse(105, 82, 128, 88);
-      // Head
-      g.fillStyle(0x76c552, 1);
-      g.fillEllipse(38, 74, 66, 58);
-      // Jaw + fangs
-      g.fillStyle(0xf5d94a, 1);
-      g.fillTriangle(4, 70, 40, 60, 40, 80);
-      g.fillStyle(0xffffff, 1);
-      g.fillTriangle(12, 76, 20, 76, 16, 88);
-      g.fillTriangle(26, 78, 34, 78, 30, 90);
-      // Eyes — mean
-      g.fillStyle(0xffffff, 1);
-      g.fillCircle(36, 62, 11);
-      g.fillCircle(58, 60, 11);
-      g.fillStyle(0xd11a1a, 1);
-      g.fillCircle(33, 63, 5.5);
-      g.fillCircle(55, 61, 5.5);
-      g.lineStyle(5, 0x2c6b1f, 1);
-      g.lineBetween(22, 48, 46, 56);
-      g.lineBetween(72, 46, 50, 55);
-      // Feet
-      g.fillStyle(0x5aa63d, 1);
-      g.fillRoundedRect(52, 122, 40, 26, 10);
-      g.fillRoundedRect(122, 122, 40, 26, 10);
-      // Claws
-      g.fillStyle(0xf1e4b8, 1);
-      for (const cx of [56, 66, 76, 126, 136, 146]) {
-        g.fillTriangle(cx, 148, cx + 8, 148, cx + 4, 138);
-      }
-    });
+    this.tex('boss-shellcracker', 190, 150, (g) => drawPixelArt(g, 190, 150, 'top', paintShellcracker), true);
   }
 
   private makeRaider(): void {
-    this.tex('boss-raider', 170, 210, (g) => {
-      // Cloak
-      g.fillStyle(0x2a1d54, 1);
-      g.fillTriangle(85, 40, 168, 208, 2, 208);
-      g.fillStyle(0x372a6e, 1);
-      g.fillTriangle(85, 56, 148, 204, 22, 204);
-      // Stars scattered across the cloak
-      g.fillStyle(0xfff0a8, 1);
-      for (const [sx, sy, r] of [
-        [52, 130, 3.4], [110, 112, 3], [78, 168, 3.8], [126, 168, 2.6],
-        [40, 182, 2.6], [96, 146, 2.2], [136, 140, 2.4], [64, 106, 2.2],
-      ] as const) {
-        g.fillCircle(sx, sy, r);
-      }
-      // Shoulder plates
-      g.fillStyle(0x6b5bb0, 1);
-      g.fillRoundedRect(18, 62, 42, 28, 10);
-      g.fillRoundedRect(110, 62, 42, 28, 10);
-      g.fillStyle(0x8d7bd6, 1);
-      g.fillRoundedRect(22, 64, 34, 12, 6);
-      g.fillRoundedRect(114, 64, 34, 12, 6);
-      // Chest armour
-      g.fillStyle(0x4a3a8f, 1);
-      g.fillRoundedRect(52, 66, 66, 62, 12);
-      g.fillStyle(0x7a68c4, 1);
-      g.fillRoundedRect(60, 74, 50, 22, 8);
-      // Helmet
-      g.fillStyle(0x5b4aa3, 1);
-      g.fillRoundedRect(50, 12, 70, 56, 18);
-      g.fillStyle(0x33265f, 1);
-      g.fillRoundedRect(56, 32, 58, 22, 8);
-      // Glowing eyes
-      g.fillStyle(0x7ef0ff, 1);
-      g.fillRoundedRect(64, 38, 16, 9, 4);
-      g.fillRoundedRect(92, 38, 16, 9, 4);
-      g.fillStyle(0xd8fbff, 1);
-      g.fillRoundedRect(67, 40, 8, 4, 2);
-      g.fillRoundedRect(95, 40, 8, 4, 2);
-      // Crest
-      g.fillStyle(0xffe27a, 1);
-      g.fillTriangle(85, 0, 96, 20, 74, 20);
-      // Glowing blade, held low
-      g.fillStyle(0x9ff0ff, 0.85);
-      g.fillTriangle(6, 96, 22, 92, 16, 176);
-      g.fillStyle(0xe6ffff, 1);
-      g.fillTriangle(11, 100, 17, 99, 15, 168);
-      g.fillStyle(0xffe27a, 1);
-      g.fillRoundedRect(4, 88, 22, 8, 3);
-    });
+    this.tex('boss-raider', 170, 210, (g) => drawPixelArt(g, 170, 210, 'top', paintRaider), true);
   }
 
   // -- Shopkeepers ----------------------------------------------------------
