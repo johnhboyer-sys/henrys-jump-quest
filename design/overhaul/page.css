@@ -71,6 +71,6 @@ article .lead{font-size:19px;max-width:62ch;margin:14px 0 24px}
 .facts h3{font-size:18px;margin:0 0 4px;font-weight:900}.facts p{margin:0}
 .s-pixel{background:#f0dc92;color:#1c1030;--key:#a81e38;--kink:#fff}.s-toy{background:#2f7a3c;color:#fff;--key:#ffd21f;--kink:#2a1a00}.s-crayon{background:#fffaf0;color:#2a2a3c;--key:#1f6fd0;--kink:#fff}.s-night{background:#0a2a31;color:#d8f3ea;--key:#ffb347;--kink:#2a1200}.s-end{background:#e2382c;color:#fff}
 article button{background:var(--key);color:var(--kink)}
-.s-end ol{padding-left:1.2em;max-width:68ch}.s-end li{margin:8px 0}
+#worlds{list-style:none;margin:0 0 20px;padding:0;max-width:860px}#worlds li{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 0;border-top:2px solid rgba(255,255,255,.35)}#worlds b,#worlds span{display:block}#worlds [role=group]{display:flex;gap:6px;flex:none}#worlds button{background:#a51f16;color:#fff;min-width:76px;min-height:44px}#worlds button[aria-pressed=true]{background:#fff;color:#8c140c}.s-end p{max-width:68ch}
 @media(max-width:760px){.facts{grid-template-columns:1fr;gap:16px}.shots .a,.shots .b{grid-column:1/-1}.shots .c{aspect-ratio:16/8}article{padding:44px 0}}
 @media(prefers-reduced-motion:reduce){#logo.go,#logo.go b{animation-duration:.01s}body{transition:none}}

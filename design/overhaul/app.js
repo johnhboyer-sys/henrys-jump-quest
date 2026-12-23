@@ -98,3 +98,14 @@ const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; paused =
 
 window.__demo = { sim, show, advance, jumpTo, STYLES, hold(v) { window.__hold = v; paused = v; }, get active() { return active; } };
 show('pixel').then(() => requestAnimationFrame(frame));
+
+// which world gets which style: kept on this device, and copied out as plain text
+const rows = [...document.querySelectorAll('#worlds li')], label = { pixel: 'Pixel', toy: '3D' };
+const put = (li, k) => { li.dataset.now = k; li.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === k))); };
+try { const saved = JSON.parse(localStorage.getItem('jq-worlds') || '{}'); rows.forEach((li) => { if (label[saved[li.dataset.world]]) put(li, saved[li.dataset.world]); }); } catch { /* storage is off: start from the suggestion */ }
+$('#worlds').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; put(b.closest('li'), b.dataset.style); $('#copied').textContent = ''; try { localStorage.setItem('jq-worlds', JSON.stringify(Object.fromEntries(rows.map((li) => [li.dataset.world, li.dataset.now])))); } catch { /* not saved */ } });
+$('#copyworlds').addEventListener('click', async () => {
+  const text = rows.map((li) => `${li.dataset.world}: ${label[li.dataset.now]}`).join('\n'); let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+  $('#copied').textContent = ok ? 'Copied. Paste it into the chat.' : text;
+});

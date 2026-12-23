@@ -7,9 +7,11 @@ export const rnd = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const sat = (x) => Math.max(0, Math.min(1, x));
 export const smooth = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+// the same grid corners come up again and again while painting textures, so remember them
+const HX = new Float64Array(1 << 17).fill(NaN), HY = new Float64Array(1 << 17), HV = new Float64Array(1 << 17);
+const hash = (x, y) => { const k = ((x * 73856093) ^ (y * 19349663)) & 131071; if (HX[k] === x && HY[k] === y) return HV[k]; const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; HX[k] = x; HY[k] = y; return HV[k] = s - Math.floor(s); };
 /** Smooth noise that repeats every `p` cells, so textures tile. */
-export const noise = (x, y, p = 1e6) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = (a) => ((a % p) + p) % p, h = (a, b) => hash(w(a), w(b)); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
+export const noise = (x, y, p = 1e6) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = ((i % p) + p) % p, b = (((i + 1) % p) + p) % p, c = ((j % p) + p) % p, d = (((j + 1) % p) + p) % p; return (hash(a, c) * (1 - u) + hash(b, c) * u) * (1 - v) + (hash(a, d) * (1 - u) + hash(b, d) * u) * v; };
 export const fbm = (x, y, p = 1e6, o = 4) => { let s = 0, a = 0.5, k = 1; for (let i = 0; i < o; i++) { s += noise(x * k, y * k, p * k) * a; a /= 2; k *= 2; } return s; };
 
 export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
@@ -97,4 +99,40 @@ export function mouth(surf, o) {
   g.add(taper(line(L.low, 0.001), (t) => (o.down > 0.01 ? 0.0035 : 0.005) + (o.r ?? 0.01) * Math.sin(t * Math.PI) ** 0.7, o.down > 0.01 ? lip : o.seam, 36, 10));
   if (o.crease) for (const s of [-1, 1]) { const p = (x, y) => [s * x, y, surf(s * x, y) - 0.001], y = o.y + o.smile; g.add(taper([p(o.w + 0.002, y - 0.014), p(o.w + 0.012, y + 0.002), p(o.w + 0.007, y + 0.018)], (t) => 0.002 + 0.0042 * Math.sin(t * Math.PI), o.crease, 10, 7)); }
   g.traverse((q) => { q.castShadow = false; }); return g;
+}
+
+/** Join meshes that share a material into one, in the space of `home`. */
+function weld(list, home) {
+  const inv = home.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = V(); let nv = 0, ni = 0;
+  for (const m of list) { nv += m.geometry.attributes.position.count; ni += (m.geometry.index || m.geometry.attributes.position).count; }
+  const P = new Float32Array(nv * 3), Q = new Float32Array(nv * 3), T = new Float32Array(nv * 2), C = list[0].material.vertexColors && new Float32Array(nv * 3).fill(1), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let o = 0, k = 0;
+  for (const m of list) {
+    const g = m.geometry, a = g.attributes, n = a.position.count; M.multiplyMatrices(inv, m.matrixWorld); N.getNormalMatrix(M); const flip = M.determinant() < 0;
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(M).toArray(P, (o + i) * 3); v.fromBufferAttribute(a.normal, i).applyMatrix3(N).normalize().toArray(Q, (o + i) * 3); if (a.uv) { T[(o + i) * 2] = a.uv.getX(i); T[(o + i) * 2 + 1] = a.uv.getY(i); } if (C && a.color) { C[(o + i) * 3] = a.color.getX(i); C[(o + i) * 3 + 1] = a.color.getY(i); C[(o + i) * 3 + 2] = a.color.getZ(i); } }
+    const c = g.index ? g.index.count : n, at = (i) => (g.index ? g.index.getX(i) : i) + o; for (let i = 0; i < c; i += 3) { I[k++] = at(i); I[k++] = at(flip ? i + 2 : i + 1); I[k++] = at(flip ? i + 1 : i + 2); } o += n;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  const f = list[0], q = new THREE.Mesh(g, f.material); q.castShadow = f.castShadow; q.receiveShadow = f.receiveShadow; return q;
+}
+/**
+ * Fuse everything that never moves on its own. Parts named in userData, or moved by
+ * userData.anim, stay separate; the rest joins the nearest moving part above it.
+ * `span` splits scenery into stretches so the ones off screen can be skipped.
+ */
+export function fuse(root, span = 0) {
+  const live = new Set([root]), look = (x, d = 0) => { if (!x || typeof x !== 'object' || d > 3) return; if (x.isObject3D) { live.add(x); return; } if (Array.isArray(x) || Object.getPrototypeOf(x) === Object.prototype) for (const q of Object.values(x)) look(q, d + 1); };
+  root.traverse((n) => look(n.userData));
+  if (root.userData.anim) { const all = []; root.traverse((n) => all.push(n)); const snap = (n) => [...n.position.toArray(), ...n.quaternion.toArray(), ...n.scale.toArray(), n.visible, n.isMesh ? n.geometry.attributes.position.version : 0].join(), was = all.map(snap); for (const t of [0.13, 0.9, 1.7, 2.6]) { root.userData.anim(t); all.forEach((n, i) => { if (snap(n) !== was[i]) live.add(n); }); } }
+  root.updateMatrixWorld(true); const bins = new Map(), gone = [], w = V();
+  const walk = (n, home) => { for (const c of n.children) { const h = live.has(c) ? c : home; if (c.isMesh && h !== c && !c.isInstancedMesh && !c.isSkinnedMesh && c.frustumCulled && c.visible && !c.material.isShaderMaterial) { const id = [h.id, c.material.id, c.castShadow, c.receiveShadow, span ? Math.floor(w.setFromMatrixPosition(c.matrixWorld).x / span) : 0].join(); if (!bins.has(id)) bins.set(id, [h, []]); bins.get(id)[1].push(c); } walk(c, h); } };
+  walk(root, root);
+  for (const [home, list] of bins.values()) { if (list.length < 2) continue; home.add(weld(list, home)); gone.push(...list); }
+  for (const m of gone) { if (m.children.length) m.layers.mask = 0; else m.removeFromParent(); }
+  const tidy = (n) => { for (const c of [...n.children]) tidy(c); if (n !== root && n.isGroup && !n.children.length && !live.has(n)) n.removeFromParent(); }; tidy(root);
+  return root;
+}
+/** Split one big scatter of copies into stretches along the level, so only the ones in view are drawn. */
+export function strew(im, span = 14) {
+  const M = new THREE.Matrix4(), bins = new Map(); for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M); const k = Math.floor(M.elements[12] / span); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(i); }
+  const c = new THREE.Color(); return [...bins.values()].map((ids) => { const q = new THREE.InstancedMesh(im.geometry, im.material, ids.length); ids.forEach((i, n) => { im.getMatrixAt(i, M); q.setMatrixAt(n, M); if (im.instanceColor) { im.getColorAt(i, c); q.setColorAt(n, c); } }); q.castShadow = im.castShadow; q.receiveShadow = im.receiveShadow; q.computeBoundingSphere(); q.boundingSphere.radius += 0.5; return q; });
 }
