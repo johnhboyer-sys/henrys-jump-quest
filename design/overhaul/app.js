@@ -2,7 +2,7 @@ import { Sim, VIEW } from './sim.js';
 
 const STYLES = [
   { id: 'pixel', name: '16-Bit Sunset', load: () => import('./render-pixel.js').then((m) => m.PixelRenderer) },
-  { id: 'toy', name: 'Pocket Galaxy', load: () => import('./render-toy.js').then((m) => m.ToyRenderer) },
+  { id: 'toy', name: 'Handmade 3D', load: () => import('./render-toy.js').then((m) => m.ToyRenderer) },
   { id: 'crayon', name: 'Crayon Quest', load: () => import('./render-crayon.js').then((m) => m.CrayonRenderer) },
   { id: 'night', name: 'Lantern Night', load: () => import('./render-night.js').then((m) => m.NightRenderer) },
 ];
