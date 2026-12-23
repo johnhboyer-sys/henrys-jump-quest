@@ -2,7 +2,7 @@ import { Sim, VIEW } from './sim.js';
 
 const STYLES = [
   { id: 'pixel', name: '16-Bit Sunset', load: () => import('./render-pixel.js').then((m) => m.PixelRenderer) },
-  { id: 'toy', name: 'Toy Planet', load: () => import('./render-toy.js').then((m) => m.ToyRenderer) },
+  { id: 'toy', name: 'Pocket Galaxy', load: () => import('./render-toy.js').then((m) => m.ToyRenderer) },
   { id: 'crayon', name: 'Crayon Quest', load: () => import('./render-crayon.js').then((m) => m.CrayonRenderer) },
   { id: 'night', name: 'Lantern Night', load: () => import('./render-night.js').then((m) => m.NightRenderer) },
 ];
@@ -20,7 +20,7 @@ async function show(id) {
   busy = true;
   document.querySelectorAll('[data-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === id)));
   if (!s.r) {
-    note.textContent = `Loading ${s.name}`; note.hidden = false;
+    note.textContent = `Loading ${s.name}`; note.hidden = false; await new Promise((ok) => setTimeout(ok, 60)); // let the message appear before the heavy work
     try {
       const R = await s.load(); await document.fonts.ready;
       const c = document.createElement('canvas'); c.className = `view ${id}`; stage.prepend(c);
