@@ -1,11 +1,20 @@
-// Direction 2: Handmade 3D. A full 3D Green Hills where everything is sculpted
-// and made of something you could name: felt, denim, bark, bone, scales, sand.
+// Handmade 3D. Every world is sculpted and made of something you could name:
+// felt, denim, bark, bone, scales, sand. Green Hills and the shore live here;
+// the Star Road and Stormy Heights are in toy-space.js and toy-storm.js.
 import * as THREE from 'three';
-import { PLATFORMS, PITS, SHORE_X, FLOOR } from './sim.js';
+import { SHORE_X, FLOOR } from './sim.js';
 import { TAU, V, rnd, sat, smooth, noise, fbm, tex, bump, mat, wet, glowing, mesh, group, ball, sculpt, taper, horn, fuse, strew } from './toy-kit.js';
 import { kid, foes, shellcracker } from './toy-cast.js';
-import { Sky, Glow } from './toy-sky.js';
+import { critters } from './toy-critters.js';
+import { Sky, Glow, edgeLight, faceFill } from './toy-sky.js';
 import { Fx, fireball } from './toy-fx.js';
+import { space } from './toy-space.js';
+import { storm } from './toy-storm.js';
+
+/** The worlds this style can draw. Home is built in this file; the others bring their own scenery, light and boss. */
+const WORLDS = { home: null, space, storm }, CAST = { ...foes, ...critters };
+/** How far each foe turns from facing you to facing the way it walks. */
+const TURN = { spider: 0, blackWidow: 0, butterfly: 0.35, kitty: 0.92, poisonFlower: 0.3 };
 
 const U = 1 / 50, X = (x) => x * U, Y = (y) => (FLOOR - y) * U, SHORE = X(SHORE_X);
 const LOW = new THREE.IcosahedronGeometry(1, 1);
@@ -23,12 +32,21 @@ const jag = (z, k) => (fbm(z * 0.55 + k * 13 + 40, k * 7 + 3) - 0.47) * 1.1 * sm
 function canvasBump() { const t = tex(256, 256, (g) => { const im = g.createImageData(256, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const n = Math.abs(fbm(x / 32, y / 32, 8, 3) - 0.44) * 4 + noise(x / 9, y / 9, 28.4) * 0.2, i = (y * 256 + x) * 4; im.data.fill(sat(1 - n) * 255, i, i + 3); im.data[i + 3] = 255; } g.putImageData(im, 0, 0); }, 14, 6, false); return t; }
 
 export class ToyRenderer {
-  constructor(canvas) {
+  constructor(canvas, sim) {
+    const L = this.L = sim?.L, W = this.W = WORLDS[L?.id]; if (W === undefined) throw new Error(`Handmade 3D has no world called "${L?.id}". It knows ${Object.keys(WORLDS).join(', ')}.`);
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.85;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 16 / 9, 1, 400); this.glow = new Glow(r);
-    this.size(); new ResizeObserver(() => this.size()).observe(canvas);
-    this.at = V(); this.sky = new Sky(r, this.scene, land, BACK, SHORE); this.lights(); this.world(); this.plants(); this.shore(); fuse(this.scene, 14); this.fx = new Fx(this.scene, this.seaU, SHORE); this.actors(); this.confetti(); this.warm();
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 16 / 9, 1, 400); this.glow = new Glow(r, W?.lens); edgeLight(W?.edge); if (W?.exposure) r.toneMappingExposure = W.exposure;
+    this.size(); this.watch = new ResizeObserver(() => this.size()); this.watch.observe(canvas); this.at = V();
+    if (W) { this.seaU = { value: 0 }; W.build(this); } else { this.sky = new Sky(r, this.scene, land, BACK, SHORE); this.lights(); this.world(); this.plants(); this.shore(); }
+    fuse(this.scene, 14); this.fx = new Fx(this.scene, this.seaU, SHORE, W?.fx); this.actors(); this.confetti(); this.warm();
+  }
+
+  /** Give everything back: call this before making another world. The canvas cannot be used again afterwards. */
+  dispose() {
+    if (this.gone) return; this.gone = true; this.watch.disconnect(); const bin = new Set(), take = (v) => { if (v?.isTexture) bin.add(v); };
+    for (const root of [this.scene, ...Object.values(this.kids), this.boss, ...Object.values(this.spare).flat()]) root.traverse((o) => { if (o.geometry) bin.add(o.geometry); if (o.isInstancedMesh || o.isLight) bin.add(o); for (const m of [o.material, o.userData.live, o.userData.used].flat()) if (m?.isMaterial) { bin.add(m); Object.values(m).forEach(take); for (const u of Object.values(m.uniforms || {})) take(u?.value); } });
+    for (const x of bin) x.dispose?.(); (this.baked || []).forEach((t) => t.dispose()); this.scene.environment?.dispose(); this.glow.dispose(); this.scene.clear(); this.r.dispose(); this.r.forceContextLoss();
   }
 
   size() { const c = this.r.domElement, w = c.clientWidth || 1280, h = c.clientHeight || 720, k = Math.min([2, 1.25, 1, 0.75][this.low || 0], devicePixelRatio || 1); this.r.setPixelRatio(k); this.r.setSize(w, h, false); this.glow.size(Math.round(w * k), Math.round(h * k)); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
@@ -54,7 +72,7 @@ export class ToyRenderer {
     const dune = tex(512, 512, (g, w) => { g.fillStyle = '#ecd098'; g.fillRect(0, 0, w, w); for (let i = 0; i < 16000; i++) { g.fillStyle = ['#d8b478', '#fae6b8', '#c89c64', '#fff6dc', '#e0a878'][i % 5]; g.globalAlpha = 0.6; g.fillRect(rnd(i) * w, rnd(i + 0.4) * w, 1.6, 1.6); } });
     const cliff = tex(1024, 1024, (g, w) => { const im = g.createImageData(w, w), A = [92, 64, 58], B = [168, 116, 84], C = [214, 166, 118]; for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const n = noise(x / 40, y / 40, 25.6) * 0.5 + noise(x / 11, y / 11, 93) * 0.3 + noise(x / 4, y / 4, 256) * 0.2, st = 0.5 + 0.5 * Math.sin((y / w * 7 + noise(x / 128, y / 128, 8) * 0.9) * TAU), k = sat(n * 0.75 + st * 0.35), q = k < 0.5 ? k * 2 : k * 2 - 1, a = k < 0.5 ? A : B, b = k < 0.5 ? B : C, i = (y * w + x) * 4; for (let c = 0; c < 3; c++) im.data[i + c] = a[c] + (b[c] - a[c]) * q; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); });
     const grass = new THREE.MeshPhysicalMaterial({ map: turf, bumpMap: bump('felt', 1), bumpScale: 5, roughness: 0.95, vertexColors: true, envMapIntensity: 0.4, defines: { STANDARD: '', PHYSICAL: '', NO_RIM: '' } }), sand = new THREE.MeshPhysicalMaterial({ map: dune, bumpMap: bump('sand', 1), bumpScale: 5, roughness: 0.95, vertexColors: true, envMapIntensity: 0.45, defines: { STANDARD: '', PHYSICAL: '', NO_RIM: '' } }); this.rock = new THREE.MeshPhysicalMaterial({ map: cliff, bumpMap: bump('rock', 1), bumpScale: 9, roughness: 0.95, vertexColors: true, envMapIntensity: 0.4, side: 2 });
-    const c = new THREE.Color(), slabs = PLATFORMS.filter((p) => p.kind === 'ground'), blades = [], pebbles = [], rocks = [];
+    const c = new THREE.Color(), slabs = this.L.platforms.filter((p) => p.kind === 'ground'), blades = [], pebbles = [], rocks = [];
     slabs.forEach((p, q) => {
       const x0 = q ? X(p.x) : -24, x1 = q === slabs.length - 1 ? X(p.x + p.w) + 24 : X(p.x + p.w), sh = q === 2, nx = Math.ceil((x1 - x0) / 0.36), nz = 74, pos = [], uv = [], col = [], idx = [];
       const edge = (z) => [x0 + (q ? jag(z, q * 2) : 0), x1 - (sh ? 0 : jag(z, q * 2 + 1))];
@@ -73,18 +91,18 @@ export class ToyRenderer {
     const stone = sculpt((v, n) => v.multiplyScalar(0.8 + fbm(n.x * 1.6 + 9, n.y * 1.6 + n.z * 1.3 + 9) * 0.5), 18, 12); this.stone = stone; this.inst(stone, mat('#ffffff', 'rock', 1), pebbles); this.inst(stone, mat('#ffffff', 'rock', 1), rocks);
 
     // stepping stones are little worlds of their own
-    for (const [i, p] of PLATFORMS.filter((q) => q.kind !== 'ground').entries()) {
+    for (const [i, p] of this.L.platforms.filter((q) => q.kind !== 'ground').entries()) {
       const w = p.w * U, sh = p.x >= SHORE_X, g = group(), D = 1.05, turfC = new THREE.Color(sh ? '#f0cf94' : '#6fae3c'), turf2 = new THREE.Color(sh ? '#d8a86c' : '#a8d458'), r1 = new THREE.Color(sh ? '#d8987c' : '#a87858'), r2 = new THREE.Color(sh ? '#9c6458' : '#6c4838');
       const m = mesh(sculpt((v, n) => { const a = Math.atan2(n.z, n.x), e = 1 + (noise(Math.cos(a) * 2 + 9 + i * 4, Math.sin(a) * 2 + 9) - 0.5) * 0.16, up = n.y > -0.06, sx = Math.sign(n.x) * Math.abs(n.x) ** 0.75; const f = fbm(n.x * 2.4 + i * 7 + 20, n.y * 3 + n.z * 2.4 + 20); if (up) v.set(sx * (w / 2 + 0.06) * e, Math.min(0, -0.2 + 0.2 * smooth(0, 0.28, n.y)) - 0.005, n.z * D * e); else v.set(sx * (w / 2) * e * (1 - 0.35 * n.y * n.y), -0.2 + n.y * (0.4 + f * 0.5) * (0.55 + 0.45 * Math.abs(n.y)), n.z * D * e * (1 - 0.3 * n.y * n.y)); return [up, f]; }, 90, 64, (c, n, [up, f]) => { if (up || n.y > -0.16 - f * 0.25) c.copy(turfC).lerp(turf2, sat(noise(n.x * 9 + 20, n.z * 9 + 20) * 1.3 - 0.2)); else c.copy(r1).lerp(r2, sat(-n.y * 1.1)).multiplyScalar(0.65 + f * 0.7); }), mat('#ffffff', 'rock', 3, 2, { vertexColors: true, bumpScale: 5 })); g.add(m);
       g.position.set(X(p.x + p.w / 2), Y(p.y), 0); s.add(g);
       if (!sh) { const L = []; for (let k = 0; k < 260; k++) { const a = rnd(k + i) * TAU, r = 0.75 + rnd(k + 0.5) * 0.22, x = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.75 * w / 2 * r, z = Math.sin(a) * D * r; if (Math.abs(z) < 0.45 && Math.abs(x) < w * 0.42) continue; L.push([g.position.x + x, g.position.y - 0.06, z, 0.8, 0.14 + rnd(k) * 0.14, 0.8, (rnd(k + 2) - 0.5) * 2, 0, ['#7cc048', '#5ca43c', '#a4d860'][k % 3]]); } this.inst(bg, bm, L, false); }
     }
     // roots trail from the undersides
-    PLATFORMS.filter((q) => q.kind !== 'ground' && q.x < SHORE_X).forEach((p, i) => { for (let k = 0; k < 6; k++) { const x = X(p.x + p.w / 2) + (rnd(k + i * 3) - 0.5) * p.w * U * 0.7, y = Y(p.y) - 0.4, L = 0.2 + rnd(k + i) * 0.35, z = 0.3 + rnd(k) * 0.3; s.add(taper([[x, y, z], [x + 0.1, y - L * 0.5, z + 0.1], [x - 0.05, y - L, z + 0.04]], [0.035, 0.008], mat('#7c5438', 'bark', 1), 8, 6)); } });
+    this.L.platforms.filter((q) => q.kind !== 'ground' && q.x < SHORE_X).forEach((p, i) => { for (let k = 0; k < 6; k++) { const x = X(p.x + p.w / 2) + (rnd(k + i * 3) - 0.5) * p.w * U * 0.7, y = Y(p.y) - 0.4, L = 0.2 + rnd(k + i) * 0.35, z = 0.3 + rnd(k) * 0.3; s.add(taper([[x, y, z], [x + 0.1, y - L * 0.5, z + 0.1], [x - 0.05, y - L, z + 0.04]], [0.035, 0.008], mat('#7c5438', 'bark', 1), 8, 6)); } });
   }
 
   plants() {
-    const s = this.scene, clear = (x) => x < SHORE - 2.5 && !PITS.some(([a, b]) => x > X(a) - 1.2 && x < X(b) + 1.2), leaf = [], petals = [], stems = [], hearts = [];
+    const s = this.scene, clear = (x) => x < SHORE - 2.5 && !this.L.pits.some(([a, b]) => x > X(a) - 1.2 && x < X(b) + 1.2), leaf = [], petals = [], stems = [], hearts = [];
     // trees: twisting bark and hundreds of separate leaves
     const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.6, 0.45, 0, 1.15); sh.quadraticCurveTo(-0.6, 0.45, 0, 0); const lg = new THREE.ShapeGeometry(sh, 5); { const p = lg.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * 0.5 - p.getY(i) ** 2 * 0.25); lg.computeVertexNormals(); } const o = new THREE.Object3D(), bark = mat('#8c5c3c', 'bark', 1, 3), dark = {};
     const tree = (x, z, k, hue) => { const y = land(x, z) - 0.1, g = group(), lean = (rnd(x) - 0.5) * 0.9, T = [lean * k, 2.1 * k, 0]; g.add(taper([[0, 0, 0], [-lean * 0.3 * k, 0.8 * k, 0.05], T], (t) => k * (0.27 - t * 0.13 + 0.16 * Math.exp(-t * 12)), bark, 18, 14)); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + x; g.add(taper([[0, 0.12 * k, 0], [Math.cos(a) * 0.3 * k, 0.05 * k, Math.sin(a) * 0.3 * k], [Math.cos(a) * 0.55 * k, -0.05, Math.sin(a) * 0.55 * k]], [0.12 * k, 0.03 * k], bark, 7, 8)); }
@@ -113,7 +131,7 @@ export class ToyRenderer {
       void main(){vec2 p=vec2(u.x*7.,u.y*4.-t*1.1);float k=n(p)*.6+n(p*2.3+vec2(4.,-t*.6))*.4,e=smoothstep(0.,.25,u.x)*smoothstep(1.,.75,u.x)*smoothstep(0.,.22,u.y);gl_FragColor=vec4(vec3(.93,.98,1.),smoothstep(.1,.75,k*1.1+.35-u.y*.8)*e*(1.-u.y*u.y));
       #include <colorspace_fragment>
       }` });
-    const slabs = PLATFORMS.filter((p) => p.kind === 'ground'), fall = new THREE.ShaderMaterial({ side: 2, uniforms: { t: this.seaU }, vertexShader: 'varying vec2 u;void main(){u=uv;vec3 p=position;float k=max(0.,uv.y-.86)/.14;p.z+=1.6*(1.-pow(uv.y,3.))+.14*sin(uv.x*17.)*uv.y-k*k*1.7;p.y-=k*k*.34;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: `varying vec2 u;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+    const slabs = this.L.platforms.filter((p) => p.kind === 'ground'), fall = new THREE.ShaderMaterial({ side: 2, uniforms: { t: this.seaU }, vertexShader: 'varying vec2 u;void main(){u=uv;vec3 p=position;float k=max(0.,uv.y-.86)/.14;p.z+=1.6*(1.-pow(uv.y,3.))+.14*sin(uv.x*17.)*uv.y-k*k*1.7;p.y-=k*k*.34;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: `varying vec2 u;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
       void main(){vec2 p=vec2(u.x*22.,u.y*3.+t*2.4);float k=n(p)*.6+n(p*vec2(2.3,1.7)+9.)*.4;vec3 c=mix(vec3(.26,.62,.78),vec3(.56,.86,.94),smoothstep(.2,.6,k));c=mix(c,vec3(1.),smoothstep(.55,.75,k)*.85);c=mix(c,vec3(1.),smoothstep(.22,0.,u.y+k*.12-.08));c=mix(c,vec3(.8,.95,1.),smoothstep(.93,1.,u.y)*.6);gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }` }); for (let i = 0; i < 2; i++) { const a = X(slabs[i].x + slabs[i].w) - 1.2, b = X(slabs[i + 1].x) + 1.2, top = Math.max(land(a, BACK), land(b, BACK)) + 0.5; const f = mesh(new THREE.PlaneGeometry(b - a, top + 3, 1, 24), fall, (a + b) / 2, (top - 3) / 2, BACK + 0.3); f.castShadow = false; s.add(f); const wet = [mat('#7c8474', 'rock', 1, 1, { roughness: 0.6 }), mat('#94907c', 'rock', 1), mat('#6c7868', 'rock', 1, 1, { roughness: 0.5 })];
@@ -132,28 +150,31 @@ export class ToyRenderer {
   }
 
   actors() {
-    const s = this.scene; this.kids = { tom: fuse(kid('tom')), henry: fuse(kid('henry')) }; s.add(this.kids.tom, this.kids.henry); this.foeM = new Map(); this.boss = fuse(shellcracker()); s.add(this.boss);
+    const s = this.scene; this.kids = { tom: fuse(faceFill(kid('tom'), this.W?.fill ?? 0.3)), henry: fuse(faceFill(kid('henry'), this.W?.fill ?? 0.3)) }; s.add(this.kids.tom, this.kids.henry); this.foeM = new Map(); this.boss = this.W ? fuse(this.W.boss(this)) : fuse(shellcracker()); s.add(this.boss);
     const q = tex(512, 512, (g) => { const l = g.createLinearGradient(0, 0, 512, 512); l.addColorStop(0, '#f0b832'); l.addColorStop(1, '#c87c14'); g.fillStyle = l; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { g.strokeStyle = i % 2 ? 'rgba(90,40,0,.12)' : 'rgba(255,240,180,.16)'; g.beginPath(); const y = rnd(i) * 512, x = rnd(i + 0.4) * 400; g.moveTo(x, y); g.lineTo(x + 40 + rnd(i) * 90, y + (rnd(i + 0.7) - 0.5) * 7); g.stroke(); } g.strokeStyle = '#8c4c0c'; g.lineWidth = 30; g.strokeRect(15, 15, 482, 482); g.strokeStyle = '#ffd870'; g.lineWidth = 7; g.strokeRect(34, 34, 444, 444); for (const [x, y] of [[62, 62], [450, 62], [62, 450], [450, 450]]) { g.fillStyle = '#7a3c08'; g.beginPath(); g.arc(x + 3, y + 4, 19, 0, TAU); g.fill(); g.fillStyle = '#ffe08c'; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.fill(); } g.font = '330px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 34; g.strokeStyle = '#7a3c08'; g.strokeText('?', 256, 278); g.fillStyle = '#fff4d4'; g.fillText('?', 256, 270); });
     const live = new THREE.MeshPhysicalMaterial({ map: q, bumpMap: q, bumpScale: 5, metalness: 0.35, roughness: 0.42, emissive: '#ffb030', emissiveMap: q, emissiveIntensity: 0.22 }), used = mat('#9c7454', 'rock', 1);
     const bx = new THREE.BoxGeometry(1.1, 1.1, 1.1, 10, 10, 10), bp = bx.attributes.position, v = V(), k = V(); for (let i = 0; i < bp.count; i++) { v.fromBufferAttribute(bp, i); k.copy(v).clampScalar(-0.44, 0.44); v.sub(k); if (v.length()) v.setLength(0.11); v.add(k); bp.setXYZ(i, v.x, v.y, v.z); } bx.computeVertexNormals();
-    this.blocks = Array.from({ length: 7 }, () => { const b = mesh(bx, live); b.userData = { live, used }; s.add(b); return b; });
-    const face = tex(256, 256, (g) => { g.fillStyle = '#777'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff'; g.lineWidth = 20; g.beginPath(); g.arc(128, 128, 112, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 36 : 80, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.fill(); }, 1, 1, false), gold = new THREE.MeshPhysicalMaterial({ color: '#ffc02c', metalness: 0.75, roughness: 0.28, bumpMap: face, bumpScale: 9, emissive: '#ff9a08', emissiveIntensity: 0.4, envMapIntensity: 1.8 }), cg = new THREE.CylinderGeometry(0.29, 0.29, 0.08, 40), ring = new THREE.TorusGeometry(0.3, 0.042, 10, 40); cg.rotateY(Math.PI / 2); cg.rotateX(Math.PI / 2);
+    this.blocks = this.L.blocks.map(() => { const b = mesh(bx, live); b.userData = { live, used }; s.add(b); return b; });
+    const face = tex(256, 256, (g) => { g.fillStyle = '#777'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff'; g.lineWidth = 20; g.beginPath(); g.arc(128, 128, 112, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 36 : 80, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.fill(); }, 1, 1, false), gold = new THREE.MeshPhysicalMaterial({ color: '#ffc02c', metalness: 0.75, roughness: 0.28, bumpMap: face, bumpScale: 9, emissive: '#ff9a08', emissiveIntensity: 0.4, envMapIntensity: 1.8 }), cg = new THREE.CylinderGeometry(0.3, 0.3, 0.13, 40), ring = fuse(group(...[-1, 1].map((k) => mesh(new THREE.TorusGeometry(0.295, 0.036, 9, 40), gold, 0, 0, k * 0.055)))).children[0].geometry; cg.rotateY(Math.PI / 2); cg.rotateX(Math.PI / 2);
     // every coin on screen goes to the graphics card in two calls: gold faces, dark bronze rims
-    this.coins = [[cg, gold], [ring, new THREE.MeshPhysicalMaterial({ color: '#8c4408', metalness: 0.5, roughness: 0.4 })]].map(([a, b]) => { const m = new THREE.InstancedMesh(a, b, 40); m.frustumCulled = false; m.castShadow = true; m.count = 0; s.add(m); return m; });
+    this.coins = [[cg, gold], [ring, new THREE.MeshPhysicalMaterial({ color: '#c87c18', metalness: 0.5, roughness: 0.36, emissive: '#7a3c00', emissiveIntensity: 0.55 })]].map(([a, b]) => { const m = new THREE.InstancedMesh(a, b, 40); m.frustumCulled = false; m.castShadow = true; m.count = 0; s.add(m); return m; });
     const puff = mat('#f4f6ff', 'felt', 2, 2, { bumpScale: 4, emissive: '#8ca8ff', emissiveIntensity: 0.15 }), lump = sculpt((v, n) => v.multiplyScalar(0.85 + noise(n.x * 3 + 5, n.y * 3 + n.z * 2 + 5) * 0.35), 28, 20);
-    this.proto = { cloud: () => { const g = group(...[[0, 0.38, 0, 0.32], [-0.3, 0.28, 0, 0.23], [0.3, 0.28, 0, 0.23], [0.14, 0.24, 0.12, 0.2], [-0.14, 0.24, 0.12, 0.2]].map(([x, y, z, r]) => mesh(lump, puff, x, y, z, r))); for (const e of [-1, 1]) g.add(ball(wet('#20304c'), e * 0.1, 0.4, 0.29, 0.035, 0.065, 0.02)); return g; }, fireball: () => { const b = fireball(this.seaU); b.rotation.z = -Math.PI / 2; b.position.y = 0.42; b.scale.setScalar(0.34); return group(b); }, shot: () => { const b = fireball(this.seaU); b.scale.setScalar(0.23); return group(b); }, fire: () => { const b = fireball(this.seaU); b.scale.setScalar(0.43); return group(b); } };
+    this.proto = { cloud: () => { const g = group(...[[0, 0.38, 0, 0.32], [-0.3, 0.28, 0, 0.23], [0.3, 0.28, 0, 0.23], [0.14, 0.24, 0.12, 0.2], [-0.14, 0.24, 0.12, 0.2]].map(([x, y, z, r]) => mesh(lump, puff, x, y, z, r))); for (const e of [-1, 1]) g.add(ball(wet('#20304c'), e * 0.1, 0.4, 0.29, 0.035, 0.065, 0.02)); return g; }, fireball: () => { const b = fireball(this.seaU); b.rotation.z = -Math.PI / 2; b.position.y = 0.42; b.scale.setScalar(0.34); return group(b); }, shot: () => { const b = fireball(this.seaU); b.scale.setScalar(0.23); return group(b); }, fire: () => { if (this.W) return this.W.bolt(this); const b = fireball(this.seaU); b.scale.setScalar(0.43); return group(b); } };
     this.wool = []; this.gas = new THREE.InstancedMesh(lump, mat('#c4cc48', 'felt', 2, 2, { bumpScale: 5, emissive: '#8c9018', emissiveIntensity: 0.35 }), 40); this.gas.frustumCulled = false; this.gas.castShadow = true; this.gas.count = 0; s.add(this.gas);
     this.pool = { items: new Map(), shots: new Map(), fires: new Map() };
   }
 
   /** Build every shader now, so nothing stutters the first time it appears. */
-  warm() { this.spare = {}; for (const k in foes) this.spare[k] = [fuse(foes[k]())]; this.white = new THREE.MeshBasicMaterial({ color: '#ffffff' }); const all = group(...Object.values(this.proto).map((f) => f()), ...Object.values(this.spare).flat(), ball(this.white), mesh(this.blocks[0].geometry, this.blocks[0].userData.used)); this.scene.add(all); this.fx.rings.forEach((r) => { r.visible = true; }); this.r.setRenderTarget(this.glow.main); this.r.compile(this.scene, this.cam); this.r.setRenderTarget(null); this.fx.rings.forEach((r) => { r.visible = false; }); this.scene.remove(all); }
+  warm() { this.spare = {}; const crowd = this.L.foes.map((f) => f[0]); for (const k of new Set(crowd)) this.spare[k] = (this.W ? crowd.filter((q) => q === k) : [k]).map(() => this.foe(k)); this.white = new THREE.MeshBasicMaterial({ color: '#ffffff' }); const all = group(...Object.values(this.proto).map((f) => f()), ...Object.values(this.spare).flat(), ball(this.white), mesh(this.blocks[0].geometry, this.blocks[0].userData.used)); this.scene.add(all); this.fx.rings.forEach((r) => { r.visible = true; }); this.r.setRenderTarget(this.glow.main); this.r.compile(this.scene, this.cam); this.r.setRenderTarget(null); this.fx.rings.forEach((r) => { r.visible = false; }); this.scene.remove(all); }
+
+  foe(k) { const m = CAST[k](); if (this.W) faceFill(m, this.W.fills?.[k] ?? this.W.castFill ?? 0.25); fuse(m); m.userData.kind = k; return m; }
 
   confetti() { // one instanced pool for dust, sparkles and debris
     this.N = 260; this.bits = []; this.im = new THREE.InstancedMesh(LOW, new THREE.MeshStandardMaterial({ roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.12 }), this.N); this.im.frustumCulled = false; this.im.castShadow = true; for (let i = 0; i < this.N; i++) this.im.setColorAt(i, new THREE.Color('#fff')); this.scene.add(this.im); this.o = new THREE.Object3D(); this.col = new THREE.Color();
   }
   burst(x, y, n, cols, sp, r, life = 0.7, g = 9) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (0.4 + Math.random() * 0.8); this.bits.push({ x: X(x), y: Y(y), z: 0.4, vx: Math.cos(a) * v, vy: Math.sin(a) * v + sp * 0.4, vz: (Math.random() - 0.3) * v, r: r * (0.6 + Math.random() * 0.8), t: 0, life: life * (0.6 + Math.random() * 0.7), c: cols[i % cols.length], g }); } if (this.bits.length > this.N) this.bits.splice(0, this.bits.length - this.N); }
   event(e) {
+    if (this.W?.event(this, e, X(e.x), Y(e.y))) return;
     const w = ['#ffffff', '#fff4dc'], party = ['#ff3c50', '#ffd21f', '#2f8cff', '#3cc850', '#ffffff'];
     const dust = (n, s, v) => { for (const d of [-1, 1]) this.fx.jet(X(e.x) + d * 0.15, Y(e.y) + 0.12, 0.35, d, n, { kind: 3, s, v, wide: 0.5, lift: 0.4, up: 0.5, life: 0.5, grow: 1.2 }); };
     if (e.type === 'land' || e.type === 'jump') dust(4, 0.42, 2.6); if (e.type === 'slam') dust(16, 1.1, 8);
@@ -184,8 +205,23 @@ export class ToyRenderer {
   /** Drop resolution, then shadow detail, if this device cannot keep up. */
   tune(dt) { this.slow = (this.slow ?? 0.016) * 0.98 + dt * 0.02; this.wait = (this.wait ?? 4) - dt; if (this.wait > 0 || this.slow < 0.0205 || this.low === 3) return; this.low = (this.low || 0) + 1; if (this.low === 1 && (devicePixelRatio || 1) <= 1.25) this.low = 2; this.wait = 3; this.slow = 0.016; this.glow.rich = this.low < 2; if (this.low === 3) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } this.size(); }
 
+  /** Shellcracker: his fire comes out of his backside, and it takes some effort. */
+  shellcracker(b, bg, bu, t, dt, lit) {
+    bg.visible = b.y < 1300; this.byaw = (this.byaw ?? -0.8) + (b.look * (0.78 + b.rear * 0.3) - (this.byaw ?? -0.8)) * Math.min(1, dt * 7);
+    bg.position.set(X(b.x), Y(b.y), -0.3); bg.rotation.set(0, this.byaw, b.dead ? b.dead * 2.4 : 0); bg.scale.setScalar(0.93); const br = Math.sin(t * (b.state === 'sleep' ? 1.6 : 3.4)), crouch = b.state === 'tell' && b.next === 'leap' ? 0.2 : 0;
+    bu.g.scale.set(1 + crouch * 0.4, 1 + br * 0.014 - crouch, 1 + crouch * 0.4); bu.g.rotation.x = b.rear * 0.26; bu.rump.rotation.y = b.rear > 0.3 ? Math.sin(t * 22) * 0.16 * b.rear : 0; bu.tail.rotation.set(b.rear * 1.25 + Math.sin(t * 4) * 0.06, Math.sin(t * (4 + b.rear * 16)) * 0.22, 0); bu.head.rotation.y = -b.look * b.rear * 0.62; bu.g.rotation.z = b.state === 'walk' ? Math.sin(b.walk) * 0.07 : b.state === 'tell' ? Math.sin(b.t * 60) * 0.02 : 0; bu.g.position.y = b.state === 'walk' ? Math.abs(Math.sin(b.walk)) * 0.07 : 0;
+    bu.jaw.rotation.x = (b.state === 'sleep' ? 0.06 : 0.27 + Math.sin(t * 3) * 0.03) + b.mouth * 0.45; bu.head.rotation.x = b.state === 'sleep' ? 0.35 + br * 0.04 : -b.mouth * 0.25; const lamp = bg.visible ? Math.max(b.mouth * 26, b.rear * 11) : 0; if (lamp > 0.05) lit.push([...bg.localToWorld(this.at.set(0, b.rear > 0.1 ? 0.9 : 2.05, b.rear > 0.1 ? -2.2 : 2.1)).toArray(), lamp, 9]); if (b.state === 'fire' && b.t < 0.75) this.fx.jet(X(b.x + b.face * 78), Y(b.y - 50), 0.3, b.face, 2, { s: 0.6, v: 7, wide: 0.7, life: 0.4 }); bu.legs.forEach((l, i) => { l.position.y = b.state === 'walk' ? Math.max(0, Math.sin(b.walk + i * Math.PI)) * 0.24 : 0; }); bu.arms.forEach((a, i) => { a.rotation.x = b.state === 'roar' || b.state === 'leap' || b.dead ? -2.1 : Math.sin(b.walk + i * 3) * 0.3; });
+    // straining: fists up and shaking, eyes screwed shut, teeth gritted, face going red
+    const s = b.rear, sh = s * (0.4 + Math.min(1, b.t) * 0.6), J = (k) => Math.sin(t * k) * 0.045 * sh, push = b.state === 'fire' ? 0.5 + 0.5 * Math.cos(Math.min(1, (b.t % 0.28) / 0.28) * TAU) : 0;
+    bu.arms.forEach((a, i) => { const d = i ? 1 : -1, tight = s > 0.4; a.rotation.x += (-1.3 + J(61 + i * 7) * 2 - a.rotation.x) * s; a.rotation.z = d * s * (0.62 + J(53)); a.rotation.y = d * s * 0.25; a.position.y = 1.8 - s * 0.14; a.position.z = 0.4 + s * 0.2; a.userData.fist.visible = tight; a.userData.open.visible = !tight; });
+    bu.g.position.x = J(67); bu.g.position.y -= s * 0.12; bu.head.position.x = J(71); bu.brows.position.y = s * 0.09; bu.head.position.y = 2.25 + s * 0.08; bu.head.rotation.x += s * (0.05 - push * 0.16) + J(59) - b.ease * 0.22; bu.head.rotation.z = J(47) * 1.4;
+    bu.jaw.rotation.x += (0.13 + J(73) - bu.jaw.rotation.x) * s + b.ease * 0.25; bu.cheeks.forEach((c, i) => { const k = 1 + s * (0.55 + push * 0.3); c.scale.set(0.22 * k, 0.2 * k, 0.2 * k); }); bu.face.color.setRGB(...this.flush(Math.min(1, s * (0.86 + push * 0.2))));
+    bu.eyes.forEach((e) => { e.userData.squint.visible = s > 0.4; e.userData.L.rotation.x = s > 0.4 ? 1.7 : b.state === 'sleep' ? 1.7 : e.userData.open + b.ease * 0.75; });
+    if (s > 0.6 && Math.random() < dt * 26) { const a = Math.random() * TAU; this.sweat(X(b.x) + b.look * 0.75 + Math.cos(a) * 0.4, Y(b.y) + 2.9, Math.cos(a)); }
+  }
+
   draw(sim, dt) {
-    this.tune(dt); const t = sim.t, p = sim.p, view = X(sim.cam + 640); this.dt = dt;
+    if (this.gone) return; this.tune(dt); const t = sim.t, p = sim.p, view = X(sim.cam + 640); this.dt = dt;
     for (const e of sim.takeEvents()) this.event(e);
     // hero
     for (const k in this.kids) this.kids[k].visible = k === sim.hero && !(p.inv > 0 && !p.dead && Math.floor(t * 14) % 2);
@@ -201,30 +237,22 @@ export class ToyRenderer {
     if (air || run > 0.1 || !(this.still <= t)) this.still = t; const show = sim.won || (t - this.still > 1.6 && (t - this.still) % 4.2 > 1.6) ? 1 : 0; this.flex = (this.flex ?? 0) + (show - (this.flex ?? 0)) * Math.min(1, dt * 9);
     if (sim.hero === 'tom') { const f = this.flex, pump = 1 + Math.sin(t * 9) * 0.05; if (f > 0.01) h.rotation.y *= 1 - f * 0.55; u.arms.forEach((a, i) => { const d = i ? 1 : -1, { low, bi } = a.userData, hang = air ? 0.45 : 0.36; a.rotation.x += (0.12 - a.rotation.x) * f; a.rotation.z = d * (hang + (1.42 * pump - hang) * f); low.rotation.set((air ? (i ? -0.35 : -1.5) : -0.35 - run * 1.25) * (1 - f), 0, d * 2.1 * f * pump); bi.scale.set(0.083 * (1 + f * 0.34 * pump), 0.095, 0.08 * (1 + f * 0.34 * pump)); }); }
 
-    this.sync(this.foeM, sim.enemies.filter((e) => e.dead < 0.6 && Math.abs(X(e.x) - view) < 17), (e) => { const m = this.spare[e.kind].pop() || fuse(foes[e.kind]()); m.userData.kind = e.kind; return m; }, (m, e) => {
-      m.position.set(X(e.x), Y(e.y) + (e.dead ? Math.sin(Math.min(1, e.dead * 3) * Math.PI) * 0.3 : 0), 0); m.userData.anim(e.t); m.rotation.y = e.kind === 'spider' ? 0 : e.dir * (e.kind === 'butterfly' ? 0.35 : 0.48); const k = e.dead ? Math.max(0.01, 1 - e.dead * 1.7) : 1; const z = 1.42; m.scale.set(e.dead ? 1.5 * k : z, e.dead ? 0.3 * k : z, e.dead ? 1.5 * k : z); });
-    if (!this.thread) { this.thread = mesh(new THREE.CylinderGeometry(1, 1, 1, 6), mat('#ffffff', 'plain'), 0, 0, 0, 0.015, 1, 0.015); this.scene.add(this.thread); } const sp = sim.enemies.find((e) => e.kind === 'spider') || { dead: 1, y: 0, x: 0 }; this.thread.visible = !sp.dead; const y1 = Y(524), y0 = Y(sp.y) + 0.55; this.thread.position.set(X(sp.x), (y1 + y0) / 2, 0); this.thread.scale.y = Math.max(0.01, y1 - y0);
+    this.sync(this.foeM, sim.enemies.filter((e) => e.dead < 0.6 && Math.abs(X(e.x) - view) < 17), (e) => this.spare[e.kind].pop() || this.foe(e.kind), (m, e) => {
+      m.position.set(X(e.x), Y(e.y) + (e.dead ? Math.sin(Math.min(1, e.dead * 3) * Math.PI) * 0.3 : 0), 0); m.userData.anim(e.t); m.rotation.y = e.dir * (TURN[e.kind] ?? 0.48); const k = e.dead ? Math.max(0.01, 1 - e.dead * 1.7) : 1; const z = 1.42; m.scale.set(e.dead ? 1.5 * k : z, e.dead ? 0.3 * k : z, e.dead ? 1.5 * k : z); });
+    if (!this.thread) { this.thread = mesh(new THREE.CylinderGeometry(1, 1, 1, 6), mat('#ffffff', 'plain'), 0, 0, 0, 0.015, 1, 0.015); this.scene.add(this.thread); } const sp = sim.enemies.find((e) => e.hangs) || { dead: 1, y: 0, x: 0 }; this.thread.visible = !sp.dead; const y1 = Y(524), y0 = Y(sp.y) + 0.55; this.thread.position.set(X(sp.x), (y1 + y0) / 2, 0); this.thread.scale.y = Math.max(0.01, y1 - y0);
 
     // boss
-    const b = sim.boss, bg = this.boss, bu = bg.userData; bg.visible = b.y < 1300; this.byaw = (this.byaw ?? -0.8) + (b.look * (0.78 + b.rear * 0.3) - (this.byaw ?? -0.8)) * Math.min(1, dt * 7);
-    bg.position.set(X(b.x), Y(b.y), -0.3); bg.rotation.set(0, this.byaw, b.dead ? b.dead * 2.4 : 0); bg.scale.setScalar(0.93); const br = Math.sin(t * (b.state === 'sleep' ? 1.6 : 3.4)), crouch = b.state === 'tell' && b.next === 'leap' ? 0.2 : 0;
-    bu.g.scale.set(1 + crouch * 0.4, 1 + br * 0.014 - crouch, 1 + crouch * 0.4); bu.g.rotation.x = b.rear * 0.26; bu.rump.rotation.y = b.rear > 0.3 ? Math.sin(t * 22) * 0.16 * b.rear : 0; bu.tail.rotation.set(b.rear * 1.25 + Math.sin(t * 4) * 0.06, Math.sin(t * (4 + b.rear * 16)) * 0.22, 0); bu.head.rotation.y = -b.look * b.rear * 0.62; bu.g.rotation.z = b.state === 'walk' ? Math.sin(b.walk) * 0.07 : b.state === 'tell' ? Math.sin(b.t * 60) * 0.02 : 0; bu.g.position.y = b.state === 'walk' ? Math.abs(Math.sin(b.walk)) * 0.07 : 0;
-    bu.jaw.rotation.x = (b.state === 'sleep' ? 0.06 : 0.27 + Math.sin(t * 3) * 0.03) + b.mouth * 0.45; bu.head.rotation.x = b.state === 'sleep' ? 0.35 + br * 0.04 : -b.mouth * 0.25; const lamp = bg.visible ? Math.max(b.mouth * 26, b.rear * 11) : 0, lit = lamp > 0.05 ? [[...bg.localToWorld(this.at.set(0, b.rear > 0.1 ? 0.9 : 2.05, b.rear > 0.1 ? -2.2 : 2.1)).toArray(), lamp, 9]] : []; this.aim = b.face; this.face = p.face; if (b.state === 'fire' && b.t < 0.75) this.fx.jet(X(b.x + b.face * 78), Y(b.y - 50), 0.3, b.face, 2, { s: 0.6, v: 7, wide: 0.7, life: 0.4 }); bu.legs.forEach((l, i) => { l.position.y = b.state === 'walk' ? Math.max(0, Math.sin(b.walk + i * Math.PI)) * 0.24 : 0; }); bu.arms.forEach((a, i) => { a.rotation.x = b.state === 'roar' || b.state === 'leap' || b.dead ? -2.1 : Math.sin(b.walk + i * 3) * 0.3; });
-    // straining: fists up and shaking, eyes screwed shut, teeth gritted, face going red
-    const s = b.rear, sh = s * (0.4 + Math.min(1, b.t) * 0.6), J = (k) => Math.sin(t * k) * 0.045 * sh, push = b.state === 'fire' ? 0.5 + 0.5 * Math.cos(Math.min(1, (b.t % 0.28) / 0.28) * TAU) : 0;
-    bu.arms.forEach((a, i) => { const d = i ? 1 : -1, tight = s > 0.4; a.rotation.x += (-1.3 + J(61 + i * 7) * 2 - a.rotation.x) * s; a.rotation.z = d * s * (0.62 + J(53)); a.rotation.y = d * s * 0.25; a.position.y = 1.8 - s * 0.14; a.position.z = 0.4 + s * 0.2; a.userData.fist.visible = tight; a.userData.open.visible = !tight; });
-    bu.g.position.x = J(67); bu.g.position.y -= s * 0.12; bu.head.position.x = J(71); bu.brows.position.y = s * 0.09; bu.head.position.y = 2.25 + s * 0.08; bu.head.rotation.x += s * (0.05 - push * 0.16) + J(59) - b.ease * 0.22; bu.head.rotation.z = J(47) * 1.4;
-    bu.jaw.rotation.x += (0.13 + J(73) - bu.jaw.rotation.x) * s + b.ease * 0.25; bu.cheeks.forEach((c, i) => { const k = 1 + s * (0.55 + push * 0.3); c.scale.set(0.22 * k, 0.2 * k, 0.2 * k); }); bu.face.color.setRGB(...this.flush(Math.min(1, s * (0.86 + push * 0.2))));
-    bu.eyes.forEach((e) => { e.userData.squint.visible = s > 0.4; e.userData.L.rotation.x = s > 0.4 ? 1.7 : b.state === 'sleep' ? 1.7 : e.userData.open + b.ease * 0.75; });
-    if (s > 0.6 && Math.random() < dt * 26) { const a = Math.random() * TAU; this.sweat(X(b.x) + b.look * 0.75 + Math.cos(a) * 0.4, Y(b.y) + 2.9, Math.cos(a)); }
-    const flash = b.hurt > 0 && Math.floor(t * 18) % 2; if (flash !== this.flash) { this.flash = flash; bg.traverse((o) => { if (!o.isMesh) return; if (flash) { o.userData.m = o.material; o.material = this.white ||= new THREE.MeshBasicMaterial({ color: '#ffffff' }); } else if (o.userData.m) o.material = o.userData.m; }); }
+    const b = sim.boss, bg = this.boss, bu = bg.userData, lit = []; this.aim = b.face; this.face = p.face;
+    if (this.W) bu.pose(this, b, t, dt, lit); else this.shellcracker(b, bg, bu, t, dt, lit);
+    const flash = b.hurt > (this.W ? 0.58 : 0) && (this.W || Math.floor(t * 18) % 2); if (!!flash !== !!this.flash) { this.flash = flash; bg.traverse((o) => { if (!o.isMesh || o.userData.glow) return; if (flash) { o.userData.m = o.material; o.material = this.white ||= new THREE.MeshBasicMaterial({ color: '#ffffff' }); } else if (o.userData.m) o.material = o.userData.m; }); }
 
     // things
     sim.blocks.forEach((k, i) => { const m = this.blocks[i], d = m.userData; m.position.set(X(k.x), Y(k.y) + Math.sin(k.bump * Math.PI) * 0.42, 0); m.scale.setScalar(1 + Math.sin(k.bump * Math.PI) * 0.12); m.rotation.y = k.used ? 0 : Math.sin(t * 1.4 + i) * 0.16; m.material = k.used ? d.used : d.live; });
-    { let n = 0; this.o.scale.setScalar(1); sim.coinList.forEach((c, i) => { if (c.got || n > 39 || Math.abs(X(c.x) - view) > 16) return; this.o.position.set(X(c.x), Y(c.y), 0.5); this.o.rotation.set(0, t * 3.4 + i * 0.35, 0); this.o.updateMatrix(); for (const m of this.coins) m.setMatrixAt(n, this.o.matrix); n++; }); for (const m of this.coins) { m.count = n; m.instanceMatrix.needsUpdate = true; } }
+    { let n = 0; this.o.scale.setScalar(1); sim.coinList.forEach((c, i) => { if (c.got || n > 39 || Math.abs(X(c.x) - view) > 16) return; this.o.position.set(X(c.x), Y(c.y), 0.5); this.o.rotation.set(0, Math.sin(t * 2.5 + i * 0.7) * 0.9, 0); this.o.updateMatrix(); // coins swing to and fro and always show a face: edge-on they were only slivers
+      for (const m of this.coins) m.setMatrixAt(n, this.o.matrix); n++; }); for (const m of this.coins) { m.count = n; m.instanceMatrix.needsUpdate = true; } }
     this.sync(this.pool.items, sim.items, (i) => this.proto[i.kind](), (m, i) => { m.position.set(X(i.x), Y(i.y) + Math.abs(Math.sin(t * 5)) * 0.1, 0.1); m.rotation.y = Math.sin(t * 2) * 0.4; });
     this.sync(this.pool.shots, sim.shots, () => this.proto.shot(), (m, i) => { const d = Math.sign(i.vx); m.position.set(X(i.x), Y(i.y), 0.1); m.rotation.y = d > 0 ? 0 : Math.PI; this.trail(X(i.x), Y(i.y), 0.1, d, 0.42, dt * 45); });
-    this.sync(this.pool.fires, sim.fires, () => this.proto.fire(), (m, i) => { const d = Math.sign(i.vx), z = 0.2 + 0.3 * Math.max(0, 1 - i.t * 3), k = Math.min(1, 0.45 + i.t * 5); m.position.set(X(i.x), Y(i.y), z); m.rotation.y = d > 0 ? 0 : Math.PI; m.scale.setScalar(k); this.trail(X(i.x), Y(i.y), z, d, 0.75 * k, dt * 55); });
+    this.sync(this.pool.fires, sim.fires, () => this.proto.fire(), (m, i) => { const d = Math.sign(i.vx), z = 0.2 + 0.3 * Math.max(0, 1 - i.t * 3), k = Math.min(1, 0.45 + i.t * 5); m.position.set(X(i.x), Y(i.y), z); m.scale.setScalar(k); if (this.W) { this.W.fly(this, m, i, d, k, t, dt); return; } m.rotation.y = d > 0 ? 0 : Math.PI; this.trail(X(i.x), Y(i.y), z, d, 0.75 * k, dt * 55); });
     this.bits.forEach((q) => { q.t += dt; q.vy -= q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }); this.bits = this.bits.filter((q) => q.t < q.life);
     for (let i = 0; i < this.N; i++) { const q = this.bits[i]; this.o.position.set(q?.x ?? 0, q?.y ?? -90, q?.z ?? 0); this.o.scale.setScalar(q ? q.r * (1 - (q.t / q.life) ** 2) : 0.001); this.o.updateMatrix(); this.im.setMatrixAt(i, this.o.matrix); if (q) this.im.setColorAt(i, this.col.set(q.c)); } this.im.instanceMatrix.needsUpdate = true; this.im.instanceColor.needsUpdate = true;
 
@@ -233,13 +261,14 @@ export class ToyRenderer {
     this.wool = this.wool.filter((q) => q.t < q.life); this.gas.count = n; this.gas.instanceMatrix.needsUpdate = true; this.o.rotation.set(0, 0, 0);
 
     // world motion
-    this.wind.value = this.seaU.value = t; this.ripples.offset.set(t * 0.02, t * 0.035); this.palms.forEach((m, i) => { m.userData.top.rotation.z = Math.sin(t * 1.1 + i) * 0.05; });
+    this.wind.value = this.seaU.value = t; if (!this.W) { this.ripples.offset.set(t * 0.02, t * 0.035); this.palms.forEach((m, i) => { m.userData.top.rotation.z = Math.sin(t * 1.1 + i) * 0.05; }); }
 
     // camera: follows with a little height and a slight swing from speed
     const boss = b.state !== 'sleep' && !b.dead, ty = 4.15 + Math.max(0, Y(p.y) - 2.5) * 0.4, k = Math.min(1, dt * 3); this.cy = (this.cy ?? ty) + (ty - (this.cy ?? ty)) * k; this.dist = (this.dist ?? 28) + ((b.state === 'roar' ? 24.5 : boss ? 29.5 : 28) - (this.dist ?? 28)) * k; this.pan = (this.pan ?? 0) + ((b.state === 'roar' ? (X(b.x) - view) * 0.4 : 0) - (this.pan ?? 0)) * k; this.sway = (this.sway ?? 0) + (p.vx / 320 - (this.sway ?? 0)) * Math.min(1, dt * 1.6);
-    this.sky.draw(t, view, this.cy); const eve = smooth(44, 60, view); this.relight(eve, view);
-    const q = sim.shake * 0.4, jx = (Math.random() - 0.5) * q, jy = (Math.random() - 0.5) * q; [...sim.fires, ...sim.shots].filter((f) => Math.abs(X(f.x) - view) < 16).slice(0, 2).forEach((f, i) => lit.push([X(f.x), Y(f.y) + 0.9, 2.1, (sim.fires.includes(f) ? 3 : 1.8) * (0.85 + Math.sin(t * 31 + i * 2) * 0.15), 6.5])); for (const [e, m] of this.foeM) if (e.kind === 'fireFoe' && !e.dead) lit.push([m.position.x, m.position.y + 0.85, 0, 7, 6]); this.fx.draw(dt, t, view, lit); this.cam.position.set(view + this.pan - this.sway * 0.8 + jx, this.cy + 2.5 + jy, this.dist); this.cam.lookAt(view + this.pan + jx, this.cy - 0.1 + jy, 0); this.cam.rotateZ(-this.sway * 0.012);
-    this.sun.position.set(view + 9 + eve * 9, 21 - eve * 9, 15 - eve * 5); this.sun.target.position.set(view, 1, -2); this.fill.position.set(view - 3, 5, 26); this.fill.target.position.set(view, 2, 0); this.back.position.set(view - 12 + eve * 18.6, 9 - eve * 4.2, -16 - eve * 24); this.back.target.position.set(view, 1, 0);
+    const eve = this.W ? 0 : smooth(44, 60, view); if (!this.W) { this.sky.draw(t, view, this.cy); this.relight(eve, view); }
+    const q = sim.shake * 0.4, jx = (Math.random() - 0.5) * q, jy = (Math.random() - 0.5) * q; [...sim.fires, ...sim.shots].filter((f) => Math.abs(X(f.x) - view) < 16).slice(0, 2).forEach((f, i) => lit.push([X(f.x), Y(f.y) + 0.9, 2.1, (sim.fires.includes(f) ? 3 : 1.8) * (0.85 + Math.sin(t * 31 + i * 2) * 0.15), 6.5, this.W && sim.fires.includes(f) ? this.W.boltLight : '#ff7a1c'])); for (const [e, m] of this.foeM) if (e.kind === 'fireFoe' && !e.dead) lit.push([m.position.x, m.position.y + 0.85, 0, 7, 6]); this.fx.draw(dt, t, view, lit); this.cam.position.set(view + this.pan - this.sway * 0.8 + jx, this.cy + 2.5 + jy, this.dist); this.cam.lookAt(view + this.pan + jx, this.cy - 0.1 + jy, 0); this.cam.rotateZ(-this.sway * 0.012);
+    if (this.W) this.W.draw(this, t, view, dt, sim); else {
+    this.sun.position.set(view + 9 + eve * 9, 21 - eve * 9, 15 - eve * 5); this.sun.target.position.set(view, 1, -2); this.fill.position.set(view - 3, 5, 26); this.fill.target.position.set(view, 2, 0); this.back.position.set(view - 12 + eve * 18.6, 9 - eve * 4.2, -16 - eve * 24); this.back.target.position.set(view, 1, 0); }
     if (this.low === 3) this.r.render(this.scene, this.cam); else this.glow.render(this.scene, this.cam);
   }
 }

@@ -69,7 +69,7 @@ export function kid(who) {
 
 /** Angry eyes: wide open, with a heavy brow pressing down towards the nose. */
 const scowl = (g, y, z, r, w, iris, lid, tilt = 0.5, brow = lid) => { const e = [-1, 1].map((s) => { const q = eye(r, iris, lid, { size: 30, open: -0.42 }); q.position.set(s * w, y, z); q.rotation.y = s * 0.1; q.userData.L.rotation.z = -s * tilt; g.add(q); return q; }); for (const s of [-1, 1]) g.add(taper([[s * w * 0.12, y + r * 0.5, z + r * 1.02], [s * w * 0.9, y + r * 1.0, z + r * 0.98], [s * (w + r * 0.95), y + r * 1.62, z + r * 0.35]], (t) => r * 0.36 * Math.sin(0.55 + t * 2.1), brow, 12, 10)); return e; };
-const IVORY = () => mat('#fff6e0', 'plain', 1, 1, { roughness: 0.3 });
+export const IVORY = () => mat('#fff6e0', 'plain', 1, 1, { roughness: 0.3 });
 
 export const foes = {
   mushroom() {

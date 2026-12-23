@@ -3,18 +3,31 @@
 import * as THREE from 'three';
 import { TAU, rnd, sat, smooth, noise, fbm, mat, mesh, group, sculpt, fuse, strew } from './toy-kit.js';
 
-// Sky light catches the edge of every shape, so characters stand out.
-for (const k of ['standard', 'physical']) { const s = THREE.ShaderLib[k]; s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+const PLAIN = Object.fromEntries(['standard', 'physical'].map((k) => [k, THREE.ShaderLib[k].fragmentShader]));
+/**
+ * Sky light catches the edge of every shape, so characters stand out. Each world has its own edge colour:
+ * sky for everything, play for whatever stands on the play line. A material can ask for FILL, a soft light
+ * from the front, so a face is never lost in shade. Call before the world's materials are first drawn.
+ */
+export function edgeLight({ sky = [0.62, 0.72, 0.85, 0.3], play = [1, 0.88, 0.66, 0.5], own = 0.55, warm = [1, 0.95, 0.9] } = {}) {
+  const c = ([r, g, b, k]) => `(vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}) * ${k.toFixed(3)}`;
+  for (const k in PLAIN) THREE.ShaderLib[k].fragmentShader = PLAIN[k].replace('#include <opaque_fragment>', `
 #ifndef NO_RIM
 { vec3 ev = normalize(vViewPosition); float f = pow(1.0 - clamp(dot(normal, ev), 0.0, 1.0), 2.6); float side = 0.4 + 0.6 * clamp(normal.y * 0.8 - normal.x * 0.4 + 0.2, 0.0, 1.0);
-  outgoingLight += f * side * (vec3(0.62, 0.72, 0.85) * 0.3 + diffuseColor.rgb * 0.55); // things on the play line get a warmer, brighter edge than the woods behind
-  
-#if !defined( USE_COLOR ) && !defined( FLAT_SHADED )
-  vec3 sm = normalize(vNormal); float play = smoothstep(30.9, 30.2, vViewPosition.z), g = pow(1.0 - clamp(dot(sm, ev), 0.0, 1.0), 3.0), up = 0.25 + 0.75 * clamp(sm.y * 0.8 + 0.3, 0.0, 1.0); outgoingLight += play * g * up * (vec3(1.0, 0.88, 0.66) * 0.5 + diffuseColor.rgb * 0.4);
+  outgoingLight += f * side * ${c(sky)} + diffuseColor.rgb * ${own.toFixed(3)}); // things on the play line get a brighter edge than whatever is behind
+#if !defined( FLAT_SHADED ) && ( defined( PLAY ) || !defined( USE_COLOR ) )
+  vec3 sm = normalize(vNormal); float play = smoothstep(30.9, 30.2, vViewPosition.z), g = pow(1.0 - clamp(dot(sm, ev), 0.0, 1.0), 3.0), up = 0.25 + 0.75 * clamp(sm.y * 0.8 + 0.3, 0.0, 1.0); outgoingLight += play * g * up * ${c(play)} + diffuseColor.rgb * 0.4);
 #endif
 }
 #endif
-#include <opaque_fragment>`); }
+#ifdef FILL
+  outgoingLight += diffuseColor.rgb * vec3(${warm.map((v) => v.toFixed(3)).join()}) * float(FILL) * (0.3 + 0.7 * clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0));
+#endif
+#include <opaque_fragment>`);
+}
+const FILLED = new Map();
+/** Give everything on a character the soft front light. */
+export function faceFill(root, k) { root.traverse((m) => { if (!m.isMesh || !m.material.isMeshStandardMaterial) return; const id = m.material.uuid + k; if (!FILLED.has(id)) { const q = m.material.clone(); q.defines = { ...m.material.defines, FILL: k.toFixed(2), PLAY: '' }; q.onBeforeCompile = m.material.onBeforeCompile; q.customProgramCacheKey = m.material.customProgramCacheKey; FILLED.set(id, q); } m.material = FILLED.get(id); }); return root; }
 
 const NOISE = `float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -60,7 +73,8 @@ export class Sky {
 
 /** The lens: contact shading in the creases, a soft far distance, glow, then the grade. */
 export class Glow {
-  constructor(r) {
+  /** lens: where the far blur begins and ends, how much the sky blurs, how rich far colours are, and their tint. */
+  constructor(r, lens = {}) {
     this.r = r; this.rich = true; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.s = new THREE.Scene(); this.s.add(this.q);
     const o = { type: THREE.HalfFloatType, depthBuffer: false }, T = () => new THREE.WebGLRenderTarget(8, 8, o); this.main = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 }); this.main.depthTexture = new THREE.DepthTexture(8, 8); this.levels = [0, 1, 2, 3].map(() => [T(), T()]); this.half = [T(), T(), T(), T()];
     const M = (f, u) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D a,z;uniform vec4 P;float L(vec2 p){float d=texture2D(z,p).x;return P.x*P.y/(P.y-d*(P.y-P.x));}\n${f}` });
@@ -73,14 +87,15 @@ export class Glow {
       for(int i=0;i<8;i++){float t=r+float(i)*.785,q=1.25*sqrt((float(i%4)+1.)/4.)/(28.*P.w*2.);float e=L(u+vec2(cos(t)*P.w/P.z,sin(t))*q);h+=smoothstep(1.,2.4,d-e)*smoothstep(31.,30.2,e);}
       gl_FragColor=vec4(max(0.,1.-s*.11)*(1.-.95*smoothstep(0.,.75,h*.125)),d,0.,1.);}`, U());
     this.calm = M('uniform vec2 d;void main(){float o=texture2D(a,u).y,s=0.,w=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 q=texture2D(a,u+(vec2(float(x),float(y))-1.5)*d).xy;float k=1./(.04+abs(q.y-o));s+=q.x*k;w+=k;}gl_FragColor=vec4(s/w,o,0.,1.);}', U({ d: { value: new THREE.Vector2() } }));
-    const COC = 'float coc(vec2 p){return smoothstep(37.,88.,L(p));}'; // the play line is 28 away and stays sharp
+    const { near = 37, far = 88, sky = 1, rich = 1.25, tint = [0.7, 0.76, 0.86] } = lens, F = (v) => v.toFixed(3), COC = `float coc(vec2 p){float d=L(p);return smoothstep(${F(near)},${F(far)},d)*(d>390.?${F(sky)}:1.);}`; // the play line is 28 away and stays sharp
     this.keep = M(`${COC}void main(){float k=coc(u);gl_FragColor=vec4(min(texture2D(a,u).rgb,vec3(6.))*k,k);}`, U());
     this.disc = M('uniform vec2 d;void main(){vec4 s=texture2D(a,u);for(int i=1;i<20;i++){float t=float(i)*2.4,r=sqrt(float(i)/19.);s+=texture2D(a,u+vec2(cos(t),sin(t))*r*d);}gl_FragColor=s/20.;}', U({ d: { value: new THREE.Vector2() } }));
-    this.out = M(`${COC}uniform sampler2D b0,b1,b2,b3,ao,far;uniform float rich;void main(){vec3 c=texture2D(a,u).rgb;if(rich>.5){vec4 f=texture2D(far,u);float s=mix(texture2D(ao,u).r,1.,smoothstep(1.2,2.6,max(c.r,c.g)));c*=mix(vec3(.36,.29,.46),vec3(1.),s);float k=coc(u);c=mix(c,f.rgb/max(f.a,.002),k*step(.004,f.a));float y=dot(c,vec3(.3,.59,.11));c=mix(c,mix(vec3(y),c,1.25)*vec3(.7,.76,.86),k);}
+    this.out = M(`${COC}uniform sampler2D b0,b1,b2,b3,ao,far;uniform float rich;void main(){vec3 c=texture2D(a,u).rgb;if(rich>.5){vec4 f=texture2D(far,u);float s=mix(texture2D(ao,u).r,1.,smoothstep(1.2,2.6,max(c.r,c.g)));c*=mix(vec3(.36,.29,.46),vec3(1.),s);float k=coc(u);c=mix(c,f.rgb/max(f.a,.002),k*step(.004,f.a));float y=dot(c,vec3(.3,.59,.11));c=mix(c,mix(vec3(y),c,${F(rich)})*vec3(${tint.map(F).join()}),k);}
       c+=texture2D(b0,u).rgb*.2+texture2D(b1,u).rgb*.16+texture2D(b2,u).rgb*.13+texture2D(b3,u).rgb*.1;vec2 v=u-.5;c*=1.-dot(v,v)*.55;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>
       vec3 g=clamp(gl_FragColor.rgb,0.,1.);g=mix(g,g*g*(3.-2.*g),.38);float l=dot(g,vec3(.3,.59,.11));g=mix(vec3(l),g,1.05)+mix(vec3(-.008,.002,.026),vec3(.022,.01,-.018),l);g+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.011;gl_FragColor=vec4(g,1.);}`, U({ b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, ao: { value: this.half[1].texture }, far: { value: this.half[3].texture }, rich: { value: 1 } }));
   }
   size(w, h) { this.main.setSize(w, h); this.levels.forEach((l, i) => l.forEach((t) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))))); this.half.forEach((t) => t.setSize(w >> 1, h >> 1)); }
+  dispose() { [this.main, ...this.levels.flat(), ...this.half].forEach((t) => t.dispose()); this.main.depthTexture.dispose(); [this.pick, this.blur, this.shade, this.calm, this.keep, this.disc, this.out].forEach((m) => m.dispose()); this.q.geometry.dispose(); }
   pass(m, to, src, x, y) { if (src) m.uniforms.a.value = src.texture; if (x) m.uniforms.d.value.set(x, y); this.q.material = m; this.r.setRenderTarget(to); this.r.render(this.s, this.cam); }
   render(scene, cam) {
     const r = this.r, [A, B, C, D] = this.half; r.setRenderTarget(this.main); r.render(scene, cam); let src = this.main; const th = Math.tan(cam.fov * Math.PI / 360); this.P.value.set(cam.near, cam.far, th * cam.aspect, th); this.out.uniforms.rich.value = this.rich ? 1 : 0;
