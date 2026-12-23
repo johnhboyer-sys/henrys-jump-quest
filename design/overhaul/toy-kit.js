@@ -39,7 +39,7 @@ export function mat(color, kind = 'skin', rx = 2, ry = rx, o = {}) {
   const id = [color, kind, rx, ry, JSON.stringify(o)].join(); if (mats[id]) return mats[id];
   const cloth = ['weave', 'denim', 'knit', 'felt'].includes(kind), c = new THREE.Color(color), m = new THREE.MeshPhysicalMaterial({ color, roughness: cloth ? 0.96 : { skin: 0.62, rock: 0.93, hair: 0.6, bark: 0.95, scale: 0.55, sand: 0.95, gills: 0.9 }[kind] ?? 0.6, envMapIntensity: 0.7, ...o });
   if (kind !== 'plain') { m.bumpMap = bump(kind, rx, ry); m.bumpScale = o.bumpScale ?? { weave: 1.2, denim: 1.4, knit: 3, felt: 1.6, skin: 0.35, bark: 4, hair: 1.6, rock: 4.5, scale: 2.2, sand: 1.6, gills: 2.5 }[kind]; }
-  if (cloth) { m.sheen = 0.9; m.sheenRoughness = 0.55; m.sheenColor = c.clone().lerp(new THREE.Color('#ffffff'), 0.35); }
+  if (cloth) { m.sheen = o.sheen ?? 0.9; m.sheenRoughness = 0.55; m.sheenColor = c.clone().lerp(new THREE.Color('#ffffff'), 0.35); }
   if (kind === 'skin') { m.sheen = 0.35; m.sheenRoughness = 0.4; m.sheenColor = new THREE.Color('#ff9a78'); }
   return mats[id] = m;
 }
