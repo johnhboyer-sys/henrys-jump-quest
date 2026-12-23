@@ -58,7 +58,7 @@ export class Sim {
       e('skeleton', 2150, FLOOR, 2100, 2220),
     ];
     this.items = []; this.shots = []; this.fires = [];
-    this.boss = { x: 4000, y: FLOOR, vx: 0, vy: 0, w: 160, h: 130, face: -1, hp: 6, max: 6, state: 'sleep', t: 0, hurt: 0, dead: 0, walk: 0, mouth: 0, look: -1, rear: 0 };
+    this.boss = { x: 4000, y: FLOOR, vx: 0, vy: 0, w: 160, h: 130, face: -1, hp: 6, max: 6, state: 'sleep', t: 0, hurt: 0, dead: 0, walk: 0, mouth: 0, look: -1, rear: 0, ease: 0 };
   }
 
   emit(type, x, y, extra) { this.events.push({ type, x, y, ...extra }); }
@@ -222,16 +222,17 @@ export class Sim {
     if (b.state === 'sleep') { if (p.x > 3200) { b.state = 'roar'; b.t = 0; this.shake = 0.8; this.emit('roar', b.x, b.y - 80); } return; }
     if (b.state !== 'leap') b.face = p.x > b.x ? 1 : -1;
     b.look = b.state === 'roar' ? b.face : -b.face; const aim = (b.state === 'tell' && b.next === 'fire') || b.state === 'fire' ? 1 : 0; b.rear += (aim - b.rear) * Math.min(1, dt * 9);
+    b.ease = Math.max(0, b.ease - dt * 1.1); // the relief afterwards
     if (b.state === 'tell' && aim && b.t > (b.puff ?? 0)) { b.puff = b.t + 0.2; this.emit('toot', b.x + b.face * 104, b.y - 52); }
     if (b.state === 'roar') { b.mouth = 1; if (b.t > 1.1) { b.state = 'walk'; b.t = 0; } }
     if (b.state === 'walk') {
-      b.mouth = 0; b.x += b.face * 105 * dt; b.walk += dt * 6;
+      b.mouth = 0; b.x += b.face * 105 * (b.ease > 0.3 ? 0.15 : 1) * dt; b.walk += dt * 6;
       if (b.t > 2) { b.n = (b.n || 0) + 1; b.state = 'tell'; b.next = b.n % 3 === 0 ? 'leap' : 'fire'; b.t = 0; }
     }
-    if (b.state === 'tell') { if (b.t > 0.85) { b.state = b.next; b.t = 0; b.fired = 0; b.puff = 0; if (b.next === 'leap') { b.vy = -760; b.vx = b.face * 260; } } }
+    if (b.state === 'tell') { if (b.t > (aim ? 1.05 : 0.85)) { b.state = b.next; b.t = 0; b.fired = 0; b.puff = 0; if (b.next === 'leap') { b.vy = -760; b.vx = b.face * 260; } } }
     if (b.state === 'fire') {
       if (b.t > b.fired * 0.28 && b.fired < 3) { b.fired++; this.fires.push({ x: b.x + b.face * 100, y: b.y - 52, vx: b.face * 300, vy: (b.fired - 2) * 34 - 8, t: 0 }); this.emit('bossfire', b.x + b.face * 100, b.y - 52); }
-      if (b.t > 1.1) { b.state = 'walk'; b.t = 0; }
+      if (b.t > 1.1) { b.state = 'walk'; b.t = 0; b.ease = 1; this.emit('relief', b.x + b.look * 70, b.y - 130); }
     }
     if (b.state === 'leap') { b.vy += 1500 * dt; b.y += b.vy * dt; b.x += b.vx * dt; if (b.y >= FLOOR) { b.y = FLOOR; b.state = 'walk'; b.t = 0; this.shake = 0.7; this.emit('slam', b.x, b.y); } }
     b.x = Math.max(3300, Math.min(4380, b.x));

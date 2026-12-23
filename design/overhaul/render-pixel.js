@@ -131,6 +131,13 @@ function shellcracker(mouth, step) {
   for (const [x, y, q] of [[36, 24, 9], [18, 32, 8], [54, 30, 8], [28, 42, 9], [47, 44, 8]]) for (let a = 0; a < 40; a++) { const u = a / 40 * TAU, X = x + Math.cos(u) * q * 0.62, Y = y + Math.sin(u) * q * 0.44; if (a % 5) p.set(X, Y, R.green[Math.sin(u) < 0 ? 2 : 1]); }
   for (let i = 0; i < 26; i++) { const x = 10 + rnd(i) * 52, y = 18 + rnd(i + 9) * 28; if (p.get(Math.round(x), Math.round(y)) === R.green[1]) p.rect(x, y, 2, 1, '#8c9c34'); } for (let x = 8; x < 64; x += 6) p.rect(x, 50, 1, 4, R.sand[0]);
   // head
+  if (mouth === 2) { // straining: fists up, eyes screwed shut, teeth gritted, face going red
+    const hot = R.lime.map((c, i) => blend(c, ['#5a1010', '#b8281c', '#f0583c', '#ffa070'][i], 0.62)), j = step;
+    p.ball(64 + j, 32, 8, 9, R.lime).ball(69 + j, 28, 13, 12, hot).ball(63 + j, 34, 5, 5, ['#8a2418', '#d8482c', '#ff7a5a', '#ffb090']).rect(68 + j, 33, 16, 6, '#fff').rect(68 + j, 36, 16, 1, '#8a6a58'); for (let x = 71; x < 84; x += 3) p.rect(x + j, 33, 1, 6, '#8a6a58'); p.ball(77 + j, 30, 8, 3.4, R.gold);
+    p.line(64 + j, 20, 69 + j, 23, INK, 2).line(69 + j, 23, 64 + j, 26, INK, 2).line(80 + j, 20, 75 + j, 23, INK, 2).line(75 + j, 23, 80 + j, 26, INK, 2).line(62 + j, 15, 71 + j, 19, R.green[0], 2).line(83 + j, 15, 75 + j, 19, R.green[0], 2);
+    for (const [x, y] of [[74 - j, 47], [60 + j, 51]]) { p.line(x - 10, y + 2, x - 2, y, R.lime[1], 5).ball(x + 2, y - 1, 6, 5.5, R.lime); for (const q of [-1, 2, 5]) p.rect(x + q, y - 5, 1, 4, R.lime[0]); p.rect(x - 2, y, 8, 1, R.lime[0]); }
+    return p.rim('#ffe6a0', 0.42).outline(INK);
+  }
   p.ball(64, 32 , 8, 9, R.lime).ball(69, 28, 13, 12, R.lime);
   if (mouth) { p.ball(76, 38, 9, 6, R.lime).rect(69, 31, 15, 7, '#5a0c24').rect(72, 35, 10, 3, '#ff7a5a').spike(72, 37, 3, 3, R.cream).spike(79, 37, 3, 3, R.cream); p.ball(78, 28, 8, 4, R.gold); for (const x of [73, 80]) p.rect(x, 31, 2, 3, '#fff'); }
   else { p.ball(77, 32, 9, 6, R.gold).line(69, 34, 84, 35, R.gold[0]).rect(73, 35, 2, 3, '#fff').rect(79, 35, 2, 3, '#fff'); }
@@ -174,7 +181,7 @@ export class PixelRenderer {
     const both = (pen) => { const n = pen.bake(), w = pen.bake(true); n.white = w; return n; };
     this.kids = { tom: Array.from({ length: 12 }, (_, i) => i).map((i) => both(kid('tom', i))), henry: Array.from({ length: 12 }, (_, i) => i).map((i) => both(kid('henry', i))) };
     this.foes = { mushroom: [0, 2].map((f) => both(mushroom(f))), turtle: [0, 2].map((f) => both(turtle(f))), skeleton: [0, 1].map((f) => both(skeleton(f))), fireFoe: [-1, 1].map((f) => both(fireFoe(f))), spider: [0, 1].map((f) => both(spider(f))), butterfly: [0, 1, 2].map((f) => both(butterfly(f))) };
-    this.boss = [0, 1].map((m) => [-1, 0, 1].map((s) => both(shellcracker(m, s))));
+    this.boss = [0, 1, 2].map((m) => [-1, 0, 1].map((s) => both(shellcracker(m, s))));
     this.coin = [5, 3.6, 1.6, 3.6].map((r) => new Pen(14, 16).ball(7, 8, r, 6, R.gold).rect(7 - (r > 3 ? 1 : 0), 5, r > 3 ? 2 : 1, 6, R.gold[1]).outline('#5a2410').bake());
     const block = (used) => { const p = new Pen(20, 20), r = used ? R.boot : R.gold; p.rect(1, 1, 18, 18, r[2]).rect(1, 1, 18, 2, r[3]).rect(1, 1, 2, 18, r[3]).rect(1, 17, 18, 2, r[1]).rect(17, 1, 2, 18, r[1]); for (const [x, y] of [[4, 4], [15, 4], [4, 15], [15, 15]]) p.set(x, y, r[0]); if (!used) { p.rect(7, 5, 6, 2, r[0]).rect(11, 6, 2, 4, r[0]).rect(9, 9, 2, 3, r[0]).rect(9, 14, 2, 2, r[0]).rect(6, 4, 6, 1, '#fff').rect(6, 5, 1, 2, '#fff'); } return p.outline('#4a1c18').bake(); };
     this.block = [block(false), block(true)];
@@ -341,7 +348,7 @@ export class PixelRenderer {
 
   drawBoss(b, cam, t) {
     const x = b.x / S - cam; if (x < -70 || x > W + 70 || b.y > 1100) return;
-    const step = b.state === 'walk' ? [0, 1, 2, 1][Math.floor(b.walk) % 4] : 1, c = this.boss[b.mouth > 0.4 ? 1 : 0][step];
+    const step = b.state === 'walk' ? [0, 1, 2, 1][Math.floor(b.walk) % 4] : 1, c = b.rear > 0.4 ? this.boss[2][Math.floor(t * 22) % 2 ? 0 : 2] : this.boss[b.mouth > 0.4 ? 1 : 0][step]; if (b.rear > 0.6 && Math.random() < 0.16) this.burst(b.x + b.look * (60 + Math.random() * 60), b.y - 138, 1, ['#fff', '#b4e4ff', '#7fb8f4'], 44, 60, 0.6);
     const br = b.state === 'sleep' ? Math.sin(t * 2) * 0.02 : 0, tell = b.state === 'tell' ? 0.06 * Math.sin(b.t * 50) : 0;
     this.spr(c, x + tell * 20, b.y / S + 1 - (b.rear > 0.5 ? 1 + (Math.floor(t * 14) % 2) : 0), b.look, 1, b.dead ? -1 : 1 + br - (b.state === 'tell' && b.next === 'leap' ? 0.12 : 0), b.hurt > 0 && Math.floor(t * 20) % 2);
   }
