@@ -172,7 +172,7 @@ export class CrayonRenderer {
   enter(sim) { if (this.mg) this.colourTo(sim.cam + 200, true); }
   colourTo(x, all) { // scribble the reveal mask forward with one long zigzag
     const g = this.mg; g.strokeStyle = '#000'; if (all && x > this.inked) { g.fillStyle = '#000'; g.fillRect(0, 0, x / 4, H / 4); this.inked = x; return; }
-    while (this.inked < x) { const s = this.inked / 4; g.lineWidth = 15; g.beginPath(); g.moveTo(s - 22 + rnd(s) * 10, 190); g.lineTo(s + 24 + rnd(s + 1) * 26, -10); g.lineTo(s - 6 + rnd(s + 2) * 12, 190); g.stroke(); this.inked += 30; }
+    while (this.inked < x) { const s = this.inked / 4; g.lineWidth = 15; g.beginPath(); g.moveTo(s - 22 + rnd(s) * 10, 190); g.lineTo(s + 24 + rnd(s + 1) * 26, -10); g.lineTo(s - 6 + rnd(s + 2) * 12, 190); g.stroke(); (this.fresh ||= []).push({ x: this.inked, t: 0, n: this.count = (this.count ?? 0) + 1 }); this.inked += 30; }
   }
 
   say(s, x, y, col, px = 56, life = 0.75) { this.fx.push({ s, x, y, col, px, t: 0, life, rot: (Math.random() - 0.5) * 0.5 }); }
@@ -199,6 +199,8 @@ export class CrayonRenderer {
     g.drawImage(this.far[0], far, 0, W, H, 0, 0, W, H); g.drawImage(this.near[0], cam, 0, W, H, 0, 0, W, H);
     const m = this.tg; const reveal = (src, o) => { m.globalCompositeOperation = 'copy'; m.drawImage(this.mask, cam / 4, 0, W / 4, H / 4, 0, 0, W, H); m.globalCompositeOperation = 'source-in'; m.drawImage(src, o, 0, W, H, 0, 0, W, H); g.drawImage(this.tmp, jig[0], jig[1]); };
     reveal(this.far[1], far); reveal(this.near[1], cam);
+    // the newest strokes go on in rainbow colours, then settle into the real ones
+    g.lineCap = 'round'; for (const s of this.fresh ||= []) { s.t += dt; const x = s.x - cam, a = Math.max(0, 1 - s.t / 1.1); if (x < -200) continue; for (let i = 0; i < 6; i++) { g.strokeStyle = `hsl(${(s.n * 24 + i * 4) % 360} 92% 58%)`; g.globalAlpha = a * (0.5 + rnd(s.n + i) * 0.4); g.lineWidth = 3 + rnd(s.n * 3 + i) * 4; const o = i * 6 - 15; g.beginPath(); g.moveTo(x - 60 + o + rnd(s.n + i) * 8, H + 10); g.lineTo(x + 60 + o + rnd(s.n * 2 + i) * 8, -10); g.stroke(); } } g.globalAlpha = 1; this.fresh = this.fresh.filter((s) => s.t < 1.1);
     const on = (x, k = 120) => x - cam > -k && x - cam < W + k;
     for (const b of sim.blocks) if (on(b.x)) this.put(this.blk[b.used ? 1 : 0], b.x - cam, b.y + 28 - Math.sin(b.bump * Math.PI) * 20, 1, 1 + b.bump * 0.12, 1 + b.bump * 0.12, Math.sin(b.bump * 9) * 0.12, boil + b.i);
     for (const c of sim.coinList) if (!c.got && on(c.x)) this.put(this.coin[Math.floor(t * 6 + c.i * 0.5) % 4], c.x - cam, c.y + 14, 1, 1, 1, 0, boil + c.i);
@@ -212,8 +214,8 @@ export class CrayonRenderer {
     const cx = this.inked - cam; if (cx < W + 40 && this.inked < WORLD_W) {
       const y = 330 + Math.sin(t * 26) * (Math.abs(p.vx) > 60 ? 210 : 14), body = (sh) => { g.beginPath(); g.moveTo(24, -11); g.lineTo(5, -5); g.quadraticCurveTo(0, 0, 5, 5); g.lineTo(24, 11); g.lineTo(28, 15); g.lineTo(176, 15); g.quadraticCurveTo(183, 0, 176, -15); g.lineTo(28, -15); g.closePath(); if (sh) g.fill(); };
       g.save(); g.translate(cx + 40, y + 26); g.rotate(-0.95); g.fillStyle = 'rgba(50,30,60,.16)'; body(1); g.translate(-7, -4); body(1); g.restore();
-      g.save(); g.translate(cx + 22, y); g.rotate(-0.95); const l = this.wax ||= (() => { const q = g.createLinearGradient(0, -15, 0, 15); q.addColorStop(0, '#ffb060'); q.addColorStop(0.25, '#ffcf94'); q.addColorStop(0.45, '#f58220'); q.addColorStop(1, '#a8480c'); return q; })(), pl = this.wrap ||= (() => { const q = g.createLinearGradient(0, -15, 0, 15); q.addColorStop(0, '#f8c070'); q.addColorStop(0.25, '#fff0d0'); q.addColorStop(0.5, '#ffc878'); q.addColorStop(1, '#b86c28'); return q; })();
-      g.fillStyle = l; body(1); g.fillStyle = pl; g.fillRect(44, -15, 116, 30); g.fillStyle = '#4a2410'; for (const x of [49, 151]) { g.fillRect(x, -15, 3, 30); } g.beginPath(); g.ellipse(101, 0, 40, 10.5, 0, 0, TAU); g.fill(); g.fillStyle = '#ffd9a0'; g.font = '19px "Gochi Hand"'; g.textAlign = 'center'; g.fillText('ORANGE', 101, 6); g.restore();
+      g.save(); g.translate(cx + 22, y); g.rotate(-0.95); const hue = this.inked * 0.35, l = g.createLinearGradient(0, 0, 180, 0); for (let i = 0; i <= 12; i++) l.addColorStop(i / 12, `hsl(${((i * 30 - hue) % 360 + 360) % 360} 95% 56%)`); const pl = this.wrap ||= (() => { const q = g.createLinearGradient(0, -15, 0, 15); q.addColorStop(0, 'rgba(255,255,255,.25)'); q.addColorStop(0.25, 'rgba(255,255,255,.7)'); q.addColorStop(0.5, 'rgba(255,255,255,.05)'); q.addColorStop(1, 'rgba(40,10,60,.5)'); return q; })();
+      g.fillStyle = l; body(1); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(44, -15, 116, 30); g.fillStyle = pl; body(1); g.fillStyle = '#2c2a3e'; for (const x of [49, 151]) g.fillRect(x, -15, 3, 30); g.beginPath(); g.ellipse(101, 0, 43, 10.5, 0, 0, TAU); g.fill(); g.fillStyle = '#fffdf4'; g.font = '18px "Gochi Hand"'; g.textAlign = 'center'; g.fillText('RAINBOW', 101, 6); g.restore();
     }
     g.setTransform(this.D, 0, 0, this.D, 0, 0); g.drawImage(this.over, 0, 0);
   }

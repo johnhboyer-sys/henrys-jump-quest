@@ -77,3 +77,24 @@ export function eye(r, iris, lid, o = {}) {
   const m = new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, emissive: o.glow ?? '#000000', emissiveIntensity: o.glow ? 0.5 : 0 }), b = mesh(new THREE.SphereGeometry(r, 32, 24), m), L = mesh(new THREE.SphereGeometry(r * 1.07, 28, 12, 0, TAU, 0, Math.PI / 2), lid); L.rotation.x = o.open ?? -0.35; b.castShadow = false; const g = group(b, L); g.userData = { b, L, open: o.open ?? -0.35 }; return g;
 }
 export function hand(skin, s) { const g = group(ball(skin, 0, 0, 0, 0.075, 0.08, 0.05)); for (let i = 0; i < 3; i++) g.add(taper([[(i - 1) * 0.04, -0.05, 0.005], [(i - 1) * 0.045, -0.095, 0.02], [(i - 1) * 0.042, -0.12, 0.045]], [0.026, 0.022], skin, 6, 8), ball(skin, (i - 1) * 0.042, -0.12, 0.045, 0.022)); g.add(taper([[-s * 0.055, 0.01, 0.02], [-s * 0.095, -0.02, 0.05]], [0.028, 0.023], skin, 5, 8), ball(skin, -s * 0.095, -0.02, 0.05, 0.023)); return g; }
+
+/** Depth of a sculpted surface at (x, y), looking from the front. at(n) gives the surface point for a direction. */
+export const front = (at) => (x, y) => { const n = V(x * 2.6, y * 2.6, 1).normalize(), v = V(); for (let i = 0; i < 14; i++) { at(v, n); n.x += (x - v.x) * 1.8; n.y += (y - v.y) * 1.8; const q = Math.min(0.98, n.x * n.x + n.y * n.y); n.z = Math.sqrt(1 - q); } at(v, n); return v.z; };
+
+/** The outline of a mouth: w half width, y height, smile lifts the corners, up and down open it. */
+export const lips = (o) => { const mid = (u) => o.y + o.smile * u * u, arch = (u) => Math.sqrt(Math.max(0, 1 - u * u)); return { top: (u) => mid(u) + o.up * arch(u), low: (u) => mid(u) - o.down * arch(u) ** 0.8, has: (x, y) => { const u = x / o.w; return Math.abs(u) < 1 && y < mid(u) + o.up * arch(u) && y > mid(u) - o.down * arch(u) ** 0.8; } }; };
+
+/** A mouth that follows the face: a real hollow, a gum line, separate teeth, a tongue, and lips with some thickness. */
+export function mouth(surf, o) {
+  const g = group(), L = lips(o), lip = o.lip, line = (f, lift) => Array.from({ length: 13 }, (_, i) => { const u = -1 + i / 6, x = u * o.w, y = f(u); return [x, y, surf(x, y) + lift]; });
+  if (o.down + o.up > 0.01) {
+    const P = [], C = [], I = [], a = 28, b = 12, c = new THREE.Color(), D = o.sink ?? 0; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const u = -1 + 2 * i / a, v = j / b, x = u * o.w, y = L.top(u) + (L.low(u) - L.top(u)) * v, k = Math.sqrt(Math.max(0, 1 - u * u)) * Math.sqrt(4 * v * (1 - v)); P.push(x, y, surf(x, y) + (D ? -D * k : 0.004)); c.set('#a83844').lerp(new THREE.Color('#3c0a14'), sat(k * 1.1 - v * 0.25)); C.push(c.r, c.g, c.b); if (i < a && j < b) { const q = j * (a + 1) + i; I.push(q, q + a + 1, q + 1, q + 1, q + a + 1, q + a + 2); } }
+    const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); m.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); m.setIndex(I); m.computeVertexNormals(); const q = mesh(m, mat('#ffffff', 'plain', 1, 1, { vertexColors: true, roughness: 0.6 })); q.castShadow = false; g.add(q);
+    const white = mat('#fffaf0', 'plain', 1, 1, { roughness: 0.22, clearcoat: 0.6 }), N = o.teeth ?? 0, W = o.w * 1.5 / Math.max(1, N); for (let i = 0; i < N; i++) { const x = (i - (N - 1) / 2) * W * 1.01 + (o.gap ? Math.sign(i - (N - 1) / 2) * o.gap : 0), u = x / o.w, H = (o.tooth ?? 0.02) * (1 - 0.35 * u * u), y = L.top(u) - H * 0.72, t = mesh(sculpt((v, n) => { const e = (k) => Math.sign(k) * Math.abs(k) ** 0.42; v.set(e(n.x) * W * 0.49, e(n.y) * H, e(n.z) * 0.009); }, 18, 14), white, x, y, surf(x, y) - (D ? 0.013 : -0.004)); t.rotation.set(0, Math.atan2(surf(x - 0.01, y) - surf(x + 0.01, y), 0.02), o.smile * 1.6 * u); t.castShadow = false; g.add(t); }
+    if (o.tongue) { const y = L.low(0) + o.down * 0.2, t = mesh(sculpt((v, n) => v.set(n.x * o.w * 0.52, n.y * o.down * 0.4 - near(n, 0, 1, 0.3, 0.03) * o.down * 0.09, n.z * 0.026), 28, 20), mat('#ee7078', 'skin', 2, 2, { roughness: 0.38 }), 0, y, surf(0, y) - 0.026); t.rotation.x = -0.35; t.castShadow = false; g.add(t); }
+    g.add(taper(line(L.top, 0.001), (t) => 0.0035 + (o.r ?? 0.01) * 0.75 * Math.sin(t * Math.PI) ** 0.6, lip, 36, 10));
+  }
+  g.add(taper(line(L.low, 0.001), (t) => (o.down > 0.01 ? 0.0035 : 0.005) + (o.r ?? 0.01) * Math.sin(t * Math.PI) ** 0.7, o.down > 0.01 ? lip : o.seam, 36, 10));
+  if (o.crease) for (const s of [-1, 1]) { const p = (x, y) => [s * x, y, surf(s * x, y) - 0.001], y = o.y + o.smile; g.add(taper([p(o.w + 0.002, y - 0.014), p(o.w + 0.012, y + 0.002), p(o.w + 0.007, y + 0.018)], (t) => 0.002 + 0.0042 * Math.sin(t * Math.PI), o.crease, 10, 7)); }
+  g.traverse((q) => { q.castShadow = false; }); return g;
+}
