@@ -261,12 +261,12 @@ export class PixelRenderer {
     this.clouds = [lit, fire].map((r, k) => [90, 64, 120, 50, 104].map((w, i) => puff(r[i % 2], i * 13 + k * 50, w)));
     // a castle on the far ridge and trees made of leaf clusters
     const keep = new Pen(70, 70), st = ['#1c4c60', '#2f6c74', '#5a9488', '#a4c89c']; for (const [x, w, h] of [[8, 10, 30], [22, 24, 26], [30, 10, 44], [48, 10, 34]]) { keep.box(x, 68 - h, w, h, st); for (let i = 0; i < w; i += 3) keep.rect(x + i, 66 - h, 2, 2, st[2]); for (let y = 72 - h; y < 64; y += 7) keep.rect(x + w / 2, y, 1, 3, '#ffe690'); keep.rect(x + 1, 68 - h, 2, h, st[1]); } for (const [x, h] of [[13, 30], [35, 44], [53, 34]]) keep.spike(x, 66 - h, 13, 13, ['#5a2c50', '#8a3a5a', '#c85a5a', '#ffa868']).rect(x, 48 - h, 1, 5, st[0]).rect(x + 1, 48 - h, 5, 3, '#ff7a5a'); this.keep = keep.rim('#ffe690', 0.5).bake();
-    const oak = (ramp, seed) => { const p = new Pen(110, 118), b = R.dirt; for (let y = 0; y < 62; y++) { const w = 5 + (y / 62) ** 5 * 9 + (1 - y / 62) * 2, x = 55 + Math.sin(y * 0.06 + seed) * 4; for (let i = -w; i < w; i++) p.set(x + i, 55 + y, b[i < -w * 0.4 ? 1 : i > w * 0.5 ? 3 : Math.sin(i * 1.4 + Math.sin(y * 0.3 + i) * 1.2) > 0.4 ? 0 : 2]); } p.line(54, 66, 30, 46, b[1], 4).line(58, 62, 82, 44, b[2], 4); const C = [[55, 24, 24], [32, 36, 19], [80, 34, 19], [44, 46, 17], [68, 48, 17], [18, 48, 12], [94, 48, 12]]; for (const [x, y, q] of C) p.ball(x, y, q, q * 0.82, ramp); for (let i = 0; i < 520; i++) { const [x, y, q] = C[i % 7], a = rnd(i + seed) * TAU, d = Math.sqrt(rnd(i + 0.4)) * q * 1.06, X = Math.round(x + Math.cos(a) * d), Y = Math.round(y + Math.sin(a) * d * 0.84), k = Math.cos(a + 1.0) * d / q; const c = ramp[k > 0.35 ? 3 : k > -0.2 ? 2 : k > -0.6 ? 1 : 0]; p.rect(X, Y, 3, 1, c).rect(X + 1, Y + 1, 2, 1, ramp[Math.max(0, ramp.indexOf(c) - 1)]); } const far = p.rim('#fff0a0', 0.22); far.d = far.d.map((v) => v && blend(v, '#6fb0a0', 0.16)); return far.bake(); };
-    this.oaks = [oak(['#16484a', '#16484a', '#2f8250', '#7cba58'], 1), oak(['#a0523c', '#a0523c', '#dc8840', '#ffc468'], 4), oak(['#944474', '#944474', '#d46c94', '#ffb0b8'], 7)];
+    const oak = (ramp, seed) => { const p = new Pen(110, 118), b = R.dirt; for (let y = 0; y < 62; y++) { const w = 5 + (y / 62) ** 5 * 9 + (1 - y / 62) * 2, x = 55 + Math.sin(y * 0.06 + seed) * 4; for (let i = -w; i < w; i++) p.set(x + i, 55 + y, b[i < -w * 0.4 ? 1 : i > w * 0.5 ? 3 : Math.sin(i * 1.4 + Math.sin(y * 0.3 + i) * 1.2) > 0.4 ? 0 : 2]); } p.line(54, 66, 30, 46, b[1], 4).line(58, 62, 82, 44, b[2], 4); const C = [[55, 24, 24], [32, 36, 19], [80, 34, 19], [44, 46, 17], [68, 48, 17], [18, 48, 12], [94, 48, 12]]; for (const [x, y, q] of C) p.ball(x, y, q, q * 0.82, ramp); for (let i = 0; i < 520; i++) { const [x, y, q] = C[i % 7], a = rnd(i + seed) * TAU, d = Math.sqrt(rnd(i + 0.4)) * q * 1.06, X = Math.round(x + Math.cos(a) * d), Y = Math.round(y + Math.sin(a) * d * 0.84), k = Math.cos(a + 1.0) * d / q; const c = ramp[k > 0.35 ? 3 : k > -0.2 ? 2 : k > -0.6 ? 1 : 0]; p.rect(X, Y, 3, 1, c).rect(X + 1, Y + 1, 2, 1, ramp[Math.max(0, ramp.indexOf(c) - 1)]); } const far = p.rim('#fff0a0', 0.22); far.d = far.d.map((v) => v && blend(v, '#6fb0a0', 0.07)); return far.bake(); };
+    this.oaks = [oak(['#17504c', '#1c5c4a', '#36904c', '#90cc58'], 1), oak(['#98442f', '#ac4e34', '#e8863a', '#ffcc6c'], 4), oak(['#8a3668', '#a24476', '#e2729a', '#ffbcc0'], 7)];
     // evening colour laid over the mirrored sea, falling water, and what comes out of the boss
-    this.deep = field(W, 64, fine(['#ffc098', '#e088a4', '#a868b8', '#8058b8', '#6c4cb0']), (x, y) => y / 63, 0.5);
+    this.deep = field(W, 64, fine(['#ffc098', '#e480b0', '#b060c8', '#8450c8', '#6c44bc']), (x, y) => y / 63, 0.5);
     this.fall = field(64, 64, ['#1c5c7c', '#2f84a0', '#58b0c8', '#a4e0e4', '#f0fffa'], (x, y) => { const n = Math.floor(x / 2), a = ((y + rnd(n + 3) * 64) % 64) / 64, b = ((y + rnd(n + 40) * 64) % 32) / 32; return 0.2 + rnd(n) * 0.22 + (a < 0.3 ? 0.42 * (1 - a / 0.3) + 0.12 : 0) + (b < 0.2 ? 0.14 : 0); }, 0.3);
-    this.gas = [4, 6, 8, 10].map((q) => { const p = new Pen(q * 3 + 4, q * 3), G = ['#8c7c10', '#c8b41c', '#f0dc34', '#fffa9c'], c = q * 1.5 + 2; p.ball(c - q * 0.6, c, q * 0.8, q * 0.72, G).ball(c + q * 0.65, c + 1, q * 0.75, q * 0.66, G).ball(c, c - q * 0.4, q, q * 0.86, G); return p.outline('#4a3c08').bake(); });
+this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin], n) => { const p = new Pen(q * 3 + 6 | 0, q * 3 | 0), G = ['#76861c', '#a4b428', '#d2da3e', '#f2f684'], c = q * 1.5 + 2; p.ball(c - q * 0.55, c, q * 0.8, q * 0.7, G).ball(c + q * 0.7, c + 1, q * 0.7, q * 0.6, G).ball(c, c - q * 0.35, q, q * 0.8, G); p.d = p.d.map((v, i) => { const x = i % p.w, y = i / p.w | 0, e = Math.hypot((x - c) / (q * 1.45), (y - c) / (q * 1.05)); return v && bay(x + n, y) > thin * 0.7 + Math.max(0, e - 0.5) * 1.1 ? v : null; }); return p.bake(); });
     this.world = this.buildWorld();
     this.palms = [palm(58), palm(78), palm(44)];
   }
@@ -290,7 +290,7 @@ export class PixelRenderer {
       for (let i = 0; i < n; i++) {
         const x = x0 + 5 + i * 13 + Math.floor(rnd(i + s.x) * 9), k = rnd(i * 7 + s.x + 3), q = new Pen(26, 20);
         if (x > x0 + w - 8) continue;
-        if (shore) { if (k < 0.2) q.ball(8, 16, 4, 3, R.red, (a, y) => y < 18).rect(5, 14, 1, 3, R.cream[3]).rect(8, 13, 1, 4, R.cream[3]); else if (k < 0.3) q.spike(8, 18, 6, 6, R.bone); else continue; }
+        if (shore) { if (k < 0.2) q.ball(8, 16, 4, 3, R.red, (a, y) => y < 18).rect(5, 14, 1, 3, R.cream[3]).rect(8, 13, 1, 4, R.cream[3]); else if (k < 0.3) { q.ball(8, 18, 5, 5, ['#7a2c50', '#c05478', '#f090a0', '#ffd0c8'], (a, y) => y < 19); for (const a of [-2, 0, 2]) q.rect(8 + a, 15 + Math.abs(a) / 2, 1, 4, '#c05478'); } else continue; }
         else if (k < 0.34) { const col = [R.red, R.gold, R.purple, R.cloud][Math.floor(rnd(i + 5 * s.x) * 4)]; q.rect(8, 12, 1, 7, R.leaf[3]).rect(6, 15, 2, 1, R.leaf[3]).ball(8.5, 10, 3, 3, col).set(8, 9, '#fff4a0'); }
         else if (k < 0.44 && s.kind === 'ground') q.ball(8, 16, 7, 6, R.leaf, (a, y) => y < 19).ball(15, 17, 6, 5, R.leaf, (a, y) => y < 19).set(7, 13, '#ff7a5a');
         else if (k < 0.62) q.line(6, 18, 4, 13, R.lime[2]).line(8, 18, 8, 11, R.lime[3]).line(10, 18, 12, 13, R.lime[2]); else continue;
@@ -303,7 +303,10 @@ export class PixelRenderer {
   burst(x, y, n, cols, sp = 60, up = 40, life = 0.6) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (0.4 + Math.random()); this.parts.push({ x: x / S, y: y / S, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, t: 0, life: life * (0.6 + Math.random() * 0.7), cols, s: Math.random() > 0.6 ? 3 : 2 }); } }
 
   /** Sulphur-yellow gas, rolling away behind the boss. */
-  puff(x, y, n) { for (let i = 0; i < n; i++) this.parts.push({ x: x / S - this.look * (4 + i * 3), y: y / S - Math.random() * 4, vx: -this.look * (26 + Math.random() * 34), vy: -5 - Math.random() * 12, t: 0, life: 0.9 + Math.random() * 0.5, gas: 1 + Math.random() }); }
+  puff(x, y, n) { for (let i = 0; i < n; i++) this.parts.push({ x: x / S - this.look * (2 + i * 7), y: y / S + 1 - i * 2 - Math.random() * 3, vx: -this.look * (22 + i * 12 + Math.random() * 14), vy: -4 - Math.random() * 9, t: 0, life: 0.8 + Math.random() * 0.5, gas: 0.6 + Math.random() * 0.8 }); }
+
+  /** Drawn behind the hero, thinning as it spreads. */
+  vapour(cam) { for (const q of this.parts) if (q.gas) { const u = q.t / q.life, c = this.gas[Math.max(0, Math.min(4, Math.floor(u * 4 + q.gas * 1.2 - 0.8)))]; this.g.drawImage(c, Math.round(q.x) - cam - (c.width >> 1), Math.round(q.y) - (c.height >> 1)); } }
 
   event(e) {
     const f = R.fire.slice().reverse(), g = [...R.gold].reverse();
@@ -344,9 +347,9 @@ export class PixelRenderer {
     // waterfalls behind the pits
     for (const [a, b] of PITS) {
       const x = Math.round(a / S) - cam, w = Math.round((b - a) / S); if (x > W || x + w < 0) continue;
-      const o = Math.floor(t * 70) % 64; for (let i = 0; i < w; i += 64) { const n = Math.min(64, w - i); g.drawImage(this.fall, 0, 64 - o, n, o, x + i, 206, n, o); g.drawImage(this.fall, 0, 0, n, 64 - o, x + i, 206 + o, n, 64 - o); }
-      for (let i = 0; i < w; i++) { const e = Math.min(i, w - 1 - i), lip = 203 + Math.round(Math.max(0, 6 - e) ** 2 / 7 + Math.sin(i * 0.5 + t * 5) * 0.7), foam = 231 - Math.round(3 * Math.abs(Math.sin(i * 0.21 + Math.floor(t * 7) * 1.3)) + 2 * Math.abs(Math.sin(i * 0.47 - Math.floor(t * 9)))); g.fillStyle = '#2f84a0'; g.fillRect(x + i, lip, 1, 5); g.fillStyle = '#f0fffa'; g.fillRect(x + i, lip, 1, 2); g.fillStyle = '#a4e0e4'; g.fillRect(x + i, lip + 2, 1, 1); g.fillRect(x + i, foam, 1, H - foam); g.fillStyle = '#f0fffa'; g.fillRect(x + i, foam + 2, 1, H - foam); if (e < 2) { g.fillStyle = '#164a64'; g.fillRect(x + i, 210, 1, 22); } }
-      for (let i = 0; i < 7; i++) { const u = (t * 1.3 + rnd(i)) % 1; g.fillStyle = u < 0.5 ? '#f0fffa' : '#a4e0e4'; g.fillRect(x + 4 + Math.floor(rnd(i + 5) * (w - 8) + Math.sin(i * 9) * u * 6), Math.round(230 - Math.sin(u * Math.PI) * (6 + rnd(i + 9) * 7)), 2, 2); }
+      const o = Math.floor(t * 70) % 64, tick = Math.floor(t * 8); for (let i = 0; i < w; i += 64) { const n = Math.min(64, w - i); g.drawImage(this.fall, 0, 64 - o, n, o, x + i, 217, n, o); g.drawImage(this.fall, 0, 0, n, 64 - o, x + i, 217 + o, n, 64 - o); }
+      for (let i = 0; i < w; i++) { const e = Math.min(i, w - 1 - i), lip = 216 + Math.round(Math.sin(i * 0.5 + t * 5) * 0.6 - (Math.max(0, 5 - e) ** 2) / 9); const foam = 234 - Math.round(2 * Math.abs(Math.sin(i * 0.21 + tick * 1.3)) + 2 * Math.abs(Math.sin(i * 0.47 - tick * 0.9))), s = Math.sin(i * 0.8 + tick * 2.1); g.fillStyle = '#f0fffa'; g.fillRect(x + i, lip, 1, 2); if (s > -0.5) g.fillRect(x + i, foam, 1, 2); g.fillStyle = '#a4e0e4'; g.fillRect(x + i, lip + 2, 1, 1); g.fillRect(x + i, foam + 2, 1, s > 0.3 ? 3 : 1); g.fillStyle = '#58b0c8'; g.fillRect(x + i, foam + (s > 0.3 ? 5 : 3), 1, 6); if (e < 2) { g.fillStyle = '#164a64'; g.fillRect(x + i, 218, 1, 22); } }
+      for (let i = 0; i < 7; i++) { const u = (t * 1.3 + rnd(i)) % 1; g.fillStyle = u < 0.5 ? '#f0fffa' : '#a4e0e4'; g.fillRect(x + 4 + Math.floor(rnd(i + 5) * (w - 8) + Math.sin(i * 9) * u * 6), Math.round(233 - Math.sin(u * Math.PI) * (5 + rnd(i + 9) * 6)), 2, 2); }
     }
     for (const [px, k] of [[70, 0], [470, 1], [1010, 0], [1190, 2], [1640, 2], [1880, 0], [2290, 1], [2530, 0]]) { const x = Math.round(px / S) - cam; if (x > -70 && x < W + 70) { const c = this.oaks[k]; for (let y = 0; y < 118; y += 2) { const o = y < 62 ? Math.round(Math.sin(t * 1.3 + px + y * 0.05) * (1 - y / 62) * 1.6) : 0; g.drawImage(c, 0, y, 110, 2, x - 55 + o, 98 + y, 110, 2); } } }
     for (const [px, k] of [[2900, 0], [3140, 1], [3560, 2], [3850, 1], [4280, 0], [4420, 1]]) { const x = Math.round(px / S) - cam; if (x > -50 && x < W + 50) this.spr(this.palms[k], x, FLOOR / S + 2, k === 1 ? -1 : 1); }
@@ -356,7 +359,7 @@ export class PixelRenderer {
     for (const i of sim.items) this.spr(this.item[i.kind], i.x / S - cam, i.y / S);
     for (const e of sim.enemies) this.foe(e, cam, t);
     this.drawBoss(sim.boss, cam, t);
-    this.drawKid(sim, cam, t);
+    this.vapour(cam); this.drawKid(sim, cam, t);
     for (const s of sim.shots) { g.save(); g.translate(Math.round(s.x / S) - cam, Math.round(s.y / S)); g.rotate(Math.floor(t * 12) * Math.PI / 2); g.drawImage(this.fire[0], -6, -6, 12, 12); g.restore(); if (Math.random() < 0.5) this.burst(s.x, s.y, 1, ['#fff4a0', '#ffae2c', '#a81e20'], 8, 0, 0.3); }
     for (const f of sim.fires) { const k = Math.floor(t * 14); for (let i = 3; i > 0; i--) { const w = i * 0.045; if (f.t < w) continue; const c = this.tail[i - 1]; g.drawImage(c, Math.round((f.x - f.vx * w) / S) - cam - 8, Math.round((f.y - f.vy * w) / S) - 8 - ((k + i) % 2)); } g.drawImage(this.fire[k % 2], Math.round(f.x / S) - cam - 8, Math.round(f.y / S) - 8); if (Math.random() < 0.6) this.burst(f.x, f.y, 1, ['#fff4a0', '#ff7a48', '#6e1230'], 18, 14, 0.5); }
     this.particles(dt, cam);
@@ -373,7 +376,7 @@ export class PixelRenderer {
     for (let y = top + 1; y < 208; y++) { const d = (y - top) / 64; for (let k = 0; k < 3; k++) { const w = Math.round((3 + d * 26) * (0.5 + 0.5 * Math.sin(y * 2.1 + t * 4 + k * 2))); g.fillStyle = k ? '#ff9c50' : '#fff2b8'; if ((y + k) % 3 === 0 && w > 0) g.fillRect(Math.round(222 + Math.sin(y * 1.7 + k * 3 + t * 1.3) * (5 + d * 40) - w / 2), y, w, 1); } if (y % 6 === 0) for (let i = 0; i < 6; i++) { const x = ((rnd(y + i) * 560 - cam * (0.1 + d * 0.5) + Math.sin(t * 0.8 + y) * 6) % 480 + 480) % 480 - 30; g.fillStyle = '#ff8c78'; g.fillRect(Math.round(x), y, 2 + d * 13 | 0, 1); g.fillStyle = '#34186c'; g.fillRect(Math.round(x) + 2, y + 1, 2 + d * 11 | 0, 1); } }
     // a breaker rolls in, then the wash: solid foam where the sea meets the sand
     const u = (t * 0.24) % 1, wave = (x, k) => Math.sin((x + cam) * 0.05 + k) * 1.6 + Math.sin((x + cam) * 0.17) * 0.8;
-    for (let x = 0; x < W; x++) { const b = Math.round(200 + u * 8 + wave(x, 2)), f = Math.round(208.5 + wave(x, 0) * 0.9 - Math.sin(t * 1.5) * 1.2); g.fillStyle = '#ffd8c8'; if (Math.sin((x + cam) * 0.09 + 2) > u - 0.6) g.fillRect(x, b, 1, 1 + (u > 0.5 ? 1 : 0)); g.fillStyle = '#5c2c7c'; g.fillRect(x, f - 1, 1, 1); g.fillStyle = '#fff6e4'; g.fillRect(x, f, 1, 3); g.fillStyle = '#ffc8b0'; g.fillRect(x, f + 3, 1, 4); }
+    for (let x = 0; x < W; x++) { const s = Math.sin((x + cam) * 0.09), b = Math.round(197 + u * 6 + wave(x, 2)), f = Math.round(208.5 + wave(x, 0) * 0.8 - Math.sin(t * 1.5) * 1.1); g.fillStyle = '#e8a4b4'; if (s > u - 0.5) g.fillRect(x, b, 1, 1); g.fillStyle = '#8c5470'; g.fillRect(x, f + 2, 1, 8); g.fillStyle = '#ffdccc'; g.fillRect(x, f, 1, s > 0.2 ? 2 : 1); g.fillStyle = '#d88ca8'; g.fillRect(x, f + (s > 0.2 ? 2 : 1), 1, 1); }
   }
 
   foe(e, cam, t) {
@@ -406,7 +409,7 @@ export class PixelRenderer {
       q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.gas) { q.vx *= 1 - dt * 1.6; } else if (!q.text) q.vy += 160 * dt;
       const x = Math.round(q.x) - cam, y = Math.round(q.y);
       if (q.text) { g.fillStyle = INK; g.fillText(q.text, x + 1, y + 1); g.fillStyle = '#fff4a0'; g.fillText(q.text, x, y); }
-      else if (q.gas) { const u = q.t / q.life, c = this.gas[Math.min(3, Math.floor(q.gas * (0.5 + u * 2.4)))]; if (u < 0.7 || Math.floor(q.t * 30) % 2) g.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); }
+      else if (q.gas) continue;
       else if (q.star) { g.fillStyle = '#fff'; const r = 6 + q.t * 70 | 0; for (let a = 0; a < 8; a++) g.fillRect(x + Math.cos(a * TAU / 8) * r | 0, y + Math.sin(a * TAU / 8) * r | 0, 3, 3); }
       else { g.fillStyle = q.cols[Math.min(q.cols.length - 1, Math.floor(q.t / q.life * q.cols.length))]; g.fillRect(x, y, q.s, q.s); }
     }

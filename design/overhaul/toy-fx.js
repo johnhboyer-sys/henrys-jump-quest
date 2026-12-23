@@ -27,7 +27,7 @@ export class Fx {
       fragmentShader: `uniform float t;varying vec2 u;varying vec3 k;${NOISE}
       void main(){float n=fb(vec3(u*1.25,k.y*40.+t*1.3+k.x)),d=smoothstep(1.,.1,length(u)+(n-.5)*.95);if(d<.01)discard;float left=1.-k.x;
         if(k.z<.5){float a=smoothstep(.03,.4,d*left);gl_FragColor=vec4(ramp(clamp(d*(.12+left*.95)+(n-.5)*.6,0.,1.))*a,a*.85);}
-        else{vec3 c=k.z<1.5?vec3(.13,.1,.12):mix(vec3(.42,.4,.02),vec3(1.,.95,.2),n);float a=d*smoothstep(0.,.12,k.x)*left*(k.z<1.5?.5:.8);gl_FragColor=vec4(c*(.6+.8*n)*a,a);}${OUT}}` })); flames.frustumCulled = false; flames.renderOrder = 6; scene.add(flames);
+        else{vec3 c=k.z<1.5?vec3(.13,.1,.12):k.z<2.5?mix(vec3(.42,.4,.02),vec3(1.,.95,.2),n):mix(vec3(.5,.4,.3),vec3(.92,.82,.68),n);float a=d*smoothstep(0.,.12,k.x)*left*(k.z<1.5?.5:.8);gl_FragColor=vec4(c*(.6+.8*n)*a,a);}${OUT}}` })); flames.frustumCulled = false; flames.renderOrder = 6; scene.add(flames);
 
     // two standing lights shared by every fire, so a new fireball never makes the materials rebuild
     this.lamps = [0, 1].map(() => { const l = new THREE.PointLight('#ff7a1c', 0, 6.5); scene.add(l); return l; });
@@ -50,7 +50,7 @@ export class Fx {
     this.birds = Array.from({ length: 7 }, (_, i) => { const m = new THREE.Mesh(w, new THREE.ShaderMaterial({ side: 2, uniforms: { t: time, s: { value: i * 1.7 }, c: { value: new THREE.Color('#40485c') } }, vertexShader: 'uniform float t,s;void main(){vec3 p=position;float g=.5+.5*sin(t*.7+s),f=sin(t*9.+s)*g,a=abs(p.x);p.y+=a*(f*.55+.12)-a*a*(.25+f*.2);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: `uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);${OUT}}` })); m.frustumCulled = false; scene.add(m); return m; });
   }
 
-  /** kind 0 is flame, 1 is smoke, 2 is something less polite. */
+  /** kind 0 is flame, 1 is smoke, 2 is something less polite, 3 is dust. */
   puff(x, y, z, o = {}) { if (this.bits.length >= this.N) this.bits.shift(); this.bits.push({ x, y, z, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, s: o.s || 0.5, grow: o.grow || 0, up: o.up || 0, drag: o.drag ?? 1.5, t: 0, life: o.life || 0.5, kind: o.kind || 0, seed: Math.random() }); }
   jet(x, y, z, dir, n, o = {}) { for (let i = 0; i < n; i++) { const v = (o.v || 5) * (0.35 + Math.random()), a = (Math.random() - 0.5) * (o.wide || 0.7); this.puff(x + dir * Math.random() * 0.5 * (o.s || 0.6), y + (Math.random() - 0.5) * 0.2, z + (Math.random() - 0.5) * 0.3, { vx: dir * v * Math.cos(a), vy: v * Math.sin(a) + (o.lift || 0), vz: (Math.random() - 0.3) * v * 0.3, s: (o.s || 0.6) * (0.6 + Math.random() * 0.8), grow: o.grow ?? 1, up: o.up ?? 2, drag: o.drag ?? 3, life: (o.life || 0.5) * (0.6 + Math.random() * 0.8), kind: o.kind }); } }
   boom(x, y, size, col, life = 0.6) { const r = this.rings.find((q) => !q.visible) || this.rings[0]; r.visible = true; r.position.set(x, y + 0.14, 0); r.scale.setScalar(size); r.userData = { t: 0, life }; r.material.uniforms.c.value.set(col); }
