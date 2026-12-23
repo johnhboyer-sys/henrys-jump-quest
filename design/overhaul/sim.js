@@ -63,7 +63,7 @@ const scene = (id, cast, boss, far = 2560) => ({
 export const LEVELS = {
   home: HOME,
   ice: scene('ice', ['spider', 'kitty', 'turtle', 'butterfly', 'mushroom', 'fireFoe', null], { kind: 'botHead', name: 'Boo Boo Bot Head', w: 170, h: 150, reach: 0.64 }),
-  castle: scene('castle', ['blackWidow', 'knight', 'skeleton', 'dragon', 'spider', 'wolf', 'knight'], { kind: 'gigalith', name: 'Gigalith', w: 124, h: 154 }, 2770),
+  castle: scene('castle', ['blackWidow', 'knight', 'skeleton', 'dragon', 'spider', 'wolf', 'knight'], { kind: 'gigalith', name: 'Gigalith', w: 124, h: 154, reach: 0.9 }, 2770),
   party: scene('party', ['spider', 'kitty', 'turtle', 'butterfly', 'mushroom', 'skeleton', null], { kind: 'cake', name: 'Birthday Cake', w: 172, h: 146 }),
   space: scene('space', ['spider', 'fireFoe', 'skeleton', 'butterfly', 'kitty', 'turtle', 'mushroom'], { kind: 'raider', name: 'Galactic Raider', w: 150, h: 190 }),
   storm: scene('storm', ['blackWidow', 'waterGuy', 'poisonFlower', 'butterfly', 'kitty', 'waterGuy', 'poisonFlower'], { kind: 'thunder', name: 'Thunder Raider', w: 160, h: 130, hover: 46 }),

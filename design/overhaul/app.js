@@ -60,7 +60,7 @@ function hudUpdate() {
   const set = (q, v) => { const e = $(q); if (e.textContent !== v) e.textContent = v; };
   set('#h-coins', String(sim.coins).padStart(2, '0')); set('#h-score', String(sim.score).padStart(5, '0'));
   set('#h-lives', String(sim.lives));
-  set('#h-power', sim.power === 'cloud' ? 'Cloud: jump twice' : sim.power === 'fireball' ? `Fireball ×${sim.ammo}` : 'No power-up');
+  set('#h-power', sim.power === 'cloud' ? 'Cloud: jump twice' : sim.power === 'fireball' ? `Fireball ×${sim.ammo}` : '');
   const b = sim.boss, on = b.state !== 'sleep' && !b.dead; $('#boss').hidden = !on; if (on) $('#boss i').style.width = `${b.hp / b.max * 100}%`;
   $('#won').hidden = !(sim.won > 1.2);
 }

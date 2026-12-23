@@ -25,7 +25,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--key);outline-offset
 /* HUD: one structure, four skins */
 #hud,#boss,#logo,#won,#note,#pads{position:absolute;z-index:5;pointer-events:none}
 #hud{top:2.2cqw;left:2.2cqw;right:2.2cqw;display:flex;gap:1.4cqw;align-items:center;font-size:2cqw;color:#fff;line-height:1}
-#hud .pill{display:flex;align-items:center;gap:.7cqw}#hud .power{margin-left:auto}
+#hud .pill{display:flex;align-items:center;gap:.7cqw}#hud .power{margin-left:auto}#hud .power:has(b:empty){visibility:hidden}
 .ic{width:2.8cqw;height:2.8cqw;display:block;background:center/contain no-repeat}
 #boss{left:39%;right:34%;top:1.2cqw;line-height:1;text-align:center;color:#fff;font-size:2.3cqw}#boss span{display:block;height:1.8cqw;margin-top:.6cqw}#boss i{display:block;height:100%;transition:width .3s}
 #won{inset:auto 0 44% 0;text-align:center;color:#fff;font-size:5cqw}
