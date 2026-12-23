@@ -54,9 +54,9 @@ const HOME = {
 const scene = (id, cast, boss, far = 2560) => ({
   id, w: 3100, pits: [[1180, 1340]], hops: [430], wake: 1820, turn: 2120, floor: [1920, 3000], start: 1680,
   platforms: [ground(0, 1180), ground(1340, 1760), plat(520, 500, 200), plat(880, 400, 180), plat(1440, 480, 180), plat(1860, 460, 200), plat(far, 460, 200), plat(2210, 312, 200)],
-  coins: [...arc(300, 560, 5), ...row(560, 440, 3), ...row(920, 340, 3), ...arc(1200, 540, 4, 46, 60), ...row(1474, 420, 3), ...row(1900, 400, 3), ...row(2250, 252, 3)],
+  coins: [...arc(300, 560, 5), ...row(560, 440, 3), ...row(920, 316, 3), ...arc(1200, 540, 4, 46, 60), ...row(1474, 420, 3), ...row(1900, 400, 3), ...row(2250, 252, 3)],
   blocks: [[620, 380, 'coin'], [684, 380, 'cloud'], [748, 380, 'coin'], [1530, 330, 'fireball'], [1960, 330, 'fireball'], [far + 100, 330, 'coin']],
-  foes: cast.map((kind, i) => kind && [kind, ...[[640, 556, 640, 640], [830, FLOOR, 640, 960], [1080, FLOOR, 990, 1140], [1270, 420, 1120, 1480], [960, 400, 905, 1035], [1540, FLOOR, 1420, 1660], [1720, FLOOR, 1690, 1800]][i]]).filter(Boolean),
+  foes: cast.map((kind, i) => kind && [kind, ...[[640, 566, 640, 640], [830, FLOOR, 640, 960], [1080, FLOOR, 990, 1140], [1270, 420, 1120, 1480], [960, 400, 905, 1035], [1540, FLOOR, 1420, 1660], [1720, FLOOR, 1690, 1800]][i]]).filter(Boolean),
   boss: { x: 2620, hp: 6, rear: false, ...boss },
 });
 // places in each cast list: hanging under the first ledge, two on the ground, one in the air over the gap, one on the high ledge, two past the gap
@@ -66,7 +66,7 @@ export const LEVELS = {
   castle: scene('castle', ['blackWidow', 'knight', 'skeleton', 'dragon', 'spider', 'wolf', 'knight'], { kind: 'gigalith', name: 'Gigalith', w: 124, h: 154, reach: 0.9 }, 2770),
   party: scene('party', ['spider', 'kitty', 'turtle', 'butterfly', 'mushroom', 'skeleton', null], { kind: 'cake', name: 'Birthday Cake', w: 172, h: 146 }),
   space: scene('space', ['spider', 'fireFoe', 'skeleton', 'butterfly', 'kitty', 'turtle', 'mushroom'], { kind: 'raider', name: 'Galactic Raider', w: 150, h: 190 }),
-  storm: scene('storm', ['blackWidow', 'waterGuy', 'poisonFlower', 'butterfly', 'kitty', 'waterGuy', 'poisonFlower'], { kind: 'thunder', name: 'Thunder Raider', w: 160, h: 130, hover: 46 }),
+  storm: scene('storm', ['blackWidow', 'waterGuy', 'poisonFlower', 'butterfly', 'kitty', 'waterGuy', 'poisonFlower'], { kind: 'thunder', name: 'Thunder Raider', w: 176, h: 160, hover: 46 }),
 };
 
 export class Sim {

@@ -33,7 +33,7 @@ function glints(R, rows) {
 export const space = {
   lens: { near: 46, far: 150, sky: 0.12, rich: 1.12, tint: [0.78, 0.72, 1] },
   edge: { sky: [0.55, 0.6, 1, 0.42], play: [0.86, 0.9, 1, 0.62], own: 0.5, warm: [1, 0.95, 0.93] },
-  exposure: 1.05, fill: 0.34, castFill: 0.3, fills: { spider: 0.95 }, boltLight: '#a06cff',
+  exposure: 1.05, fill: 0.34, castFill: 0.3, fills: { spider: 0.7, mushroom: 0.55 }, coats: { spider: ['#a24be0', '#dba4ff'] }, boltLight: '#a06cff',
   fx: { dust: [[0.3, 0.18, 0.56], [0.76, 0.6, 1]], cold: [[0.08, 0.02, 0.3], [0.42, 0.1, 1.5], [1.1, 0.55, 2.6], [2.8, 2.5, 3.4]], air: false },
 
   build(R) {
@@ -115,7 +115,7 @@ export const space = {
     if (e.type === 'bosshit') { ring(22, 8, 0.8); R.burst(e.x, e.y, 22, ['#ffd21f', '#ffffff', '#b48cff'], 5, 0.12, 0.6, 3); F.boom(x, 0, 4, '#b48cff', 0.5); return true; }
     if (e.type === 'roar') { F.boom(x, 0, 8, '#a878ff', 0.9); return true; }
     if (e.type === 'slam') { for (const q of [-1, 1]) F.jet(x + q * 0.2, y + 0.12, 0.35, q, 14, { kind: 3, s: 1, v: 8, wide: 0.5, lift: 0.4, up: 0.5, life: 0.5, grow: 1.2 }); F.boom(x, y, 7, '#c8a4ff', 0.75); return true; }
-    if (e.type === 'coin' || e.type === 'power') ring(6, 3, 0.4, 0.4); if (e.type === 'bossdie') ring(40, 9, 1.2);
+    if (e.type === 'coin' || e.type === 'power') ring(6, 3, 0.4, -0.9); if (e.type === 'bossdie') ring(40, 9, 1.2);
     return false;
   },
   draw(R, t, view) {
