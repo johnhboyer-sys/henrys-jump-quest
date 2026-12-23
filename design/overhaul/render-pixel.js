@@ -215,7 +215,7 @@ export class PixelRenderer {
     this.kids = { tom: Array.from({ length: 14 }, (_, i) => both(buffTom(i))), henry: Array.from({ length: 12 }, (_, i) => i).map((i) => both(kid('henry', i))) };
     this.foes = { mushroom: [0, 2].map((f) => both(mushroom(f))), turtle: [0, 2].map((f) => both(turtle(f))), skeleton: [0, 1].map((f) => both(skeleton(f))), fireFoe: [-1, 1].map((f) => both(fireFoe(f))), spider: [0, 1].map((f) => both(spider(f))), butterfly: [0, 1, 2].map((f) => both(butterfly(f))) };
     this.boss = [0, 1, 2].map((m) => [-1, 0, 1].map((s) => both(shellcracker(m, s))));
-    this.coin = [5, 3.6, 1.6, 3.6].map((r) => new Pen(14, 16).ball(7, 8, r, 6, R.gold).rect(7 - (r > 3 ? 1 : 0), 5, r > 3 ? 2 : 1, 6, R.gold[1]).outline('#5a2410').bake());
+    this.coin = [6, 4.2, 1.8, 4.2].map((r) => new Pen(18, 19).ball(9, 9, r, 7, R.gold).rect(9 - (r > 3 ? 1 : 0), 6, r > 3 ? 2 : 1, 7, R.gold[1]).outline('#7a3410').outline('#2a1028').bake());
     const block = (used) => { const p = new Pen(20, 20), r = used ? R.boot : R.gold; p.rect(1, 1, 18, 18, r[2]).rect(1, 1, 18, 2, r[3]).rect(1, 1, 2, 18, r[3]).rect(1, 17, 18, 2, r[1]).rect(17, 1, 2, 18, r[1]); for (const [x, y] of [[4, 4], [15, 4], [4, 15], [15, 15]]) p.set(x, y, r[0]); if (!used) { p.rect(7, 5, 6, 2, r[0]).rect(11, 6, 2, 4, r[0]).rect(9, 9, 2, 3, r[0]).rect(9, 14, 2, 2, r[0]).rect(6, 4, 6, 1, '#fff').rect(6, 5, 1, 2, '#fff'); } return p.outline('#4a1c18').bake(); };
     this.block = [block(false), block(true)];
     const it = (f) => { const p = new Pen(20, 18); f(p); return p.outline(INK).bake(); };
@@ -261,7 +261,7 @@ export class PixelRenderer {
     this.clouds = [lit, fire].map((r, k) => [90, 64, 120, 50, 104].map((w, i) => puff(r[i % 2], i * 13 + k * 50, w)));
     // a castle on the far ridge and trees made of leaf clusters
     const keep = new Pen(70, 70), st = ['#1c4c60', '#2f6c74', '#5a9488', '#a4c89c']; for (const [x, w, h] of [[8, 10, 30], [22, 24, 26], [30, 10, 44], [48, 10, 34]]) { keep.box(x, 68 - h, w, h, st); for (let i = 0; i < w; i += 3) keep.rect(x + i, 66 - h, 2, 2, st[2]); for (let y = 72 - h; y < 64; y += 7) keep.rect(x + w / 2, y, 1, 3, '#ffe690'); keep.rect(x + 1, 68 - h, 2, h, st[1]); } for (const [x, h] of [[13, 30], [35, 44], [53, 34]]) keep.spike(x, 66 - h, 13, 13, ['#5a2c50', '#8a3a5a', '#c85a5a', '#ffa868']).rect(x, 48 - h, 1, 5, st[0]).rect(x + 1, 48 - h, 5, 3, '#ff7a5a'); this.keep = keep.rim('#ffe690', 0.5).bake();
-    const oak = (ramp, seed) => { const p = new Pen(110, 118), b = R.dirt; for (let y = 0; y < 62; y++) { const w = 5 + (y / 62) ** 5 * 9 + (1 - y / 62) * 2, x = 55 + Math.sin(y * 0.06 + seed) * 4; for (let i = -w; i < w; i++) p.set(x + i, 55 + y, b[i < -w * 0.4 ? 1 : i > w * 0.5 ? 3 : Math.sin(i * 1.4 + Math.sin(y * 0.3 + i) * 1.2) > 0.4 ? 0 : 2]); } p.line(54, 66, 30, 46, b[1], 4).line(58, 62, 82, 44, b[2], 4); const C = [[55, 24, 24], [32, 36, 19], [80, 34, 19], [44, 46, 17], [68, 48, 17], [18, 48, 12], [94, 48, 12]]; for (const [x, y, q] of C) p.ball(x, y, q, q * 0.82, ramp); for (let i = 0; i < 520; i++) { const [x, y, q] = C[i % 7], a = rnd(i + seed) * TAU, d = Math.sqrt(rnd(i + 0.4)) * q * 1.06, X = Math.round(x + Math.cos(a) * d), Y = Math.round(y + Math.sin(a) * d * 0.84), k = Math.cos(a + 1.0) * d / q; const c = ramp[k > 0.35 ? 3 : k > -0.2 ? 2 : k > -0.6 ? 1 : 0]; p.rect(X, Y, 3, 1, c).rect(X + 1, Y + 1, 2, 1, ramp[Math.max(0, ramp.indexOf(c) - 1)]); } const far = p.rim('#fff0a0', 0.22); far.d = far.d.map((v) => v && blend(v, '#6fb0a0', 0.07)); return far.bake(); };
+    const oak = (ramp, seed) => { const p = new Pen(110, 118), b = R.dirt; for (let y = 0; y < 62; y++) { const w = 5 + (y / 62) ** 5 * 9 + (1 - y / 62) * 2, x = 55 + Math.sin(y * 0.06 + seed) * 4; for (let i = -w; i < w; i++) p.set(x + i, 55 + y, b[i < -w * 0.4 ? 1 : i > w * 0.5 ? 3 : Math.sin(i * 1.4 + Math.sin(y * 0.3 + i) * 1.2) > 0.4 ? 0 : 2]); } p.line(54, 66, 30, 46, b[1], 4).line(58, 62, 82, 44, b[2], 4); const C = [[55, 24, 24], [32, 36, 19], [80, 34, 19], [44, 46, 17], [68, 48, 17], [18, 48, 12], [94, 48, 12]]; for (const [x, y, q] of C) p.ball(x, y, q, q * 0.82, ramp); for (let i = 0; i < 520; i++) { const [x, y, q] = C[i % 7], a = rnd(i + seed) * TAU, d = Math.sqrt(rnd(i + 0.4)) * q * 1.06, X = Math.round(x + Math.cos(a) * d), Y = Math.round(y + Math.sin(a) * d * 0.84), k = Math.cos(a + 1.0) * d / q; const c = ramp[k > 0.35 ? 3 : k > -0.2 ? 2 : k > -0.6 ? 1 : 0]; p.rect(X, Y, 3, 1, c).rect(X + 1, Y + 1, 2, 1, ramp[Math.max(0, ramp.indexOf(c) - 1)]); } const far = p.rim('#fff0a0', 0.22); far.d = far.d.map((v) => v && blend(v, '#5f9c98', 0.17)); return far.bake(); };
     this.oaks = [oak(['#17504c', '#1c5c4a', '#36904c', '#90cc58'], 1), oak(['#98442f', '#ac4e34', '#e8863a', '#ffcc6c'], 4), oak(['#8a3668', '#a24476', '#e2729a', '#ffbcc0'], 7)];
     // evening colour laid over the mirrored sea, falling water, and what comes out of the boss
     this.deep = field(W, 64, fine(['#ffc098', '#e480b0', '#b060c8', '#8450c8', '#6c44bc']), (x, y) => y / 63, 0.5);
@@ -310,7 +310,7 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
 
   event(e) {
     const f = R.fire.slice().reverse(), g = [...R.gold].reverse();
-    if (e.type === 'coin') { this.burst(e.x, e.y, 8, ['#fff', ...g], 50, 20, 0.45); const last = this.parts.find((q) => q.coins && q.t < 0.35); if (last) { last.coins += 10; last.text = '+' + last.coins; last.t = 0; last.x = e.x / S; } else this.parts.push({ x: e.x / S, y: e.y / S - 6, vx: 0, vy: -26, t: 0, life: 0.7, text: '+10', coins: 10 }); }
+    if (e.type === 'coin') { this.burst(e.x, e.y, 8, ['#fff', ...g], 50, 20, 0.45); const last = this.parts.find((q) => q.coins && q.t < 0.35); if (last) { last.coins += 10; last.text = '+' + last.coins; last.t = 0; last.x = e.x / S; last.y = Math.min(last.y, e.y / S - 18); } else this.parts.push({ x: e.x / S, y: e.y / S - 18, vx: 0, vy: -22, t: 0, life: 0.7, text: '+10', coins: 10 }); }
     if (e.type === 'stomp') { this.burst(e.x, e.y, 16, ['#fff', '#fff4a0', '#ffae2c', '#df3a3c'], 90, 30); this.parts.push({ x: e.x / S, y: e.y / S - 8, vx: 0, vy: -36, t: 0, life: 0.8, text: '+50' }, { x: e.x / S, y: e.y / S, vx: 0, vy: 0, t: 0, life: 0.22, star: true }); }
     if (e.type === 'jump' || e.type === 'land' || e.type === 'slam') this.burst(e.x, e.y - 4, e.type === 'slam' ? 26 : 6, ['#fffbe0', '#f0dcb0', '#c8a884'], e.type === 'slam' ? 110 : 34, 12, 0.4);
     if (e.type === 'step') this.burst(e.x, e.y - 3, 2, ['#fffbe0', '#c8a884'], 14, 10, 0.3);
@@ -355,7 +355,7 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
     for (const [px, k] of [[2900, 0], [3140, 1], [3560, 2], [3850, 1], [4280, 0], [4420, 1]]) { const x = Math.round(px / S) - cam; if (x > -50 && x < W + 50) this.spr(this.palms[k], x, FLOOR / S + 2, k === 1 ? -1 : 1); }
     g.drawImage(this.world, cam, 0, W, H, 0, 0, W, H);
     for (const b of sim.blocks) { const x = Math.round(b.x / S) - cam; if (x > -20 && x < W + 20) { g.drawImage(this.block[b.used ? 1 : 0], x - 10, Math.round(b.y / S - 10 - Math.sin(b.bump * Math.PI) * 5)); if (!b.used && Math.floor(t * 9 - b.i) % 14 === 0) { g.fillStyle = '#fff'; g.fillRect(x + 4, b.y / S - 7 | 0, 3, 1); g.fillRect(x + 5, b.y / S - 8 | 0, 1, 3); } } }
-    for (const c of sim.coinList) if (!c.got) { const x = Math.round(c.x / S) - cam; if (x > -10 && x < W + 10) g.drawImage(this.coin[Math.floor(t * 8 + c.i * 0.5) % 4], x - 7, Math.round(c.y / S) - 8); }
+    for (const c of sim.coinList) if (!c.got) { const x = Math.round(c.x / S) - cam; if (x > -10 && x < W + 10) g.drawImage(this.coin[Math.floor(t * 8 + c.i * 0.5) % 4], x - 9, Math.round(c.y / S) - 9); }
     for (const i of sim.items) this.spr(this.item[i.kind], i.x / S - cam, i.y / S);
     for (const e of sim.enemies) this.foe(e, cam, t);
     this.drawBoss(sim.boss, cam, t);
@@ -408,7 +408,7 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
     for (const q of this.parts) {
       q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.gas) { q.vx *= 1 - dt * 1.6; } else if (!q.text) q.vy += 160 * dt;
       const x = Math.round(q.x) - cam, y = Math.round(q.y);
-      if (q.text) { g.fillStyle = INK; g.fillText(q.text, x + 1, y + 1); g.fillStyle = '#fff4a0'; g.fillText(q.text, x, y); }
+      if (q.text) { g.fillStyle = INK; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [1, 2]]) g.fillText(q.text, x + a, y + b); g.fillStyle = '#fff4a0'; g.fillText(q.text, x, y); }
       else if (q.gas) continue;
       else if (q.star) { g.fillStyle = '#fff'; const r = 6 + q.t * 70 | 0; for (let a = 0; a < 8; a++) g.fillRect(x + Math.cos(a * TAU / 8) * r | 0, y + Math.sin(a * TAU / 8) * r | 0, 3, 3); }
       else { g.fillStyle = q.cols[Math.min(q.cols.length - 1, Math.floor(q.t / q.life * q.cols.length))]; g.fillRect(x, y, q.s, q.s); }

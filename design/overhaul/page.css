@@ -34,10 +34,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--key);outline-offset
 #logo.go{animation:logo 2.6s both}#logo.go b{animation:letter .6s calc(var(--i)*.05s) cubic-bezier(.2,1.7,.4,1) both}
 @keyframes logo{0%{opacity:1}78%{opacity:1}100%{opacity:0}}@keyframes letter{from{transform:translateY(-40cqw) rotate(-30deg)}}
 [data-style=pixel] :is(#hud,#boss,#logo,#won){font-family:"Press Start 2P",monospace}
-[data-style=pixel] #hud{font-size:1.75cqw;text-shadow:.25cqw .25cqw #1c1030}
+[data-style=pixel] :is(#hud,#boss){--o:.25cqw;text-shadow:var(--o) 0 #1c1030,calc(var(--o)*-1) 0 #1c1030,0 var(--o) #1c1030,0 calc(var(--o)*-1) #1c1030,var(--o) calc(var(--o)*2) #1c1030}[data-style=pixel] #hud{font-size:1.75cqw}
 [data-style=pixel] #hud .heart{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1030' d='M1 0h3v1h1V0h3v1h1v4H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V1h1z'/%3E%3Cpath fill='%23df3a3c' d='M1 1h3v1h1V1h3v4H7v1H6v1H5v1H4V7H3V6H2V5H1z'/%3E%3Cpath fill='%23fff' d='M2 2h1v1H2z'/%3E%3C/svg%3E")}
 [data-style=pixel] #hud .coin{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1030' d='M3 0h3v1h1v1h1v5H7v1H6v1H3V8H2V7H1V2h1V1h1z'/%3E%3Cpath fill='%23f8b830' d='M3 1h3v1h1v5H6v1H3V7H2V2h1z'/%3E%3Cpath fill='%23fff09a' d='M3 2h1v4H3z'/%3E%3C/svg%3E")}
-[data-style=pixel] #boss{font-size:1.75cqw;text-shadow:.25cqw .25cqw #1c1030}
+[data-style=pixel] #boss{font-size:1.75cqw}
 [data-style=pixel] #boss span{border:.3cqw solid #fff;outline:.3cqw solid #1c1030;background:#1c1030}[data-style=pixel] #boss i{background:linear-gradient(#ff7a5a 35%,#df3a3c 35% 70%,#a81e38 70%)}
 [data-style=pixel] #logo{font-size:9cqw}[data-style=pixel] :is(#logo b,#won){color:#ffd050;background:linear-gradient(#fff4a0 30%,#ffae2c 30% 60%,#ec5a1c 60%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(.45cqw 0 #1c1030) drop-shadow(-.45cqw 0 #1c1030) drop-shadow(0 .9cqw #1c1030)}[data-style=pixel] #won{font-size:3cqw}
 [data-style=toy] :is(#hud,#boss,#logo,#won){font-family:"Lilita One",sans-serif}

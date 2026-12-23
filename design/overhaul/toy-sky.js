@@ -7,7 +7,12 @@ import { TAU, rnd, sat, smooth, noise, fbm, mat, mesh, group, sculpt, fuse, stre
 for (const k of ['standard', 'physical']) { const s = THREE.ShaderLib[k]; s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
 #ifndef NO_RIM
 { vec3 ev = normalize(vViewPosition); float f = pow(1.0 - clamp(dot(normal, ev), 0.0, 1.0), 2.6); float side = 0.4 + 0.6 * clamp(normal.y * 0.8 - normal.x * 0.4 + 0.2, 0.0, 1.0);
-  outgoingLight += f * side * (vec3(0.62, 0.72, 0.85) * 0.3 + diffuseColor.rgb * 0.55); }
+  outgoingLight += f * side * (vec3(0.62, 0.72, 0.85) * 0.3 + diffuseColor.rgb * 0.55); // things on the play line get a warmer, brighter edge than the woods behind
+  
+#if !defined( USE_COLOR ) && !defined( FLAT_SHADED )
+  vec3 sm = normalize(vNormal); float play = smoothstep(30.9, 30.2, vViewPosition.z), g = pow(1.0 - clamp(dot(sm, ev), 0.0, 1.0), 3.0), up = 0.25 + 0.75 * clamp(sm.y * 0.8 + 0.3, 0.0, 1.0); outgoingLight += play * g * up * (vec3(1.0, 0.88, 0.66) * 0.5 + diffuseColor.rgb * 0.4);
+#endif
+}
 #endif
 #include <opaque_fragment>`); }
 
@@ -64,7 +69,9 @@ export class Glow {
     this.blur = M('uniform vec2 d;void main(){vec3 c=texture2D(a,u).rgb*.227;c+=(texture2D(a,u+d*1.385).rgb+texture2D(a,u-d*1.385).rgb)*.316;c+=(texture2D(a,u+d*3.231).rgb+texture2D(a,u-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}', U({ d: { value: new THREE.Vector2() } }));
     this.shade = M(`vec3 V(vec2 p){float d=L(p);return vec3((p*2.-1.)*P.zw*d,-d);}
       void main(){vec3 o=V(u);float d=-o.z;if(d>75.){gl_FragColor=vec4(1.,d,0.,1.);return;}vec3 n=normalize(cross(dFdx(o),dFdy(o)));float r=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283,R=.85/(d*P.w*2.),s=0.;
-      for(int i=0;i<12;i++){float k=(float(i)+.6)/12.,t=r+float(i)*2.4;vec3 v=V(u+vec2(cos(t)*P.w/P.z,sin(t))*k*R)-o;float l=dot(v,v);s+=max(0.,dot(v,n)-.02-d*.0007)/(l+.02)*smoothstep(1.4,.3,l);}gl_FragColor=vec4(max(0.,1.-s*.11),d,0.,1.);}`, U());
+      for(int i=0;i<12;i++){float k=(float(i)+.6)/12.,t=r+float(i)*2.4;vec3 v=V(u+vec2(cos(t)*P.w/P.z,sin(t))*k*R)-o;float l=dot(v,v);s+=max(0.,dot(v,n)-.02-d*.0007)/(l+.02)*smoothstep(1.4,.3,l);}float h=0.; // a soft shade on whatever stands behind the play line, so characters and coins lift off it
+      for(int i=0;i<8;i++){float t=r+float(i)*.785,q=1.25*sqrt((float(i%4)+1.)/4.)/(28.*P.w*2.);float e=L(u+vec2(cos(t)*P.w/P.z,sin(t))*q);h+=smoothstep(1.,2.4,d-e)*smoothstep(31.,30.2,e);}
+      gl_FragColor=vec4(max(0.,1.-s*.11)*(1.-.95*smoothstep(0.,.75,h*.125)),d,0.,1.);}`, U());
     this.calm = M('uniform vec2 d;void main(){float o=texture2D(a,u).y,s=0.,w=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 q=texture2D(a,u+(vec2(float(x),float(y))-1.5)*d).xy;float k=1./(.04+abs(q.y-o));s+=q.x*k;w+=k;}gl_FragColor=vec4(s/w,o,0.,1.);}', U({ d: { value: new THREE.Vector2() } }));
     const COC = 'float coc(vec2 p){return smoothstep(37.,88.,L(p));}'; // the play line is 28 away and stays sharp
     this.keep = M(`${COC}void main(){float k=coc(u);gl_FragColor=vec4(min(texture2D(a,u).rgb,vec3(6.))*k,k);}`, U());

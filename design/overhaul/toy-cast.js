@@ -4,7 +4,7 @@ import { TAU, V, rnd, sat, smooth, noise, fbm, tex, mat, wet, glowing, mesh, gro
 
 /** Tom's vest: cut out of the cloth by its picture, so neck, straps and arm holes keep a clean bound edge. */
 const vest = () => mat('#ffffff', 'weave', 6, 5, { alphaTest: 0.5, sheen: 0.25, bumpScale: 0.7, side: THREE.DoubleSide, map: tex(1024, 512, (c, w, h) => {
-  const top = (u) => { const d = Math.abs((u % 0.5) - 0.25); return d < 0.07 ? 0.37 - 0.2 * (d / 0.07) ** 4 : d < 0.125 ? 0.17 : 0.17 + 0.27 * Math.sin(Math.min(1, (d - 0.125) / 0.085) * Math.PI / 2); };
+  const top = (u) => { const d = Math.abs((u % 0.5) - 0.25); return d < 0.06 ? 0.285 - 0.17 * (d / 0.06) ** 4 : d < 0.165 ? 0.115 : 0.115 + 0.26 * Math.sin(Math.min(1, (d - 0.165) / 0.06) * Math.PI / 2); };
   c.clearRect(0, 0, w, h); c.beginPath(); for (let x = -8; x <= w + 8; x += 4) c.lineTo(x, top(((x / w) + 1) % 1) * h); c.lineTo(w + 8, h); c.lineTo(-8, h); c.closePath(); c.fillStyle = '#2c62c4'; c.fill();
   c.save(); c.clip(); c.lineWidth = 26; c.strokeStyle = '#f0b32c'; c.beginPath(); for (let x = -8; x <= w + 8; x += 4) c.lineTo(x, top(((x / w) + 1) % 1) * h); c.stroke(); c.restore();
 }) });
@@ -29,8 +29,8 @@ export function kid(who) {
   }
   // knitted scarf: two uneven wraps, a knot and fringed tails
   for (const [y, r, t, z] of [[0.625, 0.155, 0.06, 0.12], [0.672, 0.142, 0.052, -0.14]]) { const w = mesh(new THREE.TorusGeometry(r, t, 14, 40), scarf, 0, y + (tom ? 0.075 : 0), 0.01, 1, 0.95, 1); w.rotation.set(Math.PI / 2 + z, z, 0); body.add(w); }
-  const knot = ball(scarf, -0.09, tom ? 0.7 : 0.63, tom ? -0.17 : -0.13, 0.07, 0.065, 0.055); body.add(knot);
-  const tails = [0, 1].map((i) => { const g = group(), s = mesh(new THREE.BoxGeometry(0.13, 0.42, 0.036, 6, 12, 2), scarf, 0, -0.21, 0), p = s.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, p.getZ(k) * (1 - Math.abs(p.getX(k)) * 5) + Math.sin(p.getY(k) * 16) * 0.012); s.geometry.computeVertexNormals(); g.add(s); for (let k = 0; k < 6; k++) g.add(taper([[(k - 2.5) * 0.022, -0.41, 0], [(k - 2.5) * 0.026, -0.485, 0.008]], [0.01, 0.006], scarf, 4, 5)); g.position.set(i ? -0.04 : -0.13, tom ? 0.7 : 0.62, tom ? -0.2 : -0.15); g.rotation.z = i ? 0.1 : -0.14; body.add(g); return g; });
+  const knot = ball(scarf, -0.09, tom ? 0.7 : 0.63, tom ? -0.215 : -0.13, 0.07, 0.065, 0.055); body.add(knot);
+  const tails = [0, 1].map((i) => { const g = group(), s = mesh(new THREE.BoxGeometry(0.13, 0.42, 0.036, 6, 12, 2), scarf, 0, -0.21, 0), p = s.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, p.getZ(k) * (1 - Math.abs(p.getX(k)) * 5) + Math.sin(p.getY(k) * 16) * 0.012); s.geometry.computeVertexNormals(); g.add(s); for (let k = 0; k < 6; k++) g.add(taper([[(k - 2.5) * 0.022, -0.41, 0], [(k - 2.5) * 0.026, -0.485, 0.008]], [0.01, 0.006], scarf, 4, 5)); g.position.set(i ? -0.04 : -0.13, tom ? 0.7 : 0.62, tom ? -0.245 : -0.15); g.rotation.z = i ? 0.1 : -0.14; body.add(g); return g; });
   // head: cheeks, a jaw and a small chin rather than a ball
   const head = group(); head.position.y = tom ? 1.02 : 0.97; if (tom) head.scale.setScalar(0.88); body.add(head);
   const face = (v, n) => { let r = 0.345 + near(n, 0.62, -0.38, 0.75, 0.13) * 0.035 + near(n, -0.62, -0.38, 0.75, 0.13) * 0.035 + near(n, 0, -0.72, 0.8, 0.07) * 0.018 - near(n, 0.38, 0.06, 1, 0.035) * 0.022 - near(n, -0.38, 0.06, 1, 0.035) * 0.022; const k = 1 - 0.13 * smooth(0.1, 1, -n.y); v.set(n.x * r * 1.07 * k, n.y * r * 0.98, n.z * r * k); }; head.add(mesh(sculpt(face, 72, 52), skin));
