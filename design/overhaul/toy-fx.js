@@ -27,7 +27,7 @@ export class Fx {
       fragmentShader: `uniform float t;varying vec2 u;varying vec3 k;${NOISE}
       void main(){float n=fb(vec3(u*1.25,k.y*40.+t*1.3+k.x)),d=smoothstep(1.,.1,length(u)+(n-.5)*.95);if(d<.01)discard;float left=1.-k.x;
         if(k.z<.5){float a=smoothstep(.03,.4,d*left);gl_FragColor=vec4(ramp(clamp(d*(.12+left*.95)+(n-.5)*.6,0.,1.))*a,a*.85);}
-        else{vec3 c=k.z<1.5?vec3(.13,.1,.12):mix(vec3(.3,.5,.08),vec3(.85,1.,.4),n);float a=d*smoothstep(0.,.12,k.x)*left*(k.z<1.5?.5:.8);gl_FragColor=vec4(c*(.6+.8*n)*a,a);}${OUT}}` })); flames.frustumCulled = false; flames.renderOrder = 6; scene.add(flames);
+        else{vec3 c=k.z<1.5?vec3(.13,.1,.12):mix(vec3(.42,.4,.02),vec3(1.,.95,.2),n);float a=d*smoothstep(0.,.12,k.x)*left*(k.z<1.5?.5:.8);gl_FragColor=vec4(c*(.6+.8*n)*a,a);}${OUT}}` })); flames.frustumCulled = false; flames.renderOrder = 6; scene.add(flames);
 
     // two standing lights shared by every fire, so a new fireball never makes the materials rebuild
     this.lamps = [0, 1].map(() => { const l = new THREE.PointLight('#ff7a1c', 0, 6.5); scene.add(l); return l; });
@@ -38,7 +38,7 @@ export class Fx {
 
     // soft shafts of sun between the trees
     this.shafts = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, uniforms: { t: time }, vertexShader: 'varying vec2 u;varying float s;void main(){u=uv;s=modelMatrix[3].x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float t;varying vec2 u;varying float s;${NOISE}
-      void main(){float x=1.-abs(u.x*2.-1.),a=x*x*smoothstep(0.,.35,u.y)*smoothstep(1.,.6,u.y)*(.35+.9*n3(vec3(u.x*5.+s,t*.25,s)));gl_FragColor=vec4(vec3(1.,.86,.56)*a*.5,1.);${OUT}}` });
+      void main(){float x=1.-abs(u.x*2.-1.),a=x*x*smoothstep(0.,.35,u.y)*smoothstep(1.,.6,u.y)*(.35+.9*n3(vec3(u.x*5.+s,t*.25,s)));gl_FragColor=vec4(vec3(1.,.86,.56)*a*.26,1.);${OUT}}` });
     [[4.5, -5, 3], [12, -8, 4], [18.5, -5.5, 2.6], [28.5, -7, 3.6], [38, -5.5, 3], [45.5, -8, 4]].forEach(([x, z, w]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 17), this.shafts); m.position.set(x, 6.4, z); m.rotation.z = -0.42; m.renderOrder = 4; scene.add(m); });
 
     // leaves on the wind
