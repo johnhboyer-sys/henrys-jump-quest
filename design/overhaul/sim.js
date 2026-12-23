@@ -71,8 +71,9 @@ export class Sim {
     const p = this.p, b = this.boss, key = { right: true, left: false, jump: false, use: false };
     const near = (d) => this.enemies.some((e) => !e.dead && Math.abs(e.y - p.y) < 50 && e.x > p.x && e.x - p.x < d);
     const pit = PITS.some(([a]) => p.x > a - 70 && p.x < a + 17);
-    // Falling toward a pit after a bounce: wait for the ground before crossing.
-    if (!p.ground && p.vy > 0 && PITS.some(([a]) => p.x > a - 130 && p.x < a - 20) && p.y > 420) key.right = false;
+    // A hop that began too early to clear the pit: brake and land on the near side.
+    if (p.ground) this.from = p.x;
+    if (!p.ground && PITS.some(([a]) => this.from < a - 71 && p.x > a - 130 && p.x < a)) { key.right = false; key.left = p.vx > 0; }
     if (p.ground && (near(120) || pit)) this.hold = 0.36;
     if (p.ground && ((p.x > 430 && p.x < 445) || (p.x > 1600 && p.x < 1612))) this.hold = 0.36;
     if (b.state !== 'sleep' && !b.dead && p.x > 3250) {
