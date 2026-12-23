@@ -53,21 +53,32 @@ export class Sky {
   draw(t, view, height) { const u = this.sky.material.uniforms, m = smooth(44, 60, view); u.m.value = m; u.o.value = view * 0.0012; u.y.value = (height - 4) * 0.005; this.scene.fog.color.lerpColors(this.fogs[0], this.fogs[1], m); this.mills.forEach((s, i) => { s.rotation.z = t * 0.5 + i; }); for (const g of this.clouds) { const q = g.userData; g.position.set(((q.x + t * 0.35 - view * 0.25) % 117 + 117) % 117 - 58 + view, q.y, q.z); } }
 }
 
-/** The glow: bright things bleed light, then the picture is graded and sharpened. */
+/** The lens: contact shading in the creases, a soft far distance, glow, then the grade. */
 export class Glow {
   constructor(r) {
-    this.r = r; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.s = new THREE.Scene(); this.s.add(this.q);
-    const o = { type: THREE.HalfFloatType, depthBuffer: false }; this.main = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 }); this.levels = [0, 1, 2, 3].map(() => [new THREE.WebGLRenderTarget(8, 8, o), new THREE.WebGLRenderTarget(8, 8, o)]);
-    const M = (f, u) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: f });
-    this.pick = M('varying vec2 u;uniform sampler2D a;uniform float k;void main(){vec3 c=min(texture2D(a,u).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*mix(1.,smoothstep(1.15,2.4,l),k),1.);}', { a: { value: null }, k: { value: 1 } });
-    this.blur = M('varying vec2 u;uniform sampler2D a;uniform vec2 d;void main(){vec3 c=texture2D(a,u).rgb*.227;c+=(texture2D(a,u+d*1.385).rgb+texture2D(a,u-d*1.385).rgb)*.316;c+=(texture2D(a,u+d*3.231).rgb+texture2D(a,u-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}', { a: { value: null }, d: { value: new THREE.Vector2() } });
-    this.out = M('varying vec2 u;uniform sampler2D a,b0,b1,b2,b3;void main(){vec3 c=texture2D(a,u).rgb+(texture2D(b0,u).rgb*.2+texture2D(b1,u).rgb*.16+texture2D(b2,u).rgb*.13+texture2D(b3,u).rgb*.1);vec2 v=u-.5;c*=1.-dot(v,v)*.55;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { a: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null } });
+    this.r = r; this.rich = true; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.s = new THREE.Scene(); this.s.add(this.q);
+    const o = { type: THREE.HalfFloatType, depthBuffer: false }, T = () => new THREE.WebGLRenderTarget(8, 8, o); this.main = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 }); this.main.depthTexture = new THREE.DepthTexture(8, 8); this.levels = [0, 1, 2, 3].map(() => [T(), T()]); this.half = [T(), T(), T(), T()];
+    const M = (f, u) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D a,z;uniform vec4 P;float L(vec2 p){float d=texture2D(z,p).x;return P.x*P.y/(P.y-d*(P.y-P.x));}\n${f}` });
+    const z = { value: this.main.depthTexture }, P = this.P = { value: new THREE.Vector4(1, 400, 1, 1) }, U = (k = {}) => ({ a: { value: null }, z, P, ...k });
+    this.pick = M('uniform float k;void main(){vec3 c=min(texture2D(a,u).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*mix(1.,smoothstep(1.15,2.4,l),k),1.);}', U({ k: { value: 1 } }));
+    this.blur = M('uniform vec2 d;void main(){vec3 c=texture2D(a,u).rgb*.227;c+=(texture2D(a,u+d*1.385).rgb+texture2D(a,u-d*1.385).rgb)*.316;c+=(texture2D(a,u+d*3.231).rgb+texture2D(a,u-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}', U({ d: { value: new THREE.Vector2() } }));
+    this.shade = M(`vec3 V(vec2 p){float d=L(p);return vec3((p*2.-1.)*P.zw*d,-d);}
+      void main(){vec3 o=V(u);float d=-o.z;if(d>75.){gl_FragColor=vec4(1.,d,0.,1.);return;}vec3 n=normalize(cross(dFdx(o),dFdy(o)));float r=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283,R=.85/(d*P.w*2.),s=0.;
+      for(int i=0;i<12;i++){float k=(float(i)+.6)/12.,t=r+float(i)*2.4;vec3 v=V(u+vec2(cos(t)*P.w/P.z,sin(t))*k*R)-o;float l=dot(v,v);s+=max(0.,dot(v,n)-.02-d*.0007)/(l+.02)*smoothstep(1.4,.3,l);}gl_FragColor=vec4(max(0.,1.-s*.11),d,0.,1.);}`, U());
+    this.calm = M('uniform vec2 d;void main(){float o=texture2D(a,u).y,s=0.,w=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 q=texture2D(a,u+(vec2(float(x),float(y))-1.5)*d).xy;float k=1./(.04+abs(q.y-o));s+=q.x*k;w+=k;}gl_FragColor=vec4(s/w,o,0.,1.);}', U({ d: { value: new THREE.Vector2() } }));
+    const COC = 'float coc(vec2 p){return smoothstep(37.,88.,L(p));}'; // the play line is 28 away and stays sharp
+    this.keep = M(`${COC}void main(){float k=coc(u);gl_FragColor=vec4(min(texture2D(a,u).rgb,vec3(6.))*k,k);}`, U());
+    this.disc = M('uniform vec2 d;void main(){vec4 s=texture2D(a,u);for(int i=1;i<20;i++){float t=float(i)*2.4,r=sqrt(float(i)/19.);s+=texture2D(a,u+vec2(cos(t),sin(t))*r*d);}gl_FragColor=s/20.;}', U({ d: { value: new THREE.Vector2() } }));
+    this.out = M(`${COC}uniform sampler2D b0,b1,b2,b3,ao,far;uniform float rich;void main(){vec3 c=texture2D(a,u).rgb;if(rich>.5){vec4 f=texture2D(far,u);float s=mix(texture2D(ao,u).r,1.,smoothstep(1.2,2.6,max(c.r,c.g)));c*=mix(vec3(.36,.29,.46),vec3(1.),s);c=mix(c,f.rgb/max(f.a,.002),coc(u)*step(.004,f.a));}
+      c+=texture2D(b0,u).rgb*.2+texture2D(b1,u).rgb*.16+texture2D(b2,u).rgb*.13+texture2D(b3,u).rgb*.1;vec2 v=u-.5;c*=1.-dot(v,v)*.55;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>
+      vec3 g=clamp(gl_FragColor.rgb,0.,1.);g=mix(g,g*g*(3.-2.*g),.38);float l=dot(g,vec3(.3,.59,.11));g=mix(vec3(l),g,1.05)+mix(vec3(-.008,.002,.026),vec3(.022,.01,-.018),l);g+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.011;gl_FragColor=vec4(g,1.);}`, U({ b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, ao: { value: this.half[1].texture }, far: { value: this.half[3].texture }, rich: { value: 1 } }));
   }
-  size(w, h) { this.main.setSize(w, h); this.levels.forEach((l, i) => l.forEach((t) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))))); }
-  pass(m, to) { this.q.material = m; this.r.setRenderTarget(to); this.r.render(this.s, this.cam); }
+  size(w, h) { this.main.setSize(w, h); this.levels.forEach((l, i) => l.forEach((t) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))))); this.half.forEach((t) => t.setSize(w >> 1, h >> 1)); }
+  pass(m, to, src, x, y) { if (src) m.uniforms.a.value = src.texture; if (x) m.uniforms.d.value.set(x, y); this.q.material = m; this.r.setRenderTarget(to); this.r.render(this.s, this.cam); }
   render(scene, cam) {
-    const r = this.r; r.setRenderTarget(this.main); r.render(scene, cam); let src = this.main;
-    this.levels.forEach(([a, b], i) => { this.pick.uniforms.a.value = src.texture; this.pick.uniforms.k.value = i ? 0 : 1; this.pass(this.pick, a); for (const [f, t, x, y] of [[a, b, 1 / a.width, 0], [b, a, 0, 1 / a.height]]) { this.blur.uniforms.a.value = f.texture; this.blur.uniforms.d.value.set(x, y); this.pass(this.blur, t); } src = a; this.out.uniforms['b' + i].value = a.texture; });
-    this.out.uniforms.a.value = this.main.texture; this.pass(this.out, null);
+    const r = this.r, [A, B, C, D] = this.half; r.setRenderTarget(this.main); r.render(scene, cam); let src = this.main; const th = Math.tan(cam.fov * Math.PI / 360); this.P.value.set(cam.near, cam.far, th * cam.aspect, th); this.out.uniforms.rich.value = this.rich ? 1 : 0;
+    if (this.rich) { const k = A.height / 540; this.pass(this.shade, A); this.pass(this.calm, B, A, 1 / A.width, 1 / A.height); this.pass(this.keep, C, this.main); this.pass(this.disc, D, C, 4.6 * k / A.width, 4.6 * k / A.height); this.pass(this.disc, C, D, 2 * k / A.width, 2 * k / A.height); this.out.uniforms.far.value = C.texture; }
+    this.levels.forEach(([a, b], i) => { this.pick.uniforms.k.value = i ? 0 : 1; this.pass(this.pick, a, src); this.pass(this.blur, b, a, 1 / a.width, 0); this.pass(this.blur, a, b, 1e-9, 1 / a.height); src = a; this.out.uniforms['b' + i].value = a.texture; });
+    this.pass(this.out, null, this.main);
   }
 }

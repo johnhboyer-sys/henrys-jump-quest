@@ -180,6 +180,7 @@ export class PixelRenderer {
     this.block = [block(false), block(true)];
     const it = (f) => { const p = new Pen(20, 18); f(p); return p.outline(INK).bake(); };
     this.item = { cloud: it((p) => p.ball(6, 11, 5, 4.5, R.cloud).ball(14, 11, 5, 4.5, R.cloud).ball(10, 8, 6, 6, R.cloud).rect(8, 8, 1, 3, INK).rect(12, 8, 1, 3, INK)), fireball: it((p) => p.ball(10, 10, 6.5, 6.5, R.fire).spike(9, 6, 6, 6, R.fire).ball(10, 11, 3, 3, ['#ffae2c', '#ffd050', '#fff4a0', '#fff'])) };
+    this.tail = [[6, R.fire], [5, ['#6e1230', '#a81e38', '#df3a3c', '#ff7a48']], [3, ['#3c0f2c', '#6e1230', '#a81e38', '#df3a3c']]].map(([r, c]) => new Pen(16, 16).ball(8, 8, r, r - 1, c).bake());
     this.fire = [0, 1].map((f) => new Pen(16, 16).ball(8, 8, 6 + f, 7 - f, R.fire).ball(9, 8, 3, 3, ['#ffd050', '#fff4a0', '#fff', '#fff']).bake());
 
     // Two skies: the hills at golden hour, the shore as the light goes.
@@ -269,6 +270,7 @@ export class PixelRenderer {
     if (e.type === 'step') this.burst(e.x, e.y - 3, 2, ['#fffbe0', '#c8a884'], 14, 10, 0.3);
     if (e.type === 'djump') this.burst(e.x, e.y, 14, ['#fff', '#e8f4f4', '#b4d0e0'], 46, -10, 0.5);
     if (e.type === 'block' || e.type === 'power') this.burst(e.x, e.y, 14, ['#fff', ...g], 80, 30);
+    if (e.type === 'toot') this.burst(e.x, e.y, 9, ['#e0f088', '#a4cc50', '#5c8c3c'], 26, 16, 0.8); if (e.type === 'bossfire') this.burst(e.x, e.y, 14, ['#fff', '#fff4a0', '#ffae2c', '#df3a3c'], 100, 14, 0.45);
     if (e.type === 'hurt') this.burst(e.x, e.y, 18, ['#fff', '#ff7a5a', '#a81e38'], 90, 30);
     if (e.type === 'fizz' || e.type === 'shoot' || e.type === 'bossfire' || e.type === 'bosshit') this.burst(e.x, e.y, e.type === 'bosshit' ? 24 : 8, f, 70, 10, 0.4);
     if (e.type === 'bossdie') for (let i = 0; i < 5; i++) this.burst(e.x + (Math.random() - 0.5) * 160, e.y + (Math.random() - 0.5) * 100, 26, f, 140, 60, 1.2);
@@ -312,7 +314,7 @@ export class PixelRenderer {
     this.drawBoss(sim.boss, cam, t);
     this.drawKid(sim, cam, t);
     for (const s of sim.shots) { g.save(); g.translate(Math.round(s.x / S) - cam, Math.round(s.y / S)); g.rotate(Math.floor(t * 12) * Math.PI / 2); g.drawImage(this.fire[0], -6, -6, 12, 12); g.restore(); if (Math.random() < 0.5) this.burst(s.x, s.y, 1, ['#fff4a0', '#ffae2c', '#a81e20'], 8, 0, 0.3); }
-    for (const f of sim.fires) { g.drawImage(this.fire[Math.floor(t * 12) % 2], Math.round(f.x / S) - cam - 8, Math.round(f.y / S) - 8); if (Math.random() < 0.5) this.burst(f.x, f.y, 1, ['#fff4a0', '#ff7a48', '#6e1230'], 14, 6, 0.4); }
+    for (const f of sim.fires) { const k = Math.floor(t * 14); for (let i = 3; i > 0; i--) { const w = i * 0.045; if (f.t < w) continue; const c = this.tail[i - 1]; g.drawImage(c, Math.round((f.x - f.vx * w) / S) - cam - 8, Math.round((f.y - f.vy * w) / S) - 8 - ((k + i) % 2)); } g.drawImage(this.fire[k % 2], Math.round(f.x / S) - cam - 8, Math.round(f.y / S) - 8); if (Math.random() < 0.6) this.burst(f.x, f.y, 1, ['#fff4a0', '#ff7a48', '#6e1230'], 18, 14, 0.5); }
     this.particles(dt, cam);
     if (mix < 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.17 + Math.sin(t * 0.6) * 0.04) * (1 - mix); g.drawImage(this.shaft, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     for (let i = 0; i < 15; i++) { const f = Math.sin(t * 2 + i) * 6, x = ((rnd(i + 9) * 600 - cam * 1.1 - t * (12 + i)) % 460 + 460) % 460 - 16 + f, y = (rnd(i + 3) * 240 + t * (9 + rnd(i) * 9)) % 218; g.fillStyle = (mix > 0.5 ? ['#ffb050', '#ff7a5a'] : ['#ffc8c0', '#e87098', '#ffd070'])[i % (mix > 0.5 ? 2 : 3)]; g.fillRect(x | 0, y | 0, 2, Math.sin(t * 5 + i) > 0 ? 2 : 1); }
@@ -341,7 +343,7 @@ export class PixelRenderer {
     const x = b.x / S - cam; if (x < -70 || x > W + 70 || b.y > 1100) return;
     const step = b.state === 'walk' ? [0, 1, 2, 1][Math.floor(b.walk) % 4] : 1, c = this.boss[b.mouth > 0.4 ? 1 : 0][step];
     const br = b.state === 'sleep' ? Math.sin(t * 2) * 0.02 : 0, tell = b.state === 'tell' ? 0.06 * Math.sin(b.t * 50) : 0;
-    this.spr(c, x + tell * 20, b.y / S + 1, b.face, 1, b.dead ? -1 : 1 + br - (b.state === 'tell' && b.next === 'leap' ? 0.12 : 0), b.hurt > 0 && Math.floor(t * 20) % 2);
+    this.spr(c, x + tell * 20, b.y / S + 1 - (b.rear > 0.5 ? 1 + (Math.floor(t * 14) % 2) : 0), b.look, 1, b.dead ? -1 : 1 + br - (b.state === 'tell' && b.next === 'leap' ? 0.12 : 0), b.hurt > 0 && Math.floor(t * 20) % 2);
   }
 
   drawKid(sim, cam, t) {

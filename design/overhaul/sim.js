@@ -58,7 +58,7 @@ export class Sim {
       e('skeleton', 2150, FLOOR, 2100, 2220),
     ];
     this.items = []; this.shots = []; this.fires = [];
-    this.boss = { x: 4000, y: FLOOR, vx: 0, vy: 0, w: 160, h: 130, face: -1, hp: 6, max: 6, state: 'sleep', t: 0, hurt: 0, dead: 0, walk: 0, mouth: 0 };
+    this.boss = { x: 4000, y: FLOOR, vx: 0, vy: 0, w: 160, h: 130, face: -1, hp: 6, max: 6, state: 'sleep', t: 0, hurt: 0, dead: 0, walk: 0, mouth: 0, look: -1, rear: 0 };
   }
 
   emit(type, x, y, extra) { this.events.push({ type, x, y, ...extra }); }
@@ -90,6 +90,7 @@ export class Sim {
   }
 
   step(dt, input) {
+    if (this.stop > 0) { this.stop -= dt; return; } // a hit holds the picture still for a moment
     this.t += dt;
     const p = this.p, k = this.bot ? this.think() : input;
     this.shake = Math.max(0, this.shake - dt * 2.4);
@@ -204,28 +205,32 @@ export class Sim {
     }
   }
 
-  kill(e, how) { e.dead = 0.001; e.how = how; this.score += 50; this.emit('stomp', e.x, e.y - e.h / 2, { kind: e.kind, how }); }
+  kill(e, how) { e.dead = 0.001; e.how = how; this.score += 50; this.stop = 0.045; this.emit('stomp', e.x, e.y - e.h / 2, { kind: e.kind, how }); }
 
   hitBoss(n, x, y) {
     const b = this.boss;
     if (b.hurt > 0 && n >= 1) return;
-    b.hp -= n; b.hurt = 0.7; this.shake = 0.4; this.emit('bosshit', x, y);
+    this.stop = 0.085; b.hp -= n; b.hurt = 0.7; this.shake = 0.4; this.emit('bosshit', x, y);
     if (b.hp <= 0) { b.dead = 0.001; b.vy = -620; this.score += 2000; this.won = 0.001; this.shake = 1; this.fires = []; this.emit('bossdie', b.x, b.y - 70); }
   }
 
+  // Shellcracker's fire comes out of his backside, and he marches at you
+  // backwards. This matches the real game (BossBase.faceTarget): keep it.
   stepBoss(dt, b, p) {
     b.hurt = Math.max(0, b.hurt - dt); b.t += dt;
     if (b.dead) { b.dead += dt; b.vy += 1300 * dt; b.y += b.vy * dt; return; }
     if (b.state === 'sleep') { if (p.x > 3200) { b.state = 'roar'; b.t = 0; this.shake = 0.8; this.emit('roar', b.x, b.y - 80); } return; }
     if (b.state !== 'leap') b.face = p.x > b.x ? 1 : -1;
+    b.look = b.state === 'roar' ? b.face : -b.face; const aim = (b.state === 'tell' && b.next === 'fire') || b.state === 'fire' ? 1 : 0; b.rear += (aim - b.rear) * Math.min(1, dt * 9);
+    if (b.state === 'tell' && aim && b.t > (b.puff ?? 0)) { b.puff = b.t + 0.2; this.emit('toot', b.x + b.face * 104, b.y - 52); }
     if (b.state === 'roar') { b.mouth = 1; if (b.t > 1.1) { b.state = 'walk'; b.t = 0; } }
     if (b.state === 'walk') {
       b.mouth = 0; b.x += b.face * 105 * dt; b.walk += dt * 6;
       if (b.t > 2) { b.n = (b.n || 0) + 1; b.state = 'tell'; b.next = b.n % 3 === 0 ? 'leap' : 'fire'; b.t = 0; }
     }
-    if (b.state === 'tell') { b.mouth = b.next === 'fire' ? Math.min(1, b.t * 2) : 0; if (b.t > 0.85) { b.state = b.next; b.t = 0; b.fired = 0; if (b.next === 'leap') { b.vy = -760; b.vx = b.face * 260; } } }
+    if (b.state === 'tell') { if (b.t > 0.85) { b.state = b.next; b.t = 0; b.fired = 0; b.puff = 0; if (b.next === 'leap') { b.vy = -760; b.vx = b.face * 260; } } }
     if (b.state === 'fire') {
-      if (b.t > b.fired * 0.28 && b.fired < 3) { b.fired++; this.fires.push({ x: b.x + b.face * 100, y: b.y - 74, vx: b.face * 300, vy: (b.fired - 2) * 46, t: 0 }); this.emit('bossfire', b.x + b.face * 100, b.y - 74); }
+      if (b.t > b.fired * 0.28 && b.fired < 3) { b.fired++; this.fires.push({ x: b.x + b.face * 100, y: b.y - 52, vx: b.face * 300, vy: (b.fired - 2) * 34 - 8, t: 0 }); this.emit('bossfire', b.x + b.face * 100, b.y - 52); }
       if (b.t > 1.1) { b.state = 'walk'; b.t = 0; }
     }
     if (b.state === 'leap') { b.vy += 1500 * dt; b.y += b.vy * dt; b.x += b.vx * dt; if (b.y >= FLOOR) { b.y = FLOOR; b.state = 'walk'; b.t = 0; this.shake = 0.7; this.emit('slam', b.x, b.y); } }
