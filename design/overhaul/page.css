@@ -12,12 +12,13 @@ h1{font-size:clamp(30px,3.4vw,42px)}header p{margin:0}
 #stage{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#111;container-type:inline-size;isolation:isolate;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .view{position:absolute;inset:0;width:100%;height:100%;display:block}
 .view.pixel{image-rendering:pixelated}
-#picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+#picks,#realms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}#realms{grid-template-columns:repeat(6,minmax(0,1fr))}
+#four{font-size:24px;margin:26px 0 0}#realms i{font-style:normal;font-weight:500;display:block;font-size:14px}
 button{font:700 16px/1.2 Nunito,sans-serif;color:inherit;border:0;cursor:pointer;border-radius:10px;background:var(--deep);padding:0 16px;min-height:44px}
 button:focus-visible,a:focus-visible{outline:3px solid var(--key);outline-offset:3px}
-#picks button{padding:0;overflow:hidden;text-align:left;display:block}
-#picks img{width:100%;aspect-ratio:16/7;object-fit:cover;display:block}
-#picks span{display:block;padding:9px 12px 10px}
+#picks button,#realms button{padding:0;overflow:hidden;text-align:left;display:block}
+#picks img,#realms img{width:100%;aspect-ratio:16/7;object-fit:cover;display:block}
+#picks span,#realms span{display:block;padding:9px 12px 10px}
 [aria-pressed=true]{background:var(--key)!important;color:var(--kink)!important}
 #tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}#mode{margin-right:auto;font-weight:900}
 .keys{margin:10px 0 0;font-size:15px}
@@ -58,7 +59,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--key);outline-offset
 [data-style=night] #boss{font-size:3.2cqw}[data-style=night] #boss span{height:.8cqw;background:#0008;border-radius:1cqw}[data-style=night] #boss i{background:#ff5a28;border-radius:1cqw;box-shadow:0 0 1.6cqw #ff5a28}
 #pads{inset:auto 0 2cqw 0;display:none;justify-content:space-between;padding:0 2cqw}#pads button{pointer-events:auto;width:max(48px,9cqw);height:max(48px,9cqw);border-radius:50%;background:#0006;color:#fff;font-size:20px;padding:0;margin:0 4px;touch-action:none}
 @media(pointer:coarse){#pads{display:flex}.keys{display:none}}
-@media(max-width:640px){main{min-width:0;width:calc(100% - 24px)}#picks{grid-template-columns:repeat(2,minmax(0,1fr))}#tools #mode{width:100%}}
+@media(max-width:960px){#realms{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){main{min-width:0;width:calc(100% - 24px)}#picks,#realms{grid-template-columns:repeat(2,minmax(0,1fr))}#tools #mode{width:100%}}
 /* Direction notes */
 article{padding:64px 0}
 .in{width:min(1240px,100% - 32px);margin:auto}

@@ -9,7 +9,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head><body data-style="pixel">
 <main>
-<header><h1>Jump Quest, four ways</h1><p>One slice of the real game, drawn four times. Press 1 to 4, or pick a picture, to change the art while you play.</p></header>
+<header><h1>Jump Quest, world by world</h1><p>Six worlds, each with its own enemies and boss. Pick one below the game, or press N for the next.</p></header>
 <div id="stage" aria-label="Playable demo">
   <div id="hud">
     <div class="pill"><span class="ic heart"></span><b id="h-lives">5</b></div>
@@ -23,6 +23,15 @@
   <div id="note" hidden></div>
   <div id="pads"><div><button data-key="left" aria-label="Left">◀</button><button data-key="right" aria-label="Right">▶</button></div><div><button data-key="use" aria-label="Throw fireball">●</button><button data-key="jump" aria-label="Jump">▲</button></div></div>
 </div>
+<nav id="realms" aria-label="World">
+  <button data-go="home" aria-pressed="true"><img src="stills/pixel-thumb.jpg" alt=""><span>Green Hills <i>all four styles</i></span></button>
+  <button data-go="ice" aria-pressed="false"><img src="stills/ice-thumb.jpg" alt=""><span>Frostfire Caves <i>pixel art</i></span></button>
+  <button data-go="space" aria-pressed="false"><img src="stills/space-thumb.jpg" alt=""><span>The Star Road <i>3D</i></span></button>
+  <button data-go="storm" aria-pressed="false"><img src="stills/storm-thumb.jpg" alt=""><span>Stormy Heights <i>3D</i></span></button>
+  <button data-go="castle" aria-pressed="false"><img src="stills/castle-thumb.jpg" alt=""><span>Gigalith’s Throne <i>pixel art</i></span></button>
+  <button data-go="party" aria-pressed="false"><img src="stills/party-thumb.jpg" alt=""><span>Birthday Party <i>pixel art</i></span></button>
+</nav>
+<h2 id="four">Green Hills in four styles</h2>
 <nav id="picks" aria-label="Art direction">
   <button data-pick="pixel" aria-pressed="true"><img src="stills/pixel-thumb.jpg" alt=""><span>1. 16-Bit Sunset</span></button>
   <button data-pick="toy" aria-pressed="false"><img src="stills/toy-thumb.jpg" alt=""><span>2. Handmade 3D</span></button>
@@ -33,7 +42,7 @@
   <span id="mode">Demo is playing itself</span>
   <button id="hero">Play as Henry</button><button id="bossgo">Go to the boss</button><button id="auto" aria-pressed="false">Cycle all four</button><button id="watch">Watch the demo</button><button id="restart">Restart</button>
 </div>
-<p class="keys">Arrow keys or WASD move and jump. Down throws a fireball when you have one. H swaps Tom and Henry.</p>
+<p class="keys">Arrow keys or WASD move and jump. Down throws a fireball when you have one. H swaps Tom and Henry, N goes to the next world, and 1 to 4 change the style in Green Hills.</p>
 </main>
 <article class="s-pixel"><div class="in"><h2>1. 16-Bit Sunset</h2><p class="lead">The lost Super Nintendo cartridge, now with the budget it deserved. Leafy trees, tall clouds, a castle on the ridge, and a low sun that catches the edge of every sprite.</p>
 <div class="shots"><img class="a" src="stills/pixel-hills.jpg" alt="16-Bit Sunset: Green Hills" loading="lazy"><img class="b" src="stills/pixel-boss.jpg" alt="16-Bit Sunset: Shellcracker" loading="lazy"><img class="c" src="stills/pixel-cast.jpg" alt="16-Bit Sunset: Tom and six enemies" loading="lazy"></div>
@@ -51,18 +60,19 @@
 <div class="shots"><img class="a" src="stills/night-hills.jpg" alt="Lantern Night: Green Hills" loading="lazy"><img class="b" src="stills/night-boss.jpg" alt="Lantern Night: Shellcracker" loading="lazy"><img class="c" src="stills/night-cast.jpg" alt="Lantern Night: Tom and six enemies" loading="lazy"></div>
 <div class="facts"><div><h3>What it does</h3><p>Moonlight and lantern light catch the edges of everything. Cottages glow between leafy trees, mist drifts through, and mushrooms light up where he walks. Coins are fireflies, and Shellcracker has lava showing through the cracks in his shell.</p></div><div><h3>Why pick it</h3><p>It has the most mood of the four, and it would suit the castle, the storm levels and Black Widow very well.</p></div><div><h3>Building it</h3><p>This is a middle-sized job. The sprites are simple shapes, and the lighting is one system used everywhere. Bright worlds like Mom’s Beach House would need a night version.</p></div></div>
 <button data-pick="night">Play this one</button></div></article>
-<article class="s-end"><div class="in"><h2>Next: which world gets which style?</h2><p class="lead">Henry picked 16-Bit Sunset and Handmade 3D, with different styles for different worlds. This is a first guess, with 3D for space, Boo Boo Bot's Base and the storm. Change any row, then copy the list and send it back.</p>
+<article class="s-end"><div class="in"><h2>Next: which world gets which style?</h2><p class="lead">Henry picked 16-Bit Sunset and Handmade 3D, with different styles for different worlds. Play a scene from each world above, then change any row here, copy the list and send it back. The suggestion is 3D for space and the storm, and pixel art for the rest.</p>
 <ul id="worlds">
 <li data-world="Levels 1 to 3" data-now="pixel"><div><b>Levels 1 to 3</b><span>Green Hills, Frostfire Caves, Shellcracker's Shore</span></div><div role="group" aria-label="Style for levels 1 to 3"><button data-style="pixel" aria-pressed="true">Pixel</button><button data-style="toy" aria-pressed="false">3D</button></div></li>
 <li data-world="Levels 4 and 5" data-now="toy"><div><b>Levels 4 and 5</b><span>The Star Road, Raider of the Void</span></div><div role="group" aria-label="Style for levels 4 and 5"><button data-style="pixel" aria-pressed="false">Pixel</button><button data-style="toy" aria-pressed="true">3D</button></div></li>
 <li data-world="Levels 6 to 8" data-now="pixel"><div><b>Levels 6 to 8</b><span>Kitty Meadows, Frozen Falls, Mom's Beach House</span></div><div role="group" aria-label="Style for levels 6 to 8"><button data-style="pixel" aria-pressed="true">Pixel</button><button data-style="toy" aria-pressed="false">3D</button></div></li>
 <li data-world="Levels 9 and 10" data-now="toy"><div><b>Levels 9 and 10</b><span>The Impossible Climb, Kitty Raider's Lair</span></div><div role="group" aria-label="Style for levels 9 and 10"><button data-style="pixel" aria-pressed="false">Pixel</button><button data-style="toy" aria-pressed="true">3D</button></div></li>
-<li data-world="Level 11" data-now="toy"><div><b>Level 11</b><span>Boo Boo Bot's Base</span></div><div role="group" aria-label="Style for level 11"><button data-style="pixel" aria-pressed="false">Pixel</button><button data-style="toy" aria-pressed="true">3D</button></div></li>
+<li data-world="Level 11" data-now="pixel"><div><b>Level 11</b><span>Boo Boo Bot's Base</span></div><div role="group" aria-label="Style for level 11"><button data-style="pixel" aria-pressed="true">Pixel</button><button data-style="toy" aria-pressed="false">3D</button></div></li>
 <li data-world="Levels 12 to 14" data-now="pixel"><div><b>Levels 12 to 14</b><span>Primrose Gardens, Puddle Path, The Gardener's Greenhouse</span></div><div role="group" aria-label="Style for levels 12 to 14"><button data-style="pixel" aria-pressed="true">Pixel</button><button data-style="toy" aria-pressed="false">3D</button></div></li>
 <li data-world="Levels 15 and 16" data-now="toy"><div><b>Levels 15 and 16</b><span>Stormy Heights, Thunder Raider's Sky</span></div><div role="group" aria-label="Style for levels 15 and 16"><button data-style="pixel" aria-pressed="false">Pixel</button><button data-style="toy" aria-pressed="true">3D</button></div></li>
 <li data-world="Levels 17 to 21" data-now="pixel"><div><b>Levels 17 to 21</b><span>Castle Courtyard, King's Hall, Torchlit Keep, Crown Ramparts, Gigalith's Throne</span></div><div role="group" aria-label="Style for levels 17 to 21"><button data-style="pixel" aria-pressed="true">Pixel</button><button data-style="toy" aria-pressed="false">3D</button></div></li>
+<li data-world="Birthday bonus" data-now="pixel"><div><b>Birthday bonus</b><span>Balloon Lane, Streamer Run, Birthday Cake</span></div><div role="group" aria-label="Style for the birthday bonus"><button data-style="pixel" aria-pressed="true">Pixel</button><button data-style="toy" aria-pressed="false">3D</button></div></li>
 </ul>
 <p><button id="copyworlds">Copy the list</button> <span id="copied" role="status"></span></p>
-<p>Levels, controls, saves and difficulty stay the same in both styles. The demo has one level, six enemies and one boss, and the rest still has to be drawn. 3D asks more of a tablet or an old laptop than pixel art does, so it is worth trying both on the device Henry plays on.</p></div></article>
+<p>Levels, controls, saves and difficulty stay the same in both styles. All 13 enemies are drawn, along with six of the nine bosses. Shellcracker’s Mom, the Gardener and Kitty Raider come next, then the other skins. 3D asks more of a tablet or an old laptop than pixel art does, so it is worth trying both on the device Henry plays on.</p></div></article>
 <script type="module" src="app.js"></script>
 </body></html>

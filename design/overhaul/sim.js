@@ -51,19 +51,19 @@ const HOME = {
   boss: { kind: 'shellcracker', name: 'Shellcracker', x: 4000, w: 160, h: 130, hp: 6, rear: true },
 };
 /** One short scene from each of the other worlds: a run, a gap, then that world's boss. They share a floor plan; the cast is their own. */
-const scene = (id, cast, boss) => ({
+const scene = (id, cast, boss, far = 2560) => ({
   id, w: 3100, pits: [[1180, 1340]], hops: [430], wake: 1820, turn: 2120, floor: [1920, 3000], start: 1680,
-  platforms: [ground(0, 1180), ground(1340, 1760), plat(520, 500, 200), plat(880, 400, 180), plat(1440, 480, 180), plat(1860, 460, 200), plat(2560, 460, 200), plat(2210, 330, 200)],
-  coins: [...arc(300, 560, 5), ...row(560, 440, 3), ...row(920, 340, 3), ...arc(1200, 540, 4, 46, 60), ...row(1474, 420, 3), ...row(1900, 400, 3), ...row(2250, 270, 3)],
-  blocks: [[620, 380, 'coin'], [684, 380, 'cloud'], [748, 380, 'coin'], [1530, 330, 'fireball'], [1960, 330, 'fireball'], [2660, 330, 'coin']],
+  platforms: [ground(0, 1180), ground(1340, 1760), plat(520, 500, 200), plat(880, 400, 180), plat(1440, 480, 180), plat(1860, 460, 200), plat(far, 460, 200), plat(2210, 312, 200)],
+  coins: [...arc(300, 560, 5), ...row(560, 440, 3), ...row(920, 340, 3), ...arc(1200, 540, 4, 46, 60), ...row(1474, 420, 3), ...row(1900, 400, 3), ...row(2250, 252, 3)],
+  blocks: [[620, 380, 'coin'], [684, 380, 'cloud'], [748, 380, 'coin'], [1530, 330, 'fireball'], [1960, 330, 'fireball'], [far + 100, 330, 'coin']],
   foes: cast.map((kind, i) => kind && [kind, ...[[640, 556, 640, 640], [830, FLOOR, 640, 960], [1080, FLOOR, 990, 1140], [1270, 420, 1120, 1480], [960, 400, 905, 1035], [1540, FLOOR, 1420, 1660], [1720, FLOOR, 1690, 1800]][i]]).filter(Boolean),
   boss: { x: 2620, hp: 6, rear: false, ...boss },
 });
 // places in each cast list: hanging under the first ledge, two on the ground, one in the air over the gap, one on the high ledge, two past the gap
 export const LEVELS = {
   home: HOME,
-  ice: scene('ice', ['spider', 'kitty', 'turtle', 'butterfly', 'mushroom', 'fireFoe', null], { kind: 'botHead', name: 'Boo Boo Bot Head', w: 170, h: 150 }),
-  castle: scene('castle', ['blackWidow', 'knight', 'skeleton', 'dragon', 'spider', 'wolf', 'knight'], { kind: 'gigalith', name: 'Gigalith', w: 124, h: 154 }),
+  ice: scene('ice', ['spider', 'kitty', 'turtle', 'butterfly', 'mushroom', 'fireFoe', null], { kind: 'botHead', name: 'Boo Boo Bot Head', w: 170, h: 150, reach: 0.64 }),
+  castle: scene('castle', ['blackWidow', 'knight', 'skeleton', 'dragon', 'spider', 'wolf', 'knight'], { kind: 'gigalith', name: 'Gigalith', w: 124, h: 154 }, 2770),
   party: scene('party', ['spider', 'kitty', 'turtle', 'butterfly', 'mushroom', 'skeleton', null], { kind: 'cake', name: 'Birthday Cake', w: 172, h: 146 }),
   space: scene('space', ['spider', 'fireFoe', 'skeleton', 'butterfly', 'kitty', 'turtle', 'mushroom'], { kind: 'raider', name: 'Galactic Raider', w: 150, h: 190 }),
   storm: scene('storm', ['blackWidow', 'waterGuy', 'poisonFlower', 'butterfly', 'kitty', 'waterGuy', 'poisonFlower'], { kind: 'thunder', name: 'Thunder Raider', w: 160, h: 130, hover: 46 }),
@@ -262,13 +262,13 @@ export class Sim {
     }
     if (b.state === 'tell') { if (b.t > (aim ? 1.05 : 0.85)) { b.state = b.next; b.t = 0; b.fired = 0; b.puff = 0; if (b.next === 'leap') { b.vy = -760; b.vx = b.face * 260; } } }
     if (b.state === 'fire') {
-      if (b.t > b.fired * 0.28 && b.fired < 3) { b.fired++; this.fires.push({ x: b.x + b.face * 100, y: b.y - 52, vx: b.face * 300, vy: (b.fired - 2) * 34 - 8, t: 0 }); this.emit('bossfire', b.x + b.face * 100, b.y - 52); }
+      if (b.t > b.fired * 0.28 && b.fired < 3) { b.fired++; const y = b.y - (b.back ? 52 : b.h * 0.78), x = b.x + b.face * (b.back ? 100 : b.w * (this.L.boss.reach || 0.42)); this.fires.push({ x, y, vx: b.face * 300, vy: b.back ? (b.fired - 2) * 34 - 8 : 0, t: 0, to: b.back ? null : FLOOR - 46 + (b.fired - 2) * 14 }); this.emit('bossfire', x, y); }
       if (b.t > 1.1) { b.state = 'walk'; b.t = 0; if (b.back) { b.ease = 1; this.emit('relief', b.x + b.look * 70, b.y - 130); } }
     }
     if (b.state === 'leap') { b.vy += 1500 * dt; b.y += b.vy * dt; b.x += b.vx * dt; if (b.y >= FLOOR) { b.y = FLOOR; b.state = 'walk'; b.t = 0; this.shake = 0.7; this.emit('slam', b.x, b.y); } }
     b.x = Math.max(this.L.floor[0], Math.min(this.L.floor[1], b.x));
     for (const f of this.fires) {
-      f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt;
+      f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.to) f.y += (f.to - f.y) * Math.min(1, dt * 5);
       if (!p.dead && Math.hypot(f.x - p.x, f.y - (p.y - 29)) < 34) { f.t = 9; this.die(); }
     }
     this.fires = this.fires.filter((f) => f.t < 3.2);

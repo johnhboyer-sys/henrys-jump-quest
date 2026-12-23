@@ -1,59 +1,13 @@
 // Direction 1: 16-Bit Sunset. Everything is drawn into a 427x240 buffer, one
 // pixel at a time, from short colour ramps, then scaled up with hard edges.
 import { PLATFORMS, PITS, WORLD_W, SHORE_X, FLOOR } from './sim.js';
-
-const W = 427, H = 240, S = 3;
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
-const rgb = (h) => h.length === 4 ? [1, 2, 3].map((i) => parseInt(h[i] + h[i], 16)) : [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const R = { // colour ramps, dark to light
-  skin: ['#8a4a34', '#c97b52', '#f0b284', '#ffdcae'], red: ['#6e1230', '#a81e38', '#df3a3c', '#ff7a5a'], blue: ['#1c2460', '#2a469c', '#3f78d8', '#7fb8f4'],
-  night: ['#14143c', '#232660', '#38408c', '#5a68bc'], hair: ['#3a1e1c', '#5e3426', '#8a5230', '#b87a44'], gold: ['#8a4410', '#d07a1a', '#f8b830', '#fff09a'],
-  boot: ['#3a1a20', '#6a3024', '#9c5030', '#c87a48'], cream: ['#8a6a58', '#c8a884', '#f0dcb0', '#fffbe0'], green: ['#0c3430', '#17604a', '#2f9a54', '#7ad468'],
-  lime: ['#2a5a28', '#4c9634', '#86cc48', '#d0f47c'], purple: ['#32185a', '#5a2c8c', '#9050c4', '#d08cf0'], bone: ['#6a5a78', '#a89cac', '#e4dcd4', '#ffffff'],
-  fire: ['#a81e20', '#ec5a1c', '#ffae2c', '#fff4a0'], dirt: ['#3c1c30', '#6a3238', '#9a5440', '#c8804e'], sand: ['#8a5440', '#c08a54', '#e8c47c', '#fff0b4'],
-  cloud: ['#7a9ac0', '#b4d0e0', '#e8f4f4', '#ffffff'], leaf: ['#0e3038', '#164c44', '#287848', '#5cae50'],
-};
-
-const hex = (v) => '#' + v.map((q) => Math.round(q).toString(16).padStart(2, '0')).join('');
-const blend = (a, b, k) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * k)); };
-const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-
-/** A tiny pixel pen: shaded balls and boxes from ramps, single pixels, outline. */
-class Pen {
-  constructor(w, h) { this.w = w; this.h = h; this.d = new Array(w * h).fill(null); }
-  set(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; return this; }
-  get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? null : this.d[y * this.w + x]; }
-  ball(cx, cy, rx, ry, ramp, clip) {
-    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-      const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, q = u * u + v * v;
-      if (q > 1 || (clip && !clip(x, y))) continue;
-      const l = (-0.5 * u - 0.62 * v + 0.6 * Math.sqrt(1 - q)) * 0.62 + 0.42 + (bay(x, y) - 0.5) * 0.16;
-      this.set(x, y, ramp[Math.max(0, Math.min(3, Math.floor(l * 4)))]);
-    }
-    return this;
-  }
-  box(x, y, w, h, ramp) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, ramp[j === 0 ? 3 : j === h - 1 || i === w - 1 ? 1 : 2]); return this; }
-  rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c); return this; }
-  line(x0, y0, x1, y1, c, t = 1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) * 2 || 1; for (let i = 0; i <= n; i++) this.rect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), t, t, c); return this; }
-  spike(cx, by, w, h, ramp) { for (let j = 0; j < h; j++) { const half = (w / 2) * (1 - j / h); for (let i = -half; i < half; i++) this.set(cx + i, by - j, ramp[i < -half * 0.2 ? 3 : i < half * 0.4 ? 2 : 1]); } return this; }
-  /** Catch the low sun on every edge that faces it. */
-  rim(c = '#ffe6a0', k = 0.5, dx = 1) { const add = []; for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const v = this.get(x, y); if (v && (!this.get(x, y - 1) || !this.get(x + dx, y)) && this.get(x, y + 1)) add.push([x, y, blend(v, c, this.get(x, y - 1) ? k * 0.75 : k)]); } for (const [x, y, v] of add) this.set(x, y, v); return this; }
-  /** An outline that takes a dark version of the colour beside it. */
-  outline(c) { const add = []; for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (!this.get(x, y)) { const n = this.get(x, y + 1) || this.get(x - 1, y) || this.get(x + 1, y) || this.get(x, y - 1); if (n) add.push([x, y, blend(n, c, this.get(x, y + 1) ? 0.72 : 0.9)]); } for (const [x, y, v] of add) this.set(x, y, v); return this; }
-  bake(white) {
-    const c = sheet(this.w, this.h), g = c.getContext('2d'), im = g.createImageData(this.w, this.h);
-    this.d.forEach((v, i) => { if (v) { const [r, gg, b] = white ? [255, 255, 255] : rgb(v); im.data.set([r, gg, b, 255], i * 4); } });
-    g.putImageData(im, 0, 0); return c;
-  }
-}
-
-const INK = '#1c1030';
+import { W, H, S, R, INK, TAU, Pen, bay, blend, field, fine, loop, relight, rnd, sheet } from './pixel-kit.js';
+import { FOES, WORLDS } from './pixel-worlds.js';
 
 // pose 0-1 stand and breathe, 2-9 an eight frame run, 10 rising, 11 falling
 function kid(who, pose) {
   const p = new Pen(34, 38), tom = who === 'tom', run = pose > 1 && pose < 10, a = (pose - 2) / 8 * Math.PI * 2, air = pose > 9, up = pose === 10;
-  const shirt = tom ? R.blue : R.night, sc = tom ? R.gold : R.blue, jean = tom ? ['#141a48', '#1c2460', '#2a3a88', '#4660b0'] : ['#24243c', '#3a3a58', '#565a7c', '#8086a4'];
+  const shirt = tom ? R.blue : ['#1c2460', '#33459c', '#5068c4', '#86a4ee'], sc = tom ? R.gold : R.blue, jean = tom ? ['#141a48', '#1c2460', '#2a3a88', '#4660b0'] : ['#24243c', '#3a3a58', '#565a7c', '#8086a4'];
   const cx = 16, y0 = 36 - (run ? Math.round(Math.abs(Math.sin(a)) * 2) : 0), dip = pose === 1 ? 1 : 0, lean = run ? 1 : 0;
   // scarf streams out behind in three folds
   for (let i = 0; i < 11; i++) { const w = run || air ? Math.sin(i * 0.8 - a * 1.0) * 1.6 : 0, x = cx - 5 - i * (run || air ? 1 : 0.35), y = y0 - 13 + (run ? w : up ? i * 0.6 : air ? -i * 0.6 : i * 0.75); p.rect(x, y, 2, 3 - (i > 7 ? 1 : 0), sc[i % 4 === 3 ? 1 : 2]).set(x, y, sc[3]); }
@@ -137,7 +91,7 @@ function spider(f) {
   return p.rim('#ffe6a0', 0.42).outline(INK);
 }
 function butterfly(f) {
-  const p = new Pen(36, 28), k = [1, 0.62, 0.3][f];
+  const p = new Pen(36, 28), k = [1, 0.72, 0.46][f];
   for (const s of [-1, 1]) {
     p.ball(18 + s * 9 * k, 9, 8 * k + 1, 7.5, s < 0 ? R.purple : R.purple).ball(18 + s * 7 * k, 19, 6 * k + 1, 6, R.blue);
     p.ball(18 + s * 10 * k, 9, 3.4 * k + 0.5, 3.4, R.gold).ball(18 + s * 7.5 * k, 19, 2.4 * k + 0.5, 2.4, R.cream);
@@ -145,7 +99,7 @@ function butterfly(f) {
   p.rect(17, 7, 3, 15, '#3a1e1c').rect(17, 5, 3, 4, '#5e3426').line(17, 5, 14, 1, INK).line(19, 5, 22, 1, INK).set(17, 6, '#fff'); p.set(19, 6, '#fff');
   return p.rim('#ffe6a0', 0.42).outline(INK);
 }
-function shellcracker(mouth, step) {
+export function shellcracker(mouth, step, dress = (q) => q) {
   const p = new Pen(86, 66);
   p.spike(6, 52, 10, 8, R.lime);
   for (const [x, s] of [[24, step], [54, -step]]) { p.ball(x + s * 2, 58, 10, 7, R.lime, (a, y) => y < 64); for (let i = -1; i < 2; i++) p.spike(x + s * 2 + 2 + i * 5, 63, 4, 4, R.cream); }
@@ -169,7 +123,7 @@ function shellcracker(mouth, step) {
   for (const [x, y] of [[60, 24], [63, 34], [66, 37], [59, 30], [70, 18], [74, 17]]) p.rect(x, y, 2, 1, R.lime[1]); p.set(82, 29, INK);
   p.rect(66, 20, 6, 7, '#fff').rect(69, 22, 3, 4, '#df1a3c').rect(70, 23, 1, 2, INK).rect(76, 21, 5, 6, '#fff').rect(78, 23, 3, 3, '#df1a3c').rect(79, 24, 1, 1, INK);
   p.line(63, 17, 72, 21, R.green[0], 2).line(82, 18, 76, 21, R.green[0], 2);
-  return p.rim('#ffe6a0', 0.42).outline(INK);
+  return dress(p).rim('#ffe6a0', 0.42).outline(INK);
 }
 function palm(h) {
   const p = new Pen(70, h + 26);
@@ -180,41 +134,21 @@ function palm(h) {
   return p.outline('#0e1c30').bake();
 }
 
-/** Paint an image from a per-pixel function: value in 0..1 through the palette in flat steps, dithered only where two steps meet (join = how much of a step is join). */
-function field(w, h, pal, fn, join = 1) {
-  const c = sheet(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), cs = pal.map(rgb);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const v = fn(x, y); if (v === null) continue;
-    const q = Math.max(0, Math.min(1, v)) * (cs.length - 1), n = Math.floor(q), i = Math.min(cs.length - 1, n + ((q - n - 0.5) / join + 0.5 > 1 - bay(x, y) ? 1 : 0));
-    im.data.set([...cs[i], 255], (y * w + x) * 4);
-  }
-  g.putImageData(im, 0, 0); return c;
-}
-/** Twice the steps between the same colours. */
-const fine = (pal) => pal.flatMap((c, i) => i ? [blend(pal[i - 1], c, 0.5), c] : [c]);
-/** The same sprite as the low sun would light it: purple in the shade, an orange edge on top. */
-function dusk(c) {
-  const o = sheet(c.width, c.height), g = o.getContext('2d'), w = c.width; g.drawImage(c, 0, 0); const im = g.getImageData(0, 0, w, c.height), d = im.data, src = d.slice(), sun = [255, 176, 92], shade = [58, 24, 92];
-  for (let i = 0; i < d.length; i += 4) { if (!src[i + 3]) continue; const l = (src[i] * 0.3 + src[i + 1] * 0.59 + src[i + 2] * 0.11) / 255, k = (1 - l) * 0.27, up = i - w * 8, lit = up < 0 || !src[up + 3] ? (l > 0.2 ? 0.78 : 0.2) : 0; for (let q = 0; q < 3; q++) { let v = src[i + q] * [1.06, 0.92, 0.88][q]; v += (shade[q] - v) * k; d[i + q] = v + (sun[q] - v) * lit; } }
-  g.putImageData(im, 0, 0); return o;
-}
-const TAU = Math.PI * 2;
-const loop = (x, w, list) => list.reduce((s, [f, a, o]) => s + Math.sin(x / w * TAU * f + o) * a, 0);
-const rnd = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-
 export class PixelRenderer {
-  constructor(canvas) {
+  constructor(canvas, sim) {
     this.cv = canvas; canvas.width = W; canvas.height = H;
     this.g = canvas.getContext('2d'); this.g.imageSmoothingEnabled = false;
-    this.parts = [];
-    this.build();
+    this.parts = []; const id = sim?.L.id ?? 'home'; if (id !== 'home' && !WORLDS[id]) throw new Error(`Pixel art has no world called ${id}`);
+    this.build(id === 'home' ? null : new WORLDS[id](sim.L));
   }
 
-  build() {
-    const both = (pen) => { const n = pen.bake(), w = pen.bake(true), e = dusk(n); n.white = e.white = w; n.dusk = e; return n; };
+  build(scene) {
+    const lamp = scene?.light, both = (pen) => { const n = pen.bake(), w = pen.bake(true), e = relight(n, lamp); n.white = w; n.dusk = e; if (lamp?.side) n.flip = relight(n, { ...lamp, side: -lamp.side }); return n; };
     this.kids = { tom: Array.from({ length: 14 }, (_, i) => both(buffTom(i))), henry: Array.from({ length: 12 }, (_, i) => i).map((i) => both(kid('henry', i))) };
-    this.foes = { mushroom: [0, 2].map((f) => both(mushroom(f))), turtle: [0, 2].map((f) => both(turtle(f))), skeleton: [0, 1].map((f) => both(skeleton(f))), fireFoe: [-1, 1].map((f) => both(fireFoe(f))), spider: [0, 1].map((f) => both(spider(f))), butterfly: [0, 1, 2].map((f) => both(butterfly(f))) };
-    this.boss = [0, 1, 2].map((m) => [-1, 0, 1].map((s) => both(shellcracker(m, s))));
+    const cast = { mushroom: [0, 2].map((f) => () => (mushroom(f))), turtle: [0, 2].map((f) => () => (turtle(f))), skeleton: [0, 1].map((f) => () => (skeleton(f))), fireFoe: [-1, 1].map((f) => () => (fireFoe(f))), spider: [0, 1].map((f) => () => (spider(f))), butterfly: [0, 1, 2].map((f) => () => (butterfly(f))) };
+    if (scene) { const [col] = scene.edge; this.halo = (c, a = scene.edge[1]) => { const o = sheet(c.width + 2, c.height + 2), g = o.getContext('2d'), s = c.white; for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(s, x, y); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.globalAlpha = a; g.fillRect(0, 0, o.width, o.height); return o; }; }
+    this.foes = {}; for (const kind of new Set(scene ? scene.L.foes.map((f) => f[0]) : Object.keys(cast))) this.foes[kind] = (cast[kind] || FOES[kind]).map((f) => { const c = both(f()); if (kind === 'fireFoe' && scene) c.dusk = c.flip = null; return c; });
+    if (!scene) this.boss = [0, 1, 2].map((m) => [-1, 0, 1].map((s) => both(shellcracker(m, s))));
     this.coin = [6, 4.2, 1.8, 4.2].map((r) => new Pen(18, 19).ball(9, 9, r, 7, R.gold).rect(9 - (r > 3 ? 1 : 0), 6, r > 3 ? 2 : 1, 7, R.gold[1]).outline('#7a3410').outline('#2a1028').bake());
     const block = (used) => { const p = new Pen(20, 20), r = used ? R.boot : R.gold; p.rect(1, 1, 18, 18, r[2]).rect(1, 1, 18, 2, r[3]).rect(1, 1, 2, 18, r[3]).rect(1, 17, 18, 2, r[1]).rect(17, 1, 2, 18, r[1]); for (const [x, y] of [[4, 4], [15, 4], [4, 15], [15, 15]]) p.set(x, y, r[0]); if (!used) { p.rect(7, 5, 6, 2, r[0]).rect(11, 6, 2, 4, r[0]).rect(9, 9, 2, 3, r[0]).rect(9, 14, 2, 2, r[0]).rect(6, 4, 6, 1, '#fff').rect(6, 5, 1, 2, '#fff'); } return p.outline('#4a1c18').bake(); };
     this.block = [block(false), block(true)];
@@ -222,6 +156,8 @@ export class PixelRenderer {
     this.item = { cloud: it((p) => p.ball(6, 11, 5, 4.5, R.cloud).ball(14, 11, 5, 4.5, R.cloud).ball(10, 8, 6, 6, R.cloud).rect(8, 8, 1, 3, INK).rect(12, 8, 1, 3, INK)), fireball: it((p) => p.ball(10, 10, 6.5, 6.5, R.fire).spike(9, 6, 6, 6, R.fire).ball(10, 11, 3, 3, ['#ffae2c', '#ffd050', '#fff4a0', '#fff'])) };
     this.tail = [[6, R.fire], [5, ['#6e1230', '#a81e38', '#df3a3c', '#ff7a48']], [3, ['#3c0f2c', '#6e1230', '#a81e38', '#df3a3c']]].map(([r, c]) => new Pen(16, 16).ball(8, 8, r, r - 1, c).bake());
     this.fire = [0, 1].map((f) => new Pen(16, 16).ball(8, 8, 6 + f, 7 - f, R.fire).ball(9, 8, 3, 3, ['#ffd050', '#fff4a0', '#fff', '#fff']).bake());
+
+    if (scene) { this.scene = scene; scene.bake(both, shellcracker); for (const c of [...this.kids.tom, ...this.kids.henry]) c.edge = this.halo(c, Math.min(1, scene.edge[1] + 0.35)); this.eve = () => true; return; }
 
     // Two skies: the hills at golden hour, the shore as the light goes.
     const sky = (pal, sx, sy, glow) => field(W, H, fine(pal), (x, y) => { const d = Math.hypot(x - sx, (y - sy) * 1.3); return Math.min(1, Math.pow(Math.max(0, y / 172), 1.25) * 0.86 + Math.max(0, 1 - d / glow) * 0.42); }, 0.5);
@@ -300,6 +236,8 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
     return c;
   }
 
+  dispose() { this.cv.width = this.cv.height = 0; }
+
   burst(x, y, n, cols, sp = 60, up = 40, life = 0.6) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (0.4 + Math.random()); this.parts.push({ x: x / S, y: y / S, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, t: 0, life: life * (0.6 + Math.random() * 0.7), cols, s: Math.random() > 0.6 ? 3 : 2 }); } }
 
   /** Sulphur-yellow gas, rolling away behind the boss. */
@@ -310,23 +248,26 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
 
   event(e) {
     const f = R.fire.slice().reverse(), g = [...R.gold].reverse();
-    if (e.type === 'coin') { this.burst(e.x, e.y, 8, ['#fff', ...g], 50, 20, 0.45); const last = this.parts.find((q) => q.coins && q.t < 0.35); if (last) { last.coins += 10; last.text = '+' + last.coins; last.t = 0; last.x = e.x / S; last.y = Math.min(last.y, e.y / S - 18); } else this.parts.push({ x: e.x / S, y: e.y / S - 18, vx: 0, vy: -22, t: 0, life: 0.7, text: '+10', coins: 10 }); }
+    if (e.type === 'coin') { this.burst(e.x, e.y, 8, ['#fff', ...g], 50, 20, 0.45); const last = this.parts.find((q) => q.coins && q.t < 0.35); if (last) { last.coins += 10; last.text = '+' + last.coins; last.t = 0; last.x = e.x / S; last.y = Math.min(last.y, e.y / S - 18, this.headroom); } else this.parts.push({ x: e.x / S, y: Math.min(e.y / S - 18, this.headroom), vx: 0, vy: -22, t: 0, life: 0.7, text: '+10', coins: 10 }); }
     if (e.type === 'stomp') { this.burst(e.x, e.y, 16, ['#fff', '#fff4a0', '#ffae2c', '#df3a3c'], 90, 30); this.parts.push({ x: e.x / S, y: e.y / S - 8, vx: 0, vy: -36, t: 0, life: 0.8, text: '+50' }, { x: e.x / S, y: e.y / S, vx: 0, vy: 0, t: 0, life: 0.22, star: true }); }
-    if (e.type === 'jump' || e.type === 'land' || e.type === 'slam') this.burst(e.x, e.y - 4, e.type === 'slam' ? 26 : 6, ['#fffbe0', '#f0dcb0', '#c8a884'], e.type === 'slam' ? 110 : 34, 12, 0.4);
-    if (e.type === 'step') this.burst(e.x, e.y - 3, 2, ['#fffbe0', '#c8a884'], 14, 10, 0.3);
+    const dust = this.scene?.dust || ['#fffbe0', '#f0dcb0', '#c8a884'], hot = this.scene?.spark;
+    if (e.type === 'charge') for (let i = 0; i < 5; i++) { const a = Math.random() * TAU, q = this.scene.boss({ hp: 9, charge: 1, state: 'tell', next: 'fire', walk: 0 }, 0), x = e.x / S + this.look * (q.at[0] - 20) + Math.cos(a) * 26, y = 218 - q.at[1] + Math.sin(a) * 26; this.parts.push({ x, y, vx: -Math.cos(a) * 70, vy: -Math.sin(a) * 70 - 26, t: 0, life: 0.36, cols: hot, s: 2 }); }
+    if (e.type === 'jump' || e.type === 'land' || e.type === 'slam') this.burst(e.x, e.y - 4, e.type === 'slam' ? 26 : 6, dust, e.type === 'slam' ? 110 : 34, 12, 0.4);
+    if (e.type === 'step') this.burst(e.x, e.y - 3, 2, [dust[0], dust[2]], 14, 10, 0.3);
     if (e.type === 'djump') this.burst(e.x, e.y, 14, ['#fff', '#e8f4f4', '#b4d0e0'], 46, -10, 0.5);
     if (e.type === 'block' || e.type === 'power') this.burst(e.x, e.y, 14, ['#fff', ...g], 80, 30);
-    if (e.type === 'toot') this.puff(e.x, e.y, 2); if (e.type === 'bossfire') this.puff(e.x, e.y, 3); if (e.type === 'bossfire') this.burst(e.x, e.y, 14, ['#fff', '#fff4a0', '#ffae2c', '#df3a3c'], 100, 14, 0.45);
+    if (e.type === 'toot') this.puff(e.x, e.y, 2); if (e.type === 'bossfire' && !hot) this.puff(e.x, e.y, 3); if (e.type === 'bossfire') this.burst(e.x, e.y, 14, hot || ['#fff', '#fff4a0', '#ffae2c', '#df3a3c'], 100, 14, 0.45);
     if (e.type === 'hurt') this.burst(e.x, e.y, 18, ['#fff', '#ff7a5a', '#a81e38'], 90, 30);
-    if (e.type === 'fizz' || e.type === 'shoot' || e.type === 'bossfire' || e.type === 'bosshit') this.burst(e.x, e.y, e.type === 'bosshit' ? 24 : 8, f, 70, 10, 0.4);
+    if (e.type === 'fizz' || e.type === 'shoot' || (e.type === 'bossfire' && !hot) || e.type === 'bosshit') this.burst(e.x, e.y, e.type === 'bosshit' ? 24 : 8, f, 70, 10, 0.4);
     if (e.type === 'bossdie') for (let i = 0; i < 5; i++) this.burst(e.x + (Math.random() - 0.5) * 160, e.y + (Math.random() - 0.5) * 100, 26, f, 140, 60, 1.2);
   }
 
-  spr(c, x, y, face = 1, sx = 1, sy = 1, white) { const g = this.g; g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(face * sx, sy); g.drawImage(white ? c.white : c.dusk && this.eve(x) ? c.dusk : c, -Math.floor(c.width / 2), -c.height + 1); g.restore(); }
+  spr(c, x, y, face = 1, sx = 1, sy = 1, white) { const g = this.g; g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(face * sx, sy); if (this.halo && c.white && !white) g.drawImage(c.edge ||= this.halo(c), -Math.floor(c.width / 2) - 1, -c.height); g.drawImage(white ? c.white : c.dusk && this.eve(x) ? (face < 0 && c.flip) || c.dusk : c, -Math.floor(c.width / 2), -c.height + 1); g.restore(); }
 
   draw(sim, dt) {
+    if (this.scene) return this.drawWorld(sim, dt);
     const g = this.g, t = sim.t;
-    this.look = sim.boss.look; for (const e of sim.takeEvents()) this.event(e);
+    this.look = sim.boss.look; this.headroom = sim.p.y / S - 52; this.heroX = sim.p.x / S; for (const e of sim.takeEvents()) this.event(e);
     const shake = sim.shake > 0 ? Math.round((Math.random() - 0.5) * sim.shake * 8) : 0;
     const cam = Math.round(sim.cam / S) + shake, mix = Math.max(0, Math.min(1, (sim.cam - 2250) / 420)); this.eve = (x) => mix * 2.2 - (1 - x / W) * 1.2 > 0.5;
     const scene = (k) => {
@@ -354,6 +295,16 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
     for (const [px, k] of [[70, 0], [470, 1], [1010, 0], [1190, 2], [1640, 2], [1880, 0], [2290, 1], [2530, 0]]) { const x = Math.round(px / S) - cam; if (x > -70 && x < W + 70) { const c = this.oaks[k]; for (let y = 0; y < 118; y += 2) { const o = y < 62 ? Math.round(Math.sin(t * 1.3 + px + y * 0.05) * (1 - y / 62) * 1.6) : 0; g.drawImage(c, 0, y, 110, 2, x - 55 + o, 98 + y, 110, 2); } } }
     for (const [px, k] of [[2900, 0], [3140, 1], [3560, 2], [3850, 1], [4280, 0], [4420, 1]]) { const x = Math.round(px / S) - cam; if (x > -50 && x < W + 50) this.spr(this.palms[k], x, FLOOR / S + 2, k === 1 ? -1 : 1); }
     g.drawImage(this.world, cam, 0, W, H, 0, 0, W, H);
+    this.actors(sim, cam, t);
+    this.particles(dt, cam);
+    for (let i = 0; i < 15; i++) { const f = Math.sin(t * 2 + i) * 6, x = ((rnd(i + 9) * 600 - cam * 1.1 - t * (12 + i)) % 460 + 460) % 460 - 16 + f, y = (rnd(i + 3) * 240 + t * (9 + rnd(i) * 9)) % 218; g.fillStyle = (mix > 0.5 ? ['#ffb050', '#ff7a5a'] : ['#ffc8c0', '#e87098', '#ffd070'])[i % (mix > 0.5 ? 2 : 3)]; g.fillRect(x | 0, y | 0, 2, Math.sin(t * 5 + i) > 0 ? 2 : 1); }
+    // motes of light in the air
+    for (let i = 0; i < 16; i++) { const x = ((rnd(i) * W * 1.4 - cam * 1.15 + t * 7) % (W + 20) + W + 20) % (W + 20) - 10, y = 60 + rnd(i + 50) * 140 + Math.sin(t + i) * 8; if (Math.sin(t * 2 + i * 3) > 0) { g.fillStyle = mix > 0.5 ? '#ffb050' : '#fff4a0'; g.fillRect(x | 0, y | 0, 1, 1); } }
+  }
+
+  /** Everything that moves, in every world. */
+  actors(sim, cam, t) {
+    const g = this.g, w = this.scene;
     for (const b of sim.blocks) { const x = Math.round(b.x / S) - cam; if (x > -20 && x < W + 20) { g.drawImage(this.block[b.used ? 1 : 0], x - 10, Math.round(b.y / S - 10 - Math.sin(b.bump * Math.PI) * 5)); if (!b.used && Math.floor(t * 9 - b.i) % 14 === 0) { g.fillStyle = '#fff'; g.fillRect(x + 4, b.y / S - 7 | 0, 3, 1); g.fillRect(x + 5, b.y / S - 8 | 0, 1, 3); } } }
     for (const c of sim.coinList) if (!c.got) { const x = Math.round(c.x / S) - cam; if (x > -10 && x < W + 10) g.drawImage(this.coin[Math.floor(t * 8 + c.i * 0.5) % 4], x - 9, Math.round(c.y / S) - 9); }
     for (const i of sim.items) this.spr(this.item[i.kind], i.x / S - cam, i.y / S);
@@ -361,11 +312,16 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
     this.drawBoss(sim.boss, cam, t);
     this.vapour(cam); this.drawKid(sim, cam, t);
     for (const s of sim.shots) { g.save(); g.translate(Math.round(s.x / S) - cam, Math.round(s.y / S)); g.rotate(Math.floor(t * 12) * Math.PI / 2); g.drawImage(this.fire[0], -6, -6, 12, 12); g.restore(); if (Math.random() < 0.5) this.burst(s.x, s.y, 1, ['#fff4a0', '#ffae2c', '#a81e20'], 8, 0, 0.3); }
-    for (const f of sim.fires) { const k = Math.floor(t * 14); for (let i = 3; i > 0; i--) { const w = i * 0.045; if (f.t < w) continue; const c = this.tail[i - 1]; g.drawImage(c, Math.round((f.x - f.vx * w) / S) - cam - 8, Math.round((f.y - f.vy * w) / S) - 8 - ((k + i) % 2)); } g.drawImage(this.fire[k % 2], Math.round(f.x / S) - cam - 8, Math.round(f.y / S) - 8); if (Math.random() < 0.6) this.burst(f.x, f.y, 1, ['#fff4a0', '#ff7a48', '#6e1230'], 18, 14, 0.5); }
-    this.particles(dt, cam);
-    for (let i = 0; i < 15; i++) { const f = Math.sin(t * 2 + i) * 6, x = ((rnd(i + 9) * 600 - cam * 1.1 - t * (12 + i)) % 460 + 460) % 460 - 16 + f, y = (rnd(i + 3) * 240 + t * (9 + rnd(i) * 9)) % 218; g.fillStyle = (mix > 0.5 ? ['#ffb050', '#ff7a5a'] : ['#ffc8c0', '#e87098', '#ffd070'])[i % (mix > 0.5 ? 2 : 3)]; g.fillRect(x | 0, y | 0, 2, Math.sin(t * 5 + i) > 0 ? 2 : 1); }
-    // motes of light in the air
-    for (let i = 0; i < 16; i++) { const x = ((rnd(i) * W * 1.4 - cam * 1.15 + t * 7) % (W + 20) + W + 20) % (W + 20) - 10, y = 60 + rnd(i + 50) * 140 + Math.sin(t + i) * 8; if (Math.sin(t * 2 + i * 3) > 0) { g.fillStyle = mix > 0.5 ? '#ffb050' : '#fff4a0'; g.fillRect(x | 0, y | 0, 1, 1); } }
+    if (w) { const n = sim.fires.length; sim.fires.forEach((f, i) => { w.shot(g, f, f.id ??= (this.shotNo = (this.shotNo || 0) + 1), Math.round(f.x / S) - cam, Math.round(f.y / S), t); if (Math.random() < 0.4) this.burst(f.x, f.y, 1, w.spark, 16, 8, 0.4); }); } else for (const f of sim.fires) { const k = Math.floor(t * 14); for (let i = 3; i > 0; i--) { const w = i * 0.045; if (f.t < w) continue; const c = this.tail[i - 1]; g.drawImage(c, Math.round((f.x - f.vx * w) / S) - cam - 8, Math.round((f.y - f.vy * w) / S) - 8 - ((k + i) % 2)); } g.drawImage(this.fire[k % 2], Math.round(f.x / S) - cam - 8, Math.round(f.y / S) - 8); if (Math.random() < 0.6) this.burst(f.x, f.y, 1, ['#fff4a0', '#ff7a48', '#6e1230'], 18, 14, 0.5); }
+  }
+
+  /** The other worlds: their own backdrop and weather around the same cast. */
+  drawWorld(sim, dt) {
+    const g = this.g, w = this.scene, t = sim.t; this.look = sim.boss.look; this.headroom = sim.p.y / S - 52; this.heroX = sim.p.x / S; for (const e of sim.takeEvents()) this.event(e);
+    const cam = Math.round(sim.cam / S) + (sim.shake > 0 ? Math.round((Math.random() - 0.5) * sim.shake * 8) : 0);
+    w.back(g, t, cam, sim, this); g.drawImage(w.world, cam, 0, W, H, 0, 0, W, H);
+    this.actors(sim, cam, t); this.particles(dt, cam); w.front(g, t, cam);
+    if (w.todo.length && (this.beat = !this.beat)) w.todo.shift()(); // bake one more boss frame
   }
 
   /** The sea is a mirror: every row copies the picture above it and shakes it. */
@@ -382,13 +338,19 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
   foe(e, cam, t) {
     const x = e.x / S - cam; if (x < -40 || x > W + 40 || e.dead > 0.45) return;
     const f = this.foes[e.kind], fr = f[Math.floor(e.t * (e.kind === 'butterfly' ? 12 : 6)) % f.length];
-    if (e.kind === 'spider' && !e.dead) { this.g.fillStyle = '#e4dcd4'; this.g.fillRect(Math.round(x), 174, 1, Math.max(0, e.y / S - 18 - 174)); }
+    if (e.hangs && !e.dead) { this.g.fillStyle = '#e4dcd4'; this.g.fillRect(Math.round(x), 174, 1, Math.max(0, e.y / S - 18 - 174)); }
     if (e.dead) this.spr(fr, x, e.y / S + e.dead * 30, e.dir, 1.25, Math.max(0.2, 0.4 - e.dead), e.dead < 0.12);
     else this.spr(fr, x, e.y / S, e.dir);
   }
 
   drawBoss(b, cam, t) {
     const x = b.x / S - cam; if (x < -70 || x > W + 70 || b.y > 1100) return;
+    if (this.scene) {
+      const g = this.g, q = this.scene.boss(b, t), face = b.look || -1, tell = b.state === 'tell' ? Math.round(Math.sin(b.t * 46)) : 0, y = b.y / S + 1 - (q.hop || 0), nap = b.state === 'sleep' ? Math.sin(t * 2) * 0.015 : 0, crouch = b.state === 'tell' && b.next === 'leap' ? 0.1 : 0;
+      g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate((q.sway || 0) * face); this.spr(q.c, tell + (q.dx || 0) * face, 0, face, 1 + crouch * 0.6, b.dead ? -1 : 1 + nap - crouch, b.hurt > 0 && Math.floor(t * 20) % 2); g.restore();
+      if (q.size > 0.15 && !b.dead) { const k = q.size * (0.8 + 0.2 * Math.sin(t * 30)), c = q.glow, r = Math.round(c.width * k); g.globalCompositeOperation = 'lighter'; g.drawImage(c, Math.round(x + q.at[0] * face - r / 2), Math.round(y - q.at[1] - r / 2), r, r); g.globalCompositeOperation = 'source-over'; }
+      return;
+    }
     const step = b.state === 'walk' ? [0, 1, 2, 1][Math.floor(b.walk) % 4] : 1, c = b.rear > 0.25 ? this.boss[2][Math.floor(t * 22) % 2 ? 0 : 2] : this.boss[b.mouth > 0.4 ? 1 : 0][step]; if (b.rear > 0.6 && Math.random() < 0.16) this.burst(b.x + b.look * (60 + Math.random() * 60), b.y - 138, 1, ['#fff', '#b4e4ff', '#7fb8f4'], 44, 60, 0.6);
     const br = b.state === 'sleep' ? Math.sin(t * 2) * 0.02 : 0, tell = b.state === 'tell' ? 0.06 * Math.sin(b.t * 50) : 0;
     this.spr(c, x + tell * 20, b.y / S + 1 - (b.rear > 0.5 ? 1 + (Math.floor(t * 14) % 2) : 0), b.look, 1, b.dead ? -1 : 1 + br - (b.state === 'tell' && b.next === 'leap' ? 0.12 : 0), b.hurt > 0 && Math.floor(t * 20) % 2);
@@ -407,7 +369,7 @@ this.gas = [[3, 0], [5, 0.05], [6.5, 0.2], [8, 0.38], [9.5, 0.58]].map(([q, thin
     const g = this.g; g.font = '8px "Press Start 2P"'; g.textAlign = 'center';
     for (const q of this.parts) {
       q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.gas) { q.vx *= 1 - dt * 1.6; } else if (!q.text) q.vy += 160 * dt;
-      const x = Math.round(q.x) - cam, y = Math.round(q.y);
+      const x = Math.round(q.x) - cam, y = Math.round(q.text && Math.abs(q.x - this.heroX) < 34 && q.y < this.headroom + 56 ? Math.min(q.y, this.headroom) : q.y); // score text never covers the hero
       if (q.text) { g.fillStyle = INK; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [1, 2]]) g.fillText(q.text, x + a, y + b); g.fillStyle = '#fff4a0'; g.fillText(q.text, x, y); }
       else if (q.gas) continue;
       else if (q.star) { g.fillStyle = '#fff'; const r = 6 + q.t * 70 | 0; for (let a = 0; a < 8; a++) g.fillRect(x + Math.cos(a * TAU / 8) * r | 0, y + Math.sin(a * TAU / 8) * r | 0, 3, 3); }
