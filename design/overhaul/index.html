@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Jump Quest art directions</title>
+<meta name="claude:search" content="A playable comparison of four art directions for the platform game Jump Quest: 16-bit pixel art, 3D toy characters, living crayon drawings and a lantern-lit night. Play one short level and switch the art style mid-jump, then compare stills, characters and build notes for each.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Gochi+Hand&family=Lilita+One&family=Nunito:wght@500;700;900&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="page.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head><body data-style="pixel">
+<main>
+<header><h1>Jump Quest, four ways</h1><p>One slice of the real game, drawn four times. Press 1 to 4, or pick a picture, to change the art while you play.</p></header>
+<div id="stage" aria-label="Playable demo">
+  <div id="hud">
+    <div class="pill"><span class="ic heart"></span><b id="h-lives">5</b></div>
+    <div class="pill"><span class="ic coin"></span><b id="h-coins">00</b></div>
+    <div class="pill score"><b id="h-score">00000</b></div>
+    <div class="pill power"><b id="h-power">No power-up</b></div>
+  </div>
+  <div id="boss" hidden><b>Shellcracker</b><span><i></i></span></div>
+  <div id="logo" aria-hidden="true"></div>
+  <div id="won" hidden>Shellcracker is down!</div>
+  <div id="note" hidden></div>
+  <div id="pads"><div><button data-key="left" aria-label="Left">◀</button><button data-key="right" aria-label="Right">▶</button></div><div><button data-key="use" aria-label="Throw fireball">●</button><button data-key="jump" aria-label="Jump">▲</button></div></div>
+</div>
+<nav id="picks" aria-label="Art direction">
+  <button data-pick="pixel" aria-pressed="true"><img src="stills/pixel-thumb.jpg" alt=""><span>1. 16-Bit Sunset</span></button>
+  <button data-pick="toy" aria-pressed="false"><img src="stills/toy-thumb.jpg" alt=""><span>2. Toy Planet</span></button>
+  <button data-pick="crayon" aria-pressed="false"><img src="stills/crayon-thumb.jpg" alt=""><span>3. Crayon Quest</span></button>
+  <button data-pick="night" aria-pressed="false"><img src="stills/night-thumb.jpg" alt=""><span>4. Lantern Night</span></button>
+</nav>
+<div id="tools">
+  <span id="mode">Demo is playing itself</span>
+  <button id="hero">Play as Henry</button><button id="bossgo">Go to the boss</button><button id="auto" aria-pressed="false">Cycle all four</button><button id="watch">Watch the demo</button><button id="restart">Restart</button>
+</div>
+<p class="keys">Arrow keys or WASD move and jump. Down throws a fireball when you have one. H swaps Tom and Henry.</p>
+</main>
+<article class="s-pixel"><div class="in"><h2>1. 16-Bit Sunset</h2><p class="lead">The lost Super Nintendo cartridge. Every colour comes from a short palette, the sky is built from dots, and nothing on screen is smaller than one fat pixel.</p>
+<div class="shots"><img class="a" src="stills/pixel-hills.jpg" alt="16-Bit Sunset: Green Hills" loading="lazy"><img class="b" src="stills/pixel-boss.jpg" alt="16-Bit Sunset: Shellcracker" loading="lazy"><img class="c" src="stills/pixel-cast.jpg" alt="16-Bit Sunset: Tom and six enemies" loading="lazy"></div>
+<div class="facts"><div><h3>What it does</h3><p>Each world gets its own hour of the day. Green Hills is late afternoon, and the light goes down as you reach the shore.</p></div><div><h3>Why pick it</h3><p>The bosses are already pixel art, so this finishes the job they started. Enemies stay easy to read at speed.</p></div><div><h3>Building it</h3><p>This is the smallest job. The game builds every picture in code under a fixed name, so new sprites and backdrops slot in where the old ones are.</p></div></div>
+<button data-pick="pixel">Play this one</button></div></article>
+<article class="s-toy"><div class="in"><h2>2. Toy Planet</h2><p class="lead">Everything looks like a moulded toy you could pick up. The characters are real 3D models with soft shadows, and the ground curves away like a small planet.</p>
+<div class="shots"><img class="a" src="stills/toy-hills.jpg" alt="Toy Planet: Green Hills" loading="lazy"><img class="b" src="stills/toy-boss.jpg" alt="Toy Planet: Shellcracker" loading="lazy"><img class="c" src="stills/toy-cast.jpg" alt="Toy Planet: Tom and six enemies" loading="lazy"></div>
+<div class="facts"><div><h3>What it does</h3><p>The camera leans with Tom as he runs and pulls back for the boss. Coins spin, blocks turn, and Shellcracker breathes fire that lights up his own face.</p></div><div><h3>Why pick it</h3><p>It is the biggest jump from the game you have now, and the one most people would call a new game.</p></div><div><h3>Building it</h3><p>This is the biggest job. The rules of the game can stay, but the drawing moves to a 3D engine, and all 13 enemies, 9 bosses and 12 skins need models. Older phones and iPads need testing early.</p></div></div>
+<button data-pick="toy">Play this one</button></div></article>
+<article class="s-crayon"><div class="in"><h2>3. Crayon Quest</h2><p class="lead">The level is a page from a school notebook. Everything ahead of Tom is a pencil sketch, and it gets coloured in as he runs.</p>
+<div class="shots"><img class="a" src="stills/crayon-hills.jpg" alt="Crayon Quest: Green Hills" loading="lazy"><img class="b" src="stills/crayon-boss.jpg" alt="Crayon Quest: Shellcracker" loading="lazy"><img class="c" src="stills/crayon-cast.jpg" alt="Crayon Quest: Tom and six enemies" loading="lazy"></div>
+<div class="facts"><div><h3>What it does</h3><p>Drawings wobble as if someone is redrawing them. Hits write their own sound effects, and you can see your progress because the page behind you is finished.</p></div><div><h3>Why pick it</h3><p>Henry and Tom made this game up, and this version looks like it. Their own drawings could be scanned and used as sprites.</p></div><div><h3>Building it</h3><p>This is a middle-sized job. The sprites slot in like the pixel ones, and the colouring-in effect is one new layer. The pencil half needs care so that nothing dangerous is hard to see.</p></div></div>
+<button data-pick="crayon">Play this one</button></div></article>
+<article class="s-night"><div class="in"><h2>4. Lantern Night</h2><p class="lead">The whole world is dark, and Tom carries the light. Ledges, blocks and enemies throw moving shadows from his lantern.</p>
+<div class="shots"><img class="a" src="stills/night-hills.jpg" alt="Lantern Night: Green Hills" loading="lazy"><img class="b" src="stills/night-boss.jpg" alt="Lantern Night: Shellcracker" loading="lazy"><img class="c" src="stills/night-cast.jpg" alt="Lantern Night: Tom and six enemies" loading="lazy"></div>
+<div class="facts"><div><h3>What it does</h3><p>Grass and mushrooms light up where he walks. Coins are fireflies, and Shellcracker has lava showing through the cracks in his shell.</p></div><div><h3>Why pick it</h3><p>It has the most mood of the four, and it would suit the castle, the storm levels and Black Widow very well.</p></div><div><h3>Building it</h3><p>This is a middle-sized job. The sprites are simple shapes, and the lighting is one system used everywhere. Bright worlds like Mom’s Beach House would need a night version.</p></div></div>
+<button data-pick="night">Play this one</button></div></article>
+<article class="s-end"><div class="in"><h2>Start with Crayon Quest</h2><p class="lead">It is the one no other game has, and it fits a game that two kids invented. Toy Planet is the pick if you want the biggest change and do not mind the biggest build.</p>
+<ol><li>More than one style can ship. The demo above runs one set of game rules under four sets of art, and the real game could have an art choice on its menu.</li><li>Levels, controls, saves and difficulty stay as they are in every direction.</li><li>The demo is a cut-down slice. It has one level, six enemies, and a Shellcracker who goes down in six stomps. The other worlds, bosses and skins still have to be drawn.</li></ol></div></article>
+<script type="module" src="app.js"></script>
+</body></html>

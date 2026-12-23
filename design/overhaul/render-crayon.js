@@ -1,0 +1,185 @@
+// Direction 3: Crayon Quest. The world is a sheet of notebook paper. Ahead of
+// the player everything is a pencil sketch; running past it colours it in.
+import { PLATFORMS, PITS, SHORE_X, FLOOR, WORLD_W } from './sim.js';
+
+const W = 1280, H = 720, TAU = Math.PI * 2;
+const rnd = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
+const C = { ink: '#2c2a3e', red: '#e2342c', blue: '#2468d8', navy: '#2c3290', yellow: '#ffc414', orange: '#f58220', green: '#35a03c', lime: '#7cc42c', brown: '#8c5228', skin: '#f6b888', purple: '#8a40c0', pink: '#f468a0', sky: '#6cb8f0', grey: '#8a8a9c', white: '#fffdf4', sand: '#f0c060', teal: '#1c9c9c' };
+
+/** A box of crayons. Wobble depends on the seed, so three seeds make a "boil". */
+class Crayon {
+  constructor(g, seed, pencil) { this.g = g; this.s = seed * 1000; this.pencil = pencil; g.lineCap = g.lineJoin = 'round'; }
+  r() { return rnd(this.s += 1.37) - 0.5; }
+  trace(pts, j, close) {
+    const g = this.g, q = pts.map(([x, y]) => [x + this.r() * j, y + this.r() * j]); g.beginPath();
+    if (close) { const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = q.length; g.moveTo(...m(q[n - 1], q[0])); for (let i = 0; i < n; i++) g.quadraticCurveTo(...q[i], ...m(q[i], q[(i + 1) % n])); g.closePath(); }
+    else { g.moveTo(...q[0]); for (let i = 1; i < q.length - 1; i++) g.quadraticCurveTo(...q[i], (q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2); g.lineTo(...q[q.length - 1]); }
+  }
+  line(pts, col = C.ink, w = 3.4, close = false, j = 2) {
+    const g = this.g; if (this.pencil) { g.strokeStyle = '#6c6c80'; g.lineWidth = 1.5; g.globalAlpha = 0.6; this.trace(pts, j, close); g.stroke(); g.globalAlpha = 1; return; }
+    g.strokeStyle = col; for (let i = 0; i < 2; i++) { g.lineWidth = w * (i ? 0.62 : 1); g.globalAlpha = i ? 0.6 : 0.88; this.trace(pts, j * (i ? 1.5 : 1), close); g.stroke(); } g.globalAlpha = 1;
+  }
+  fill(pts, col, o = {}) { // flat tint under a zigzag scribble that wanders past the lines a little
+    if (this.pencil) return; const g = this.g, a = o.a ?? -0.9, gap = o.gap ?? 6.5, lw = o.w ?? 6.5; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    g.save(); this.trace(pts, 0, o.round !== false); g.fillStyle = o.under ?? col; g.globalAlpha = o.base ?? 0.62; g.fill(); g.lineWidth = o.spill ?? 3; g.strokeStyle = col; g.globalAlpha = 0.35; g.stroke(); this.trace(pts, 0, o.round !== false); g.clip();
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.hypot(x1 - x0, y1 - y0) / 2 + 6; g.translate(cx, cy); g.rotate(a); g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = 0.72; g.beginPath(); let k = 0; for (let y = -R; y < R; y += gap) { g.lineTo((k++ % 2 ? R : -R) + this.r() * 8, y + this.r() * 3.5); } g.stroke(); g.restore();
+  }
+  shape(pts, col, o = {}) { this.fill(pts, col, o); if (o.line !== null) this.line(pts, o.line ?? C.ink, o.lw ?? 3.2, true, o.j ?? 1.8); return this; }
+  oval(x, y, rx, ry, col, o = {}) { const n = 14, p = []; for (let i = 0; i < n; i++) p.push([x + Math.cos(i / n * TAU + (o.rot || 0)) * rx * 1.05, y + Math.sin(i / n * TAU + (o.rot || 0)) * ry * 1.05]); return this.shape(p, col, o); }
+  dot(x, y, r, col = C.ink) { const g = this.g; g.fillStyle = this.pencil ? '#6c6c80' : col; g.globalAlpha = this.pencil ? 0.5 : 0.95; g.beginPath(); g.ellipse(x + this.r(), y + this.r(), r, r * 1.08, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+  text(s, x, y, px, col = C.ink, rot = 0) { const g = this.g; g.save(); g.translate(x, y); g.rotate(rot); g.font = `${px}px "Gochi Hand"`; g.textAlign = 'center'; g.fillStyle = this.pencil ? '#8a8a9c' : col; g.globalAlpha = this.pencil ? 0.65 : 0.95; g.fillText(s, 0, 0); g.restore(); }
+}
+const box = (x, y, w, h) => [[x, y], [x + w / 2, y - 1], [x + w, y], [x + w + 1, y + h / 2], [x + w, y + h], [x + w / 2, y + h + 1], [x, y + h], [x - 1, y + h / 2]];
+
+/** Paper tooth: knock specks out of anything drawn in wax. */
+let toothTile;
+function tooth(g, w, h, amount = 1) {
+  if (!toothTile) { toothTile = sheet(256, 256); const t = toothTile.getContext('2d'), im = t.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = Math.random(); im.data[i * 4 + 3] = v > 0.84 ? 150 : v > 0.7 ? 60 : 0; } t.putImageData(im, 0, 0); }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = amount; g.fillStyle = g.createPattern(toothTile, 'repeat'); g.fillRect(0, 0, w, h); g.restore();
+}
+/** Three boiling copies of a sprite at double size, with a paper-white backing so colours stay clean. */
+function sprite(w, h, draw, frames = 1) {
+  const S = 2; return Array.from({ length: frames }, (_, f) => [0, 1, 2].map((b) => {
+    const a = sheet(w * S, h * S), g = a.getContext('2d'); g.scale(S, S); g.translate(w / 2, h - 8); draw(new Crayon(g, b + 1 + f * 7), f); tooth(g, a.width, a.height, 0.75);
+    const c = sheet(w * S, h * S), k = c.getContext('2d'), m = sheet(w * S, h * S), n = m.getContext('2d'); n.drawImage(a, 0, 0); n.globalCompositeOperation = 'source-in'; n.fillStyle = '#fffaf0'; n.fillRect(0, 0, m.width, m.height);
+    for (let i = 0; i < 12; i++) k.drawImage(m, Math.cos(i / 12 * TAU) * 6, Math.sin(i / 12 * TAU) * 6); k.drawImage(a, 0, 0); c.w = w; c.h = h; return c;
+  }));
+}
+
+function kid(c, who, f) { // f: 0 stand, 1-2 run, 3 jump
+  const tom = who === 'tom', shirt = tom ? C.blue : C.navy, leg = [[[-7, 0], [8, 0]], [[-17, -5], [16, 0]], [[3, 0], [-4, -9]], [[-15, -10], [14, -4]]][f], arm = [[[-19, -20], [19, -20]], [[-18, -34], [21, -26]], [[-21, -22], [19, -34]], [[-23, -48], [24, -50]]][f];
+  c.line([[-8, -36], [-22, -38 + f], [-34, -32 - f * 2]], tom ? C.orange : C.sky, 7, false, 3);
+  for (const [i, [x, y]] of leg.entries()) { c.line([[i ? 5 : -5, -16], [x, y - 6]], tom ? C.navy : C.grey, 8, false, 1); c.oval(x + 4, y - 3, 8, 5, C.brown); }
+  c.shape([[-12, -38], [0, -40], [12, -38], [14, -24], [11, -12], [0, -10], [-11, -12], [-14, -24]], shirt, { a: 0.7 });
+  if (tom) c.text('T', 0, -18, 19, C.white); else for (const [x, y] of [[-6, -29], [5, -32], [6, -19], [-5, -17]]) c.text('*', x, y + 8, 18, C.yellow);
+  for (const [i, [x, y]] of arm.entries()) { c.line([[i ? 11 : -11, -34], [(x + (i ? 13 : -13)) / 2, (y - 32) / 2], [x, y]], C.ink, 3.4, false, 1); c.oval(x, y, 5, 5, C.skin, { lw: 2.4 }); }
+  c.line([[-11, -39], [0, -36], [11, -39]], tom ? C.orange : C.sky, 7, false, 1);
+  c.oval(0, -58, 22, 20, C.skin, { a: -0.6 });
+  if (tom) { c.shape([[-23, -63], [-20, -78], [-4, -86], [14, -82], [22, -68], [21, -63], [0, -65]], C.red, { a: 0.5 }); c.shape([[4, -67], [22, -69], [38, -63], [35, -58], [18, -61], [4, -61]], C.red); c.line([[-20, -61], [-21, -53]], C.brown, 6); }
+  else { c.shape([[-24, -54], [-25, -72], [-12, -85], [6, -87], [21, -78], [24, -65], [15, -69], [11, -62], [3, -70], [-5, -62], [-11, -69], [-17, -60]], C.brown, { a: 0.3 }); for (const [x, y, u, v] of [[-10, -84, -15, -95], [2, -87, 2, -98], [12, -83, 20, -93]]) c.line([[x, y], [u, v]], C.brown, 5); }
+  for (const x of [1, 13]) { c.oval(x, -56, 4.6, 6.4, C.white, { lw: 1.8, base: 1, j: 0.8 }); c.dot(x + 1.4, -55, 2.7, tom ? C.ink : C.blue); }
+  c.dot(-9, -48, 4, '#ff9a9a'); c.line(f === 3 ? [[2, -47], [6, -40], [12, -43], [14, -48]] : [[0, -47], [7, -43], [14, -47]], C.ink, 2.6, f === 3, 1);
+}
+const eyes = (c, x, y, s, look = 1) => { for (const k of [-1, 1]) { c.oval(x + k * 7 * s, y, 5 * s, 6 * s, C.white, { lw: 2, base: 1, j: 0.8 }); c.dot(x + k * 7 * s + look * s, y + 1, 2.4 * s); c.line([[x + k * 13 * s, y - 11 * s], [x + k * 3 * s, y - 6 * s]], C.ink, 3); } };
+const FOES = {
+  mushroom: [80, 76, (c, f) => { for (const k of [-1, 1]) c.oval(k * 9 + (f ? k * 3 : 0), -3 - (f && k > 0 ? 3 : 0), 8, 5, C.brown); c.shape([[-13, -26], [13, -26], [16, -12], [12, -4], [-12, -4], [-16, -12]], '#f8dcb0', { base: 0.9 }); c.shape([[-32, -26], [-26, -46], [-8, -58], [10, -57], [27, -45], [32, -26], [12, -22], [-12, -22]], C.red, { a: 0.5 }); for (const [x, y, r] of [[-14, -40, 6], [6, -47, 7], [20, -33, 5]]) c.oval(x, y, r, r, C.white, { base: 1, lw: 2 }); eyes(c, 0, -14, 0.72, 0); }],
+  turtle: [100, 74, (c, f) => { for (const x of [-20, 14]) c.oval(x + (f ? 4 : 0), -4, 9, 6, C.lime); c.oval(36, -24, 13, 13, C.lime); c.shape([[-36, -12], [-30, -36], [-12, -50], [8, -49], [24, -35], [30, -12], [0, -8]], C.green, { a: 0.4 }); c.line([[-36, -12], [0, -7], [30, -12]], C.yellow, 7); for (const [x, y] of [[-16, -28], [2, -36], [14, -22], [-2, -20]]) c.line([[x - 6, y], [x - 3, y - 6], [x + 4, y - 6], [x + 7, y], [x + 3, y + 5], [x - 3, y + 5]], C.ink, 2, true); eyes(c, 39, -28, 0.6); c.line([[34, -17], [40, -19], [46, -16]], C.ink, 2.6); }],
+  skeleton: [90, 92, (c, f) => { const s = f ? 7 : -7; c.line([[-3, -22], [-7 - s, -3], [-1 - s, -2]], C.ink, 4); c.line([[4, -22], [8 + s, -3], [14 + s, -2]], C.ink, 4); c.line([[0, -46], [0, -22]], C.ink, 4); for (const y of [-42, -35, -28]) c.line([[-11, y], [0, y - 2], [11, y]], C.ink, 3.4); c.line([[-10, -43], [-22, -30], [-17 - s / 2, -21]], C.ink, 3.6); c.line([[10, -43], [23, -36], [27, -46]], C.ink, 3.6); c.line([[20, -58], [31, -48], [23, -36]], C.orange, 6); c.shape([[-17, -58], [-15, -74], [0, -81], [15, -74], [17, -58], [9, -53], [8, -47], [-8, -47], [-9, -53]], C.white, { base: 1 }); for (const x of [-7, 8]) { c.dot(x, -63, 5); c.dot(x, -63, 1.7, C.red); } c.line([[-5, -52], [5, -52]], C.ink, 2.6); for (const x of [-3, 1, 5]) c.line([[x, -54], [x, -49]], C.ink, 1.6); }],
+  fireFoe: [84, 98, (c, f) => { const k = f ? 5 : -5; c.shape([[0, -2], [-22, -8], [-27, -28], [-22, -44], [-17 - k, -62], [-9, -48], [0 + k, -82], [10, -52], [19 - k, -64], [24, -42], [27, -26], [20, -8]], C.orange, { a: 1.2, round: true, line: C.red }); c.shape([[0, -5], [-14, -11], [-15, -26], [-6, -40], [0, -50], [8, -38], [15, -25], [13, -10]], C.yellow, { a: 1.4, line: null }); eyes(c, 1, -25, 0.85, 0); c.line([[-6, -11], [1, -15], [8, -11]], C.ink, 3); }],
+  spider: [104, 72, (c, f) => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) c.line([[s * 14, -22], [s * (28 + i * 3), -42 + i * 9 + (f ? 3 : 0)], [s * (36 + i * 2), -16 + i * 5]], C.ink, 3); c.oval(0, -24, 22, 20, C.purple, { a: 0.6 }); eyes(c, 0, -28, 0.85, 0); for (const x of [-6, 6]) c.line([[x - 2, -13], [x, -7], [x + 2, -13]], C.ink, 2); }],
+  butterfly: [120, 90, (c, f) => { const k = f ? 0.55 : 1; for (const s of [-1, 1]) { c.shape([[s * 3, -40], [s * 22 * k, -68], [s * 44 * k, -64], [s * 46 * k, -46], [s * 28 * k, -34]], C.purple, { a: s * 0.7 }); c.shape([[s * 3, -34], [s * 26 * k, -33], [s * 36 * k, -18], [s * 22 * k, -6], [s * 8, -16]], C.pink, { a: s * -0.6 }); c.oval(s * 30 * k, -53, 7 * k, 7, C.yellow, { lw: 2 }); c.oval(s * 21 * k, -21, 5 * k, 5, C.sky, { lw: 2 }); c.line([[s * 2, -56], [s * 8, -70], [s * 14, -72]], C.ink, 2.4); } c.oval(0, -35, 5, 22, C.brown); eyes(c, 0, -52, 0.5, 0); }],
+};
+function shellcracker(c, f) { // f: 0-1 walk, 2 mouth open
+  for (const [x, s] of [[-44, 1], [30, -1]]) { const k = f === 1 ? s * 5 : 0; c.shape([[x - 22 + k, -28], [x + 22 + k, -28], [x + 28 + k, -6], [x + 10 + k, 0], [x - 22 + k, -1], [x - 27 + k, -10]], C.lime); for (const q of [-10, 4, 18]) c.shape([[x + q + k, -8], [x + q + 10 + k, -8], [x + q + 6 + k, 4]], C.white, { base: 1, round: false, lw: 2.4 }); }
+  c.shape([[-92, -26], [-116, -14], [-84, -14]], C.lime);
+  c.shape([[-98, -24], [-94, -68], [-70, -106], [-32, -124], [8, -120], [42, -96], [58, -58], [60, -24], [-20, -16]], C.green, { a: 0.45, w: 9, gap: 9, lw: 5 }); c.line([[-98, -26], [-20, -17], [60, -26]], C.yellow, 13);
+  for (const [x, y, r] of [[-62, -58, 18], [-22, -78, 21], [22, -62, 19], [-22, -40, 15]]) c.line(Array.from({ length: 6 }, (_, i) => [x + Math.cos(i * TAU / 6) * r, y + Math.sin(i * TAU / 6) * r * 0.86]), C.ink, 3.4, true, 3);
+  for (const [x, y, r] of [[-84, -88, -0.7], [-44, -118, -0.25], [2, -121, 0.12], [40, -96, 0.6]]) { const p = (a, b) => [x + a * Math.cos(r) - b * Math.sin(r), y + a * Math.sin(r) + b * Math.cos(r)]; c.shape([p(-13, 6), p(0, -34), p(13, 6)], C.white, { base: 1, round: false }); }
+  const open = f === 2; c.oval(74, -74, 36, 33, C.lime, { a: 0.7, lw: 4.4 }); if (open) { c.shape([[76, -64], [122, -66], [118, -40], [96, -30], [74, -44]], '#a01c30', { base: 0.9 }); c.shape([[72, -44], [100, -34], [116, -40], [108, -24], [80, -28]], C.yellow); c.shape([[70, -80], [104, -90], [130, -72], [120, -63], [74, -64]], C.yellow); for (const x of [84, 98, 110]) c.shape([[x, -65], [x + 9, -65], [x + 5, -52]], C.white, { base: 1, round: false, lw: 2.4 }); }
+  else { c.shape([[70, -72], [100, -82], [130, -64], [118, -50], [84, -46], [68, -54]], C.yellow, { a: 0.3 }); c.line([[74, -58], [96, -62], [124, -60]], C.ink, 3.4); for (const x of [82, 100]) c.shape([[x, -61], [x + 10, -62], [x + 5, -48]], C.white, { base: 1, round: false, lw: 2.4 }); }
+  for (const x of [66, 91]) { c.oval(x, -92, 10, 12, C.white, { base: 1 }); c.dot(x + 3, -90, 5.5, C.red); c.dot(x + 3, -90, 2.4); } c.line([[52, -112], [74, -101]], C.ink, 6); c.line([[104, -110], [85, -101]], C.ink, 6);
+}
+
+export class CrayonRenderer {
+  constructor(canvas) { this.cv = canvas; this.D = Math.min(1.5, Math.max(1, devicePixelRatio || 1)); canvas.width = W * this.D; canvas.height = H * this.D; this.g = canvas.getContext('2d'); this.fx = []; this.ready = document.fonts.load('40px "Gochi Hand"').then(() => this.build()); }
+
+  build() {
+    // paper
+    this.paper = sheet(W, H); let g = this.paper.getContext('2d'); g.fillStyle = '#fdf6e4'; g.fillRect(0, 0, W, H); for (let i = 0; i < 5200; i++) { g.fillStyle = rnd(i) > 0.5 ? '#efe2c2' : '#ffffff'; g.globalAlpha = 0.4; g.fillRect(rnd(i + 0.3) * W, rnd(i + 0.7) * H, 1 + rnd(i) * 5, 1); } g.globalAlpha = 1;
+    this.kids = { tom: sprite(100, 116, (c, f) => kid(c, 'tom', f), 4), henry: sprite(100, 116, (c, f) => kid(c, 'henry', f), 4) };
+    this.foes = {}; for (const k in FOES) this.foes[k] = sprite(FOES[k][0], FOES[k][1] + 14, FOES[k][2], 2); this.boss = sprite(280, 186, shellcracker, 3);
+    const coin = (k) => (c) => { c.oval(0, -14, 13 * k, 15, C.yellow, { line: C.orange, a: 0.6 }); if (k > 0.5) c.line([[0, -20], [0, -8]], C.orange, 3); }; this.coin = [1, 0.62, 0.2, 0.62].map((k) => sprite(46, 46, coin(k))[0]);
+    this.blk = [false, true].map((u) => sprite(80, 78, (c) => { c.shape(box(-27, -55, 54, 54), u ? C.brown : C.yellow, { round: false, lw: 4, a: u ? 0.8 : -0.8 }); if (!u) c.text('?', 0, -10, 56, C.red, 0.05); })[0]);
+    this.items = { cloud: sprite(80, 64, (c) => { c.shape([[-28, -8], [-30, -22], [-17, -29], [-6, -42], [10, -38], [17, -28], [30, -22], [27, -7], [0, -3]], '#d4ecfc', { line: C.blue }); eyes(c, 0, -20, 0.5, 0); })[0], fireball: sprite(64, 74, (c) => { c.shape([[0, -2], [-18, -10], [-19, -26], [-8, -38], [2, -56], [10, -36], [19, -25], [17, -9]], C.orange, { line: C.red }); c.oval(0, -16, 9, 9, C.yellow, { line: null }); })[0] };
+    this.ball = sprite(60, 60, (c) => { c.oval(0, -22, 15, 14, C.orange, { line: C.red, a: 1 }); c.oval(1, -22, 7, 7, C.yellow, { line: null }); })[0]; this.star = [0, 1].map((k) => sprite(150, 150, (c) => { const p = Array.from({ length: 20 }, (_, i) => { const r = i % 2 ? 26 : 58 + rnd(i + k) * 10; return [Math.cos(i / 20 * TAU) * r, -66 + Math.sin(i / 20 * TAU) * r]; }); c.shape(p, C.yellow, { round: false, line: C.red, lw: 4 }); })[0]);
+    // The whole level twice: pencil sketch, then full crayon.
+    this.far = [true, false].map((p) => this.scenery(p)); this.near = [true, false].map((p) => this.terrain(p));
+    this.mask = sheet(WORLD_W / 4, H / 4); this.mg = this.mask.getContext('2d'); this.mg.lineCap = this.mg.lineJoin = 'round'; this.inked = -100;
+    this.tmp = sheet(W, H); this.tg = this.tmp.getContext('2d');
+  }
+
+  scenery(pencil) { // parallax page: 45% of camera speed
+    const w = 2800, cv = sheet(w, H), g = cv.getContext('2d'), c = new Crayon(g, 5, pencil);
+    if (!pencil) { for (let y = 20; y < 420; y += 17) { g.globalAlpha = 0.34 - y / 1700; g.strokeStyle = '#58b0f0'; g.lineWidth = 11; g.beginPath(); for (let x = -10; x < 1700; x += 40) g.lineTo(x, y + Math.sin(x * 0.011 + y) * 7 + rnd(x + y) * 6); g.stroke(); } for (let y = 10; y < 470; y += 15) { g.globalAlpha = 0.5; g.strokeStyle = ['#f88cb0', '#ffa468', '#ffc84c', '#ffe07c'][Math.min(3, Math.floor(y / 118))]; g.lineWidth = 11; g.beginPath(); for (let x = 1660 + rnd(y) * 70; x < w + 20; x += 40) g.lineTo(x, y + Math.sin(x * 0.012 + y) * 7 + rnd(x + y) * 6); g.stroke(); } g.globalAlpha = 1; }
+    // sun with a face, and its setting twin over the sea
+    const sun = (x, y, r) => { for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, k = i % 2 ? 1.75 : 1.45; c.line([[x + Math.cos(a) * r * 1.18, y + Math.sin(a) * r * 1.18], [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]], i % 2 ? C.orange : C.yellow, 8); } c.oval(x, y, r, r, C.yellow, { line: C.orange, lw: 5, w: 10, gap: 9 }); };
+    sun(640, 160, 62); for (const x of [620, 660]) c.oval(x, 150, 6, 9, C.ink, { base: 1 }); c.line([[606, 174], [640, 196], [676, 172]], C.ink, 4.5);
+    c.shape([[0, 470], [90, 300], [150, 250], [230, 380], [300, 300], [380, 220], [470, 350], [560, 440], [640, 480], [600, 560], [0, 560]], '#9c94d8', { a: 0.9, w: 11, gap: 12, round: false, lw: 4 }); c.shape([[112, 284], [150, 250], [186, 306], [160, 296], [142, 312]], C.white, { base: 1, round: false }); c.shape([[340, 258], [380, 220], [424, 288], [392, 272], [366, 292]], C.white, { base: 1, round: false });
+    c.shape([[780, 500], [900, 330], [985, 250], [1090, 390], [1170, 320], [1290, 440], [1400, 520], [1300, 580], [800, 580]], '#9c94d8', { a: 0.9, w: 11, gap: 12, round: false, lw: 4 }); c.shape([[944, 288], [985, 250], [1030, 312], [996, 296], [968, 316]], C.white, { base: 1, round: false });
+    c.shape([[-40, 720], [-40, 540], [140, 450], [330, 470], [520, 540], [760, 440], [980, 450], [1200, 540], [1420, 470], [1600, 560], [1700, 720]], C.lime, { a: -0.35, w: 12, gap: 12, lw: 4.5 });
+    const cloud = (x, y, k) => c.shape([[-70, 20], [-86, -4], [-60, -24], [-38, -50], [0, -56], [30, -42], [62, -30], [84, 0], [64, 22], [0, 28]].map(([a, b]) => [x + a * k, y + b * k]), C.white, { base: 1, line: C.blue, lw: 4 }); cloud(210, 120, 0.9); cloud(440, 90, 0.6); cloud(960, 110, 1); cloud(1290, 170, 0.8); cloud(1960, 110, 0.8); cloud(2560, 170, 0.9);
+    for (const x of [330, 352, 1120, 1145]) c.line([[x - 11, 190 + x % 7], [x - 5, 182], [x, 190], [x + 6, 182], [x + 12, 190]], C.ink, 3);
+    // a crayon house with smoke, a family, a rainbow and a tree with a swing
+    c.shape(box(742, 380, 104, 84), C.red, { round: false, a: 0.1 }); c.shape([[728, 384], [794, 318], [862, 384]], C.brown, { round: false }); c.shape(box(782, 418, 24, 46), C.blue, { round: false }); c.shape(box(814, 398, 22, 22), C.yellow, { round: false }); c.line([[832, 342], [832, 318], [846, 318], [846, 356]], C.ink, 3.6); c.line([[840, 312], [852, 296], [838, 280], [856, 262], [846, 244], [866, 230]], C.grey, 5, false, 5);
+    for (const [i, [x, h, k]] of [[900, 50, C.blue], [932, 46, C.pink], [960, 32, C.red], [984, 28, C.navy]].entries()) { c.oval(x, 452 - h, 8, 8, C.skin, { lw: 2.4 }); c.line([[x, 460 - h], [x, 446]], k, 7); c.line([[x - 6, 462], [x, 446], [x + 6, 462]], C.ink, 3); c.line([[x - 12, 456 - h * 0.5], [x + 12, 456 - h * 0.5]], C.ink, 2.6); void i; }
+    ['#e2342c', '#f58220', '#ffc414', '#35a03c', '#2468d8', '#8a40c0'].forEach((k, i) => { const r = 250 - i * 15, p = []; for (let a = Math.PI; a < TAU + 0.05; a += 0.2) p.push([1330 + Math.cos(a) * r, 470 + Math.sin(a) * r]); c.line(p, k, 13, false, 4); });
+    const tree = (x, y, k) => { c.shape([[x - 9 * k, y], [x - 7 * k, y - 60 * k], [x + 7 * k, y - 60 * k], [x + 10 * k, y]], C.brown, { round: false }); c.shape([[-46, -62], [-54, -94], [-30, -122], [2, -134], [34, -120], [54, -92], [44, -62], [0, -52]].map(([a, b]) => [x + a * k, y + b * k]), C.green, { a: 0.6, w: 9, gap: 9 }); for (const [a, b] of [[-22, -90], [10, -108], [26, -78]]) c.oval(x + a * k, y + b * k, 6 * k, 6 * k, C.red, { lw: 2.4 }); }; tree(90, 486, 1); tree(250, 474, 0.8); tree(620, 512, 1.1); tree(1060, 480, 0.9); tree(1230, 550, 1.2); tree(1480, 500, 1);
+    // sea
+    c.shape([[1690, 470], [2000, 464], [2400, 470], [2840, 464], [2840, 740], [1690, 740]], C.blue, { round: false, a: 0.03, w: 12, gap: 13, line: null, base: 0.5 }); for (let y = 482; y < 640; y += 26) { const p = []; for (let x = 1690; x < 2840; x += 22) p.push([x, y + (((x / 22) | 0) % 2 ? -7 : 5)]); c.line(p, y % 52 ? C.white : C.navy, 4, false, 4); }
+    sun(2230, 420, 70);
+    c.shape([[1900, 520], [2020, 520], [2000, 552], [1922, 552]], C.red, { round: false }); c.line([[1960, 520], [1960, 420]], C.brown, 6); c.shape([[1966, 426], [2020, 500], [1966, 504]], C.yellow, { round: false }); c.shape([[1954, 440], [1954, 504], [1914, 502]], C.white, { round: false, base: 1 });
+    c.shape([[2530, 530], [2546, 484], [2566, 530]], C.grey, { round: false }); c.text('uh oh', 2606, 500, 34, C.ink, -0.1);
+    tooth(g, w, H, pencil ? 0.5 : 0.85); return cv;
+  }
+
+  terrain(pencil) {
+    const cv = sheet(WORLD_W, H), g = cv.getContext('2d'), c = new Crayon(g, 9, pencil);
+    for (const p of PLATFORMS) {
+      const sh = p.x >= SHORE_X, big = p.kind === 'ground', h = big ? 100 : 26, steps = Math.max(4, Math.round(p.w / 60)), top = Array.from({ length: steps + 1 }, (_, i) => [p.x + p.w * i / steps, p.y + 3]), bot = big ? [[p.x + p.w, p.y + h], [p.x, p.y + h]] : [[p.x + p.w - 14, p.y + h], [p.x + p.w / 2, p.y + h + 8], [p.x + 14, p.y + h]], pts = [...top, ...bot];
+      g.fillStyle = '#fdf6e4'; g.beginPath(); pts.forEach((q) => g.lineTo(...q)); g.fill();
+      c.shape(pts, sh ? C.sand : C.brown, { round: false, a: -0.8, w: 10, gap: 10, lw: 4.6 });
+      if (big) for (let i = 0; i < p.w / 90; i++) { const x = p.x + 40 + i * 90 + rnd(i) * 30, y = p.y + 40 + rnd(i + 4) * 24; if (i % 4 === 1 && !sh) { c.line([[x - 14, y], [x - 5, y - 6], [x + 4, y + 4], [x + 14, y - 2]], C.pink, 7); c.dot(x + 14, y - 3, 1.8); } else if (i % 4 === 3 && !sh) { c.line([[x - 13, y], [x + 13, y]], C.white, 6); for (const s of [-1, 1]) for (const t of [-4, 4]) c.dot(x + s * 15, y + t, 4.5, C.white); } else c.oval(x, y, 11, 7, sh ? '#fff0c0' : '#c48a5c', { lw: 2.4 }); }
+      const n = Math.round(p.w / 9), z = []; for (let i = 0; i <= n; i++) z.push([p.x - 3 + (p.w + 6) * i / n, p.y + (i % 2 ? 11 : -5) + rnd(i + p.x) * 5]); if (sh) c.line(top.map(([x, y]) => [x, y + 2]), C.yellow, 13, false, 3); else { c.line(z, C.green, 6.5, false, 3); c.line(z.map(([x, y]) => [x + 4, y + 3]), C.lime, 5, false, 3); }
+      for (let i = 0; i < p.w / 70; i++) { const x = p.x + 22 + i * 70 + rnd(i + p.x) * 34, k = rnd(i * 3 + p.x); if (x > p.x + p.w - 14) continue; if (sh) { if (k < 0.24) c.shape([[x - 11, p.y], [x - 7, p.y - 11], [x, p.y - 15], [x + 8, p.y - 11], [x + 11, p.y]], C.pink, { round: false, lw: 2.6 }); continue; } if (k < 0.5) { const y = p.y - 25 - k * 24; c.line([[x, p.y], [x + 2, y]], C.green, 3.6); for (let a = 0; a < 5; a++) c.oval(x + 2 + Math.cos(a * TAU / 5) * 6.5, y + Math.sin(a * TAU / 5) * 6.5, 4.8, 4.8, [C.red, C.purple, C.orange, C.pink][i % 4], { line: null, base: 0.9 }); c.dot(x + 2, y, 3.8, C.yellow); } }
+    }
+    for (const [a, b] of PITS) { for (let i = 0; i < 6; i++) { const x = a + 14 + i * (b - a - 26) / 5; c.shape([[x - 13, 730], [x, 668 - (i % 2) * 14], [x + 13, 730]], C.grey, { round: false }); } c.line([[a + 26, 596], [a + 70, 564], [b - 40, 566], [b - 10, 598]], C.red, 5); c.line([[b - 26, 590], [b - 9, 600], [b - 6, 580]], C.red, 5); }
+    const palm = (x, h) => { c.shape([[x - 9, 640], [x - 2, 640 - h], [x + 10, 640 - h], [x + 11, 640]], C.brown, { round: false }); for (const [dx, dy] of [[-78, 14], [-60, -36], [58, -38], [78, 12], [-40, 52], [46, 54]]) c.shape([[x + 4, 640 - h], [x + dx * 0.55, 640 - h + dy * 0.5 - 24], [x + dx, 640 - h + dy], [x + dx * 0.5, 640 - h + dy * 0.6 + 1]], C.green, { lw: 3 }); for (const d of [-7, 9]) c.oval(x + d, 648 - h, 8, 8, C.brown); }; palm(2900, 150); palm(3170, 200); palm(3560, 160); palm(4260, 210);
+    // notes in the margin
+    c.text('START HERE', 110, 494, 40, C.red, -0.08); c.line([[110, 508], [122, 540], [146, 556]], C.red, 4.5); c.line([[130, 558], [148, 558], [146, 540]], C.red, 4.5); c.text('go go go!', 1010, 520, 36, C.purple, 0.06); c.text('double jump??', 2120, 184, 38, C.blue, -0.05); c.text('BOSS THIS WAY', 2960, 420, 46, C.red, -0.06); c.line([[2880, 446], [3010, 440], [3050, 436]], C.red, 6); c.line([[3030, 420], [3054, 436], [3034, 454]], C.red, 6);
+    tooth(g, WORLD_W, H, pencil ? 0.4 : 0.8); return cv;
+  }
+
+  enter(sim) { if (this.mg) this.colourTo(sim.cam + 200, true); }
+  colourTo(x, all) { // scribble the reveal mask forward with one long zigzag
+    const g = this.mg; g.strokeStyle = '#000'; if (all && x > this.inked) { g.fillStyle = '#000'; g.fillRect(0, 0, x / 4, H / 4); this.inked = x; return; }
+    while (this.inked < x) { const s = this.inked / 4; g.lineWidth = 15; g.beginPath(); g.moveTo(s - 22 + rnd(s) * 10, 190); g.lineTo(s + 24 + rnd(s + 1) * 26, -10); g.lineTo(s - 6 + rnd(s + 2) * 12, 190); g.stroke(); this.inked += 30; }
+  }
+
+  say(s, x, y, col, px = 56, life = 0.75) { this.fx.push({ s, x, y, col, px, t: 0, life, rot: (Math.random() - 0.5) * 0.5 }); }
+  event(e) {
+    const pick = (a) => a[Math.floor(Math.random() * a.length)], scr = (n, cols, v) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU; this.fx.push({ x: e.x, y: e.y, vx: Math.cos(a) * v * (0.4 + Math.random()), vy: Math.sin(a) * v - 90, col: cols[i % cols.length], t: 0, life: 0.6, bit: 7 + Math.random() * 9, a: Math.random() * 3 }); } };
+    if (e.type === 'stomp') { this.fx.push({ x: e.x, y: e.y, t: 0, life: 0.3, star: true }); this.say(e.how === 'burn' ? 'FWOOSH' : pick(['SQUISH!', 'BONK!', 'SPLAT!']), e.x + 20, e.y - 50, C.red, 62); scr(8, [C.red, C.yellow, C.ink], 220); }
+    if (e.type === 'jump' && Math.random() < 0.6) this.say('boing', e.x - 44, e.y - 10, C.blue, 34, 0.5); if (e.type === 'djump') { this.say('BOING!', e.x, e.y + 16, C.purple, 44, 0.6); scr(6, [C.sky], 140); } if (e.type === 'land') scr(3, [C.brown, C.grey], 110);
+    if (e.type === 'coin') { scr(5, [C.yellow, C.orange], 150); this.say('+1', e.x, e.y - 18, C.orange, 38, 0.55); } if (e.type === 'block') { this.say('POP!', e.x, e.y - 66, C.orange, 52); scr(8, [C.yellow, C.red], 200); } if (e.type === 'power') this.say(e.kind === 'cloud' ? 'CLOUD JUMP!' : 'FIREBALLS!', e.x, e.y - 90, C.purple, 60, 1.2);
+    if (e.type === 'hurt') this.say('OUCH!', e.x, e.y - 60, C.red, 66, 0.9); if (e.type === 'roar') this.say('ROAAAR!', e.x - 120, e.y - 100, C.red, 110, 1.3); if (e.type === 'bosshit') { this.fx.push({ x: e.x, y: e.y, t: 0, life: 0.3, star: true }); this.say(pick(['OOF!', 'CRACK!', 'HEY!']), e.x + 40, e.y - 60, C.red, 76, 0.9); } if (e.type === 'slam') this.say('THUD', e.x, e.y - 20, C.ink, 84); if (e.type === 'shoot') this.say('pew', e.x + 20, e.y - 24, C.orange, 34, 0.4); if (e.type === 'bossfire') this.say('fwoosh', e.x, e.y - 40, C.orange, 40, 0.5);
+    if (e.type === 'bossdie') { this.say('KABOOM!!', e.x, e.y - 60, C.red, 150, 2.4); for (let i = 0; i < 5; i++) scr(14, [C.red, C.yellow, C.green, C.blue], 420); } if (e.type === 'restart') { this.mg.clearRect(0, 0, 1200, 200); this.inked = -100; }
+  }
+
+  put(set, x, y, face = 1, sx = 1, sy = 1, rot = 0, b = this.boil) { const c = set[b % 3], g = this.g; g.save(); g.translate(x, y); g.rotate(rot); g.scale(face * sx, sy); g.drawImage(c, -c.w / 2, -c.h + 8, c.w, c.h); g.restore(); }
+
+  draw(sim, dt) {
+    if (!this.tg) return; const g = this.g, t = sim.t, p = sim.p, boil = this.boil = Math.floor(t * 7);
+    for (const e of sim.takeEvents()) this.event(e);
+    if (sim.p.x + 1 < this.inked - 1400 && sim.t < 0.5) { this.mg.clearRect(0, 0, 1200, 200); this.inked = -100; }
+    this.colourTo(sim.cam > this.inked ? sim.cam : 0, true); this.colourTo(p.x + 210);
+    const q = sim.shake * 10, cam = Math.round(sim.cam), far = Math.round(cam * 0.45), jig = [[0, 0], [0.8, -0.6], [-0.6, 0.7]][boil % 3]; g.setTransform(this.D, 0, 0, this.D, 0, 0); g.drawImage(this.paper, 0, 0);
+    g.translate((Math.random() - 0.5) * q, (Math.random() - 0.5) * q);
+    // ruled lines slide with the page, plus the red margin
+    g.strokeStyle = '#a8cbe8'; g.lineWidth = 1.4; g.globalAlpha = 0.75; g.beginPath(); for (let y = 58; y < H; y += 38) { g.moveTo(-20, y); g.lineTo(W + 20, y); } g.stroke(); g.globalAlpha = 1; if (cam < 90) { g.strokeStyle = '#f09090'; g.lineWidth = 2; g.beginPath(); g.moveTo(64 - cam, -9); g.lineTo(64 - cam, H + 9); g.stroke(); }
+    g.drawImage(this.far[0], far, 0, W, H, 0, 0, W, H); g.drawImage(this.near[0], cam, 0, W, H, 0, 0, W, H);
+    const m = this.tg; const reveal = (src, o) => { m.globalCompositeOperation = 'copy'; m.drawImage(this.mask, cam / 4, 0, W / 4, H / 4, 0, 0, W, H); m.globalCompositeOperation = 'source-in'; m.drawImage(src, o, 0, W, H, 0, 0, W, H); g.drawImage(this.tmp, jig[0], jig[1]); };
+    reveal(this.far[1], far); reveal(this.near[1], cam);
+    const on = (x, k = 120) => x - cam > -k && x - cam < W + k;
+    for (const b of sim.blocks) if (on(b.x)) this.put(this.blk[b.used ? 1 : 0], b.x - cam, b.y + 28 - Math.sin(b.bump * Math.PI) * 20, 1, 1 + b.bump * 0.12, 1 + b.bump * 0.12, Math.sin(b.bump * 9) * 0.12, boil + b.i);
+    for (const c of sim.coinList) if (!c.got && on(c.x)) this.put(this.coin[Math.floor(t * 6 + c.i * 0.5) % 4], c.x - cam, c.y + 14, 1, 1, 1, 0, boil + c.i);
+    for (const i of sim.items) this.put(this.items[i.kind], i.x - cam, i.y, 1, 1, 1 + Math.sin(t * 8) * 0.06);
+    for (const e of sim.enemies) { if (!on(e.x) || e.dead > 0.9) continue; const s = this.foes[e.kind][Math.floor(e.t * 5) % 2]; if (e.kind === 'spider' && !e.dead) { g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(e.x - cam, 522); g.lineTo(e.x - cam + jig[0] * 2, e.y - 40); g.stroke(); } if (e.dead) this.put(s, e.x - cam, e.y + 6 + (e.dead > 0.35 ? (e.dead - 0.35) * 800 : 0), e.dir, 1.3, 0.35, e.dead > 0.35 ? e.dead : 0); else this.put(s, e.x - cam, e.y + 2, e.dir, 1, 1, Math.sin(e.t * 7) * 0.05); }
+    const b = sim.boss; if (on(b.x, 220) && b.y < 1200) { const f = b.mouth > 0.4 ? 2 : b.state === 'walk' ? Math.floor(b.walk) % 2 : 0, crouch = b.state === 'tell' && b.next === 'leap' ? 0.16 : 0; this.put(this.boss[f], b.x - cam, b.y + 2, b.face, 1.04 + crouch * 0.5, (b.dead ? -1 : 1.04) - crouch + Math.sin(t * 3) * 0.012, (b.state === 'tell' ? Math.sin(b.t * 55) * 0.02 : 0) + (b.hurt ? Math.sin(t * 40) * 0.06 : 0)); if (b.hurt) { g.save(); g.translate(b.x - cam + b.face * 74, b.y - 150); for (let i = 0; i < 3; i++) { const a = t * 5 + i * TAU / 3; g.fillStyle = C.orange; g.font = '46px "Gochi Hand"'; g.fillText('*', Math.cos(a) * 44 - 8, Math.sin(a) * 12 + 20); } g.restore(); } if (b.state === 'sleep') { g.font = '44px "Gochi Hand"'; g.fillStyle = C.blue; for (let i = 0; i < 3; i++) g.fillText('z', b.x - cam - 90 - i * 24, b.y - 140 - i * 30 + Math.sin(t * 2 + i) * 6); } }
+    if (!(p.inv > 0 && !p.dead && Math.floor(t * 14) % 2)) { const f = p.dead || !p.ground ? 3 : Math.abs(p.vx) > 30 ? 1 + Math.floor(p.run * 0.65) % 2 : 0; const lean = p.dead ? p.dead * 8 : p.ground ? p.vx * 0.0003 : 0; if (p.spin > 0) { g.save(); g.translate(p.x - cam, p.y - 40); g.rotate((1 - p.spin) * TAU * p.face); this.put(this.kids[sim.hero][3], 0, 40, p.face); g.restore(); } else this.put(this.kids[sim.hero][f], p.x - cam, p.y + 2, p.face, 1 + p.squash * 0.6, 1 - p.squash * 0.8, lean); if (Math.abs(p.vx) > 260 && p.ground) { g.strokeStyle = C.grey; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 3; i++) { const x = p.x - cam - p.face * (46 + rnd(boil + i) * 14), y = p.y - 16 - i * 20; g.moveTo(x, y); g.lineTo(x - p.face * (18 + rnd(boil * 2 + i) * 22), y + 1); } g.stroke(); } }
+    for (const s of sim.shots) this.put(this.ball, s.x - cam, s.y + 22, Math.sign(s.vx), 1, 1, 0, boil + 1); for (const f of sim.fires) this.put(this.ball, f.x - cam, f.y + 34, 1, 1.6, 1.6, t * 0);
+    for (const f of this.fx) { f.t += dt; const k = f.t / f.life; if (f.star) this.put(this.star[boil % 2], f.x - cam, f.y + 66, 1, 0.7 + k * 0.6, 0.7 + k * 0.6); else if (f.bit) { f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; g.strokeStyle = f.col; g.lineWidth = 5; g.globalAlpha = 1 - k; g.lineCap = 'round'; g.beginPath(); g.moveTo(f.x - cam, f.y); g.lineTo(f.x - cam + Math.cos(f.a) * f.bit, f.y + Math.sin(f.a) * f.bit); g.stroke(); g.globalAlpha = 1; } else { const s = Math.min(1, f.t * 9) * (1 + Math.max(0, 0.14 - f.t) * 3); g.save(); g.translate(Math.max(150, Math.min(W - 150, f.x - cam)) + jig[0] * 2, Math.max(120, f.y - k * 26) + jig[1] * 2); g.rotate(f.rot); g.scale(s, s); g.globalAlpha = Math.min(1, (1 - k) * 4); g.font = `${f.px}px "Gochi Hand"`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = f.px * 0.2; g.strokeStyle = '#fffaf0'; g.strokeText(f.s, 0, 0); g.fillStyle = C.ink; g.fillText(f.s, 2.5, 3); g.fillStyle = f.col; g.fillText(f.s, 0, 0); g.restore(); } } this.fx = this.fx.filter((f) => f.t < f.life);
+    // the crayon doing the work
+    const cx = this.inked - cam; if (cx < W + 40 && this.inked < WORLD_W) { const y = 330 + Math.sin(t * 26) * (Math.abs(p.vx) > 60 ? 210 : 14); g.save(); g.translate(cx + 22, y); g.rotate(-0.95); g.lineWidth = 4; g.strokeStyle = C.ink; g.fillStyle = C.orange; g.beginPath(); g.roundRect(22, -13, 124, 26, 5); g.fill(); g.stroke(); g.fillStyle = '#ffd9a0'; g.fillRect(48, -11, 72, 22); g.fillStyle = C.orange; g.beginPath(); g.moveTo(22, -9); g.lineTo(0, -4); g.lineTo(0, 4); g.lineTo(22, 9); g.closePath(); g.fill(); g.stroke(); g.fillStyle = C.ink; g.font = '20px "Gochi Hand"'; g.textAlign = 'center'; g.fillText('ORANGE', 84, 7); g.restore(); }
+  }
+}
